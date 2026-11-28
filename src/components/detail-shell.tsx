@@ -10,6 +10,11 @@ import {
   CalendarDays,
   Settings,
   Download,
+  Tags,
+  Repeat,
+  Target,
+  Handshake,
+  Users,
 } from "lucide-react";
 import { ThemeToggle } from "./theme-toggle";
 import { Icon } from "./icon";
@@ -24,6 +29,13 @@ const links = [
   { label: "Accounts", href: "/?tab=accounts", icon: Landmark },
   { label: "Planning", href: "/?tab=planning", icon: CalendarDays },
   { label: "Insights", href: "/?tab=analytics", icon: ChartNoAxesCombined },
+];
+const manage = [
+  { label: "Categories", href: "/?tab=categories", icon: Tags },
+  { label: "Subscriptions & bills", href: "/?tab=recurring", icon: Repeat },
+  { label: "Savings goals", href: "/?tab=goals", icon: Target },
+  { label: "Shared expenses", href: "/?tab=split", icon: Handshake },
+  { label: "Members & sharing", href: "/?tab=members", icon: Users },
 ];
 
 export async function DetailShell({
@@ -84,7 +96,18 @@ export async function DetailShell({
             ))}
           </nav>
         </div>
-        <div className="mt-6 min-h-0 flex-1 overflow-y-auto border-t border-border/60 pt-4">
+        <div className="mt-5 border-t border-border/60 pt-4">
+          <p className="px-3 pb-2 text-xs font-medium text-muted-foreground">Manage</p>
+          <nav aria-label="Manage" className="space-y-1">
+            {manage.map((link) => (
+              <Link key={link.href} href={link.href} className="nav-item">
+                <link.icon className="size-4" />
+                <span>{link.label}</span>
+              </Link>
+            ))}
+          </nav>
+        </div>
+        <div className="mt-5 min-h-0 flex-1 overflow-y-auto border-t border-border/60 pt-4">
           <p className="px-3 pb-2 text-xs font-medium text-muted-foreground">
             Your accounts
           </p>

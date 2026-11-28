@@ -198,7 +198,7 @@ export function TransactionsTab({
           <>
             <div className="rounded-2xl border border-border/70 bg-card p-4 sm:p-5 shadow-xs flex items-center justify-between">
               <div>
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <span className="text-xs font-semibold text-muted-foreground">
                   Transfers Count
                 </span>
                 <p className="font-mono text-2xl font-bold text-foreground mt-0.5 tabular-nums">
@@ -211,7 +211,7 @@ export function TransactionsTab({
             </div>
             <div className="rounded-2xl border border-border/70 bg-card p-4 sm:p-5 shadow-xs flex items-center justify-between">
               <div>
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <span className="text-xs font-semibold text-muted-foreground">
                   Total Transferred
                 </span>
                 <p className="font-mono text-2xl font-bold text-foreground mt-0.5 tabular-nums">
@@ -227,7 +227,7 @@ export function TransactionsTab({
           <>
             <div className="rounded-2xl border border-border/70 bg-card p-4 sm:p-5 shadow-xs flex items-center justify-between">
               <div>
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <span className="text-xs font-semibold text-muted-foreground">
                   Income
                 </span>
                 <p className="font-mono text-2xl font-bold text-positive mt-0.5 tabular-nums">
@@ -241,7 +241,7 @@ export function TransactionsTab({
 
             <div className="rounded-2xl border border-border/70 bg-card p-4 sm:p-5 shadow-xs flex items-center justify-between">
               <div>
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <span className="text-xs font-semibold text-muted-foreground">
                   Expenses
                 </span>
                 <p className="font-mono text-2xl font-bold text-negative mt-0.5 tabular-nums">
@@ -255,7 +255,7 @@ export function TransactionsTab({
 
             <div className="rounded-2xl border border-border/70 bg-card p-4 sm:p-5 shadow-xs flex items-center justify-between">
               <div>
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <span className="text-xs font-semibold text-muted-foreground">
                   Net Balance
                 </span>
                 <p

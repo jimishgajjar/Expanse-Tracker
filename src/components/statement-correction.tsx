@@ -1,5 +1,6 @@
 "use client";
 
+import { DateField } from "@/components/date-field";
 import { useRef, useState } from "react";
 import { correctStatement } from "@/lib/statement-review-actions";
 import { moneyCents, type StatementReview } from "@/lib/statement-review";
@@ -39,7 +40,7 @@ export function StatementCorrection({review,difference,ready,busy,run,onRecorded
               <option value="">Choose type</option><option value="expense">Expense</option><option value="income">Income / refund</option>
             </select></label>
             <label>Amount on statement ({review.snapshot.currency})<Input required inputMode="decimal" value={amount} onChange={e=>{changed();setAmount(e.target.value);}}/></label>
-            <label>Posting date<Input required type="date" min={review.start} max={review.end} value={date} onChange={e=>{changed();setDate(e.target.value);}}/></label>
+            <label>Posting date<DateField min={review.start} max={review.end} value={date} onChange={v=>{changed();setDate(v);}} aria-label="Posting date"/></label>
             <label>Description<Input required maxLength={160} name="description" onChange={changed}/></label>
             <label className="sm:col-span-2">Why is this correction needed?<Input required name="reason" maxLength={300} onChange={changed}/></label>
           </fieldset>

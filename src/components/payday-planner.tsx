@@ -1,4 +1,5 @@
 "use client";
+import { DateField } from "@/components/date-field";
 import {useState} from "react";
 import {nextPayday,nextAnnualDue,type Cadence} from "@/lib/payday-model";
 import type {planningMonth} from "@/lib/monthly-planning";
@@ -55,8 +56,8 @@ export function PaydayPlanner({workspace,month,book,goals,canEdit,refresh,select
         <label>Pay account<select className={field} disabled={version>0} value={account} onChange={e=>setAccount(e.target.value)}><option value="">Choose account</option>{book.accounts.filter(a=>a.eligible).map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
         <label>Pay frequency<select className={field} value={cadence} onChange={e=>changeDate(start,e.target.value as Cadence)}>
           <option value="weekly">Weekly</option><option value="biweekly">Every two weeks</option><option value="irregular">Irregular dates</option></select></label>
-        <label>First payday<input className={field} type="date" value={start} disabled={version>0} onInput={e=>changeDate(e.currentTarget.value,cadence)} onChange={e=>changeDate(e.target.value,cadence)}/></label>
-        <label>Next payday<input className={field} type="date" value={next} readOnly={cadence!=="irregular"} onInput={e=>setNext(e.currentTarget.value)} onChange={e=>setNext(e.target.value)}/></label>
+        <label>First payday<DateField value={start} disabled={version>0} onChange={v=>changeDate(v,cadence)} aria-label="First payday"/></label>
+        <label>Next payday<DateField value={next} disabled={cadence!=="irregular"} onChange={setNext} aria-label="Next payday"/></label>
         <label>Expected income<input className={field} inputMode="decimal" value={expected} placeholder="0.00 if unknown" onChange={e=>setExpected(e.target.value)}/></label>
         <label>Period spending limit<input className={field} inputMode="decimal" value={limit} onChange={e=>setLimit(e.target.value)}/></label>
         {funding&&<p className="sm:col-span-3">Unreserved cash as of {book.day}: {money(funding.free)}. Expected income is excluded.</p>}
@@ -81,7 +82,7 @@ export function PaydayPlanner({workspace,month,book,goals,canEdit,refresh,select
       {!goals.length?<p>Create a savings goal to plan an annual expense.</p>:canEdit&&<div className="grid gap-2 text-xs sm:grid-cols-3">
         <label>Annual expense goal<select className={field} value={goal} onChange={e=>{const id=e.target.value,old=book.annual.find(a=>a.goal===id);setGoal(id);setAnnualVersion(old?.version??0);setDue(old?.due??goals.find(g=>g.id===id)?.deadline??"");}}>
           <option value="">Choose a goal</option>{goals.map(g=><option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
-        <label>Annual bill due<input type="date" className={field} value={due} onInput={e=>setDue(e.currentTarget.value)} onChange={e=>setDue(e.target.value)}/></label>
+        <label>Annual bill due<DateField value={due} onChange={setDue} aria-label="Annual bill due"/></label>
         <Button size="sm" className="self-end" disabled={!goal||!due} onClick={()=>void run(()=>setAnnualFund(workspace,{goal,due,version:annualVersion}),"Annual fund schedule saved.",()=>setGoal(""))}>Save due date</Button>
       </div>}
     </section>

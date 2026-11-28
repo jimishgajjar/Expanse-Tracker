@@ -1,5 +1,6 @@
 "use client";
 
+import { DateField } from "@/components/date-field";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -101,7 +102,7 @@ function SettlementForm({workspace,peer,name,review,onDone,onReload}:{workspace:
           onChange={e => {setAccount(e.target.value);if(destination===e.target.value)setDestination("");}}><option value="">Choose account</option>{opts}</select></label>
         {both && <label>{received?"You received in":name+" received in"}<select required className={control} value={destination} onChange={e => setDestination(e.target.value)}>
           <option value="">Choose account</option>{review.accounts.filter(a=>a.id!==account).map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>}
-        <label>Payment date<input required type="date" className={control} max={review.day} value={date} onChange={e=>setDate(e.target.value)}/></label>
+        <label>Payment date<DateField max={review.day} value={date} onChange={setDate} aria-label="Payment date"/></label>
       </div>
       <p className="text-xs text-muted-foreground">{both?"A transfer moves the balance between accounts and keeps household income and spending totals the same.":
         "This adds one "+review.kind+" entry to the selected account."}</p>

@@ -54,6 +54,15 @@ function BudgetList({ budgets, categories }: { budgets: BudgetProgressDTO[]; cat
         <p className="text-xs text-muted-foreground">
           Suggestions use your average spending over the last three full months, rounded up. Nothing changes until you press Save. Clear an amount and select Remove to delete its limit.
         </p>
+        {suggestions && (
+          <BudgetSetup
+            key={budgets.length}
+            rows={expenseCats
+              .filter((c) => current[c.id] == null)
+              .map((c) => ({ category: c, suggestion: suggestions.get(c.id) }))
+              .filter((r): r is { category: CategoryDTO; suggestion: BudgetSuggestion } => !!r.suggestion && r.suggestion.suggested > 0 && r.suggestion.months >= 2)}
+          />
+        )}
         <div className="space-y-3">
           {expenseCats.map((c) => (
             <BudgetRow
@@ -187,5 +196,103 @@ function BudgetRow({
         <FormError>{error}</FormError>
       </div>
     </form>
+  );
+}
+
+/**
+ * One step to budget every category that has regular spending but no limit yet. Each row
+ * starts ticked with its suggested amount; nothing is saved until the button is pressed.
+ */
+function BudgetSetup({ rows }: { rows: { category: CategoryDTO; suggestion: BudgetSuggestion }[] }) {
+  const router = useRouter();
+  const { money } = useFormat();
+  const [open, setOpen] = useState(false);
+  const [picked, setPicked] = useState<Record<string, string>>(() =>
+    Object.fromEntries(rows.map((r) => [r.category.id, String(r.suggestion.suggested)])),
+  );
+  const [error, setError] = useState("");
+  const [pending, start] = useTransition();
+  if (!rows.length) return null;
+  const chosen = rows.filter((r) => picked[r.category.id] !== undefined);
+
+  function saveAll() {
+    setError("");
+    const parsed = chosen.map((r) => ({ r, p: parseBudgetInput(picked[r.category.id] ?? "") }));
+    const bad = parsed.find(({ p }) => !p.ok || p.amount === null);
+    if (bad) { setError(`Check the amount for ${bad.r.category.name}.`); return; }
+    start(async () => {
+      let saved = 0;
+      for (const { r, p } of parsed) {
+        if (!p.ok || p.amount === null) continue;
+        const res = await setBudget({ categoryId: r.category.id, amount: p.amount });
+        if (!res.ok) { setError(`${r.category.name}: ${res.error}`); break; }
+        saved += 1;
+      }
+      if (saved) {
+        toast.success(`${saved} ${saved === 1 ? "budget" : "budgets"} saved`);
+        setOpen(false);
+        router.refresh();
+      }
+    });
+  }
+
+  if (!open) {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand/30 bg-brand/5 p-4">
+        <p className="text-sm">
+          <span className="font-medium">{rows.length} {rows.length === 1 ? "category has" : "categories have"} regular spending but no budget.</span>{" "}
+          <span className="text-muted-foreground">Set them up from your last three months in one step.</span>
+        </p>
+        <Button type="button" size="sm" onClick={() => setOpen(true)}>Review suggested budgets</Button>
+      </div>
+    );
+  }
+  return (
+    <section aria-labelledby="budget-setup" className="rounded-xl border border-brand/30 bg-card">
+      <div className="border-b border-border px-4 py-3">
+        <h3 id="budget-setup" className="text-sm font-semibold">Suggested budgets</h3>
+        <p className="text-xs text-muted-foreground">Untick any you don&apos;t want, or change an amount. Nothing is saved until you press Save.</p>
+      </div>
+      <div className="divide-y divide-border">
+        {rows.map(({ category, suggestion }) => {
+          const on = picked[category.id] !== undefined;
+          return (
+            <div key={category.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
+              <input
+                type="checkbox"
+                checked={on}
+                aria-label={`Budget ${category.name}`}
+                onChange={(e) => setPicked((p) => {
+                  const next = { ...p };
+                  if (e.target.checked) next[category.id] = String(suggestion.suggested); else delete next[category.id];
+                  return next;
+                })}
+                className="size-4 accent-primary"
+              />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium">{category.name}</span>
+                <span className="amount block text-xs text-muted-foreground">Average {money(suggestion.average)} a month, highest {money(suggestion.peak)}</span>
+              </span>
+              <Input
+                type="text"
+                inputMode="decimal"
+                disabled={!on || pending}
+                value={on ? picked[category.id] : ""}
+                onChange={(e) => setPicked((p) => ({ ...p, [category.id]: e.target.value }))}
+                aria-label={`${category.name} monthly budget`}
+                className="h-9 w-28 text-right"
+              />
+            </div>
+          );
+        })}
+      </div>
+      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border px-4 py-3">
+        <FormError>{error}</FormError>
+        <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)} disabled={pending}>Cancel</Button>
+        <Button type="button" size="sm" onClick={saveAll} disabled={pending || !chosen.length}>
+          {pending ? "Saving…" : `Save ${chosen.length} ${chosen.length === 1 ? "budget" : "budgets"}`}
+        </Button>
+      </div>
+    </section>
   );
 }

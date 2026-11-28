@@ -19,13 +19,13 @@ function LoadingSection({error, retry}: {error?: string; retry: () => void}) {
 }
 
 /** Savings goals, shared expenses and members each load their data, then render as a page. */
-export function DeferredToolPage({tool, workspace, currentEmail, workspaceName, isOwner, revision}: {tool:"goals"|"split"|"members";revision:unknown;workspace:string;currentEmail:string;workspaceName:string;isOwner:boolean}) {
+export function DeferredToolPage({tool, workspace, currentEmail, workspaceName, isOwner, revision, canEdit = true}: {tool:"goals"|"split"|"members";revision:unknown;workspace:string;currentEmail:string;workspaceName:string;isOwner:boolean;canEdit?:boolean}) {
   const {data,error,retry} = useRemoteData<ToolsData>(`/api/workspace-section?section=tools&workspace=${encodeURIComponent(workspace)}`, revision);
   if (!data) return <LoadingSection error={error} retry={retry} />;
   const trigger = <span />;
   return <ManagerPage>
     {tool === "goals" ? <GoalsManager goals={data.goals} trigger={trigger} />
-      : tool === "split" ? <SplitManager data={data.split} trigger={trigger} />
+      : tool === "split" ? <SplitManager data={data.split} canEdit={canEdit} trigger={trigger} />
       : <MembersManager members={data.members} invites={data.invites} currentEmail={currentEmail} workspaceName={workspaceName} isOwner={isOwner} trigger={trigger} />}
   </ManagerPage>;
 }

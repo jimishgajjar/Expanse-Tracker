@@ -1,4 +1,5 @@
 "use client";
+import { DateField } from "@/components/date-field";
 import { useActionState,useState } from "react";
 import type { ReactNode } from "react";
 import { pilotAction,type PilotResult } from "@/lib/pilot-actions";
@@ -36,7 +37,7 @@ export function OpeningForm({workspace,accounts}:{workspace:string;accounts:Stat
   const [date,setDate]=useState("");
   return <div className="grid gap-3"><div className="grid gap-3 sm:grid-cols-2">
     <Field label="Account"><select className={field} value={account} onChange={e=>setAccount(e.target.value)}>{accounts.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></Field>
-    <Field label="Statement closing date"><input type="date" required value={date} onChange={e=>setDate(e.target.value)} className={field}/></Field></div>
+    <Field label="Statement closing date"><DateField value={date} onChange={setDate} aria-label="Statement closing date"/></Field></div>
     <History key={account+":"+date} workspace={workspace} account={account} date={date}/></div>;
 }
 export function FeedbackForm({workspace}:{workspace:string}) {

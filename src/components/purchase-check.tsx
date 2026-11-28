@@ -1,4 +1,5 @@
 "use client";
+import { DateField } from "@/components/date-field";
 import {useEffect,useRef,useState} from "react";
 import {ArrowRight,Calculator,RefreshCw,X} from "lucide-react";
 import {previewPurchase,keepForecastPlan,savedForecastPlans,reviewForecastPlan} from "@/lib/affordability-actions";
@@ -91,7 +92,7 @@ function PurchaseForm({workspace,accounts,horizon,scenario,includeExpectedPay,st
           {accounts.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}
         </select></label>
         <label className="text-xs">Purchase amount<input className={control} inputMode="decimal" type="number" min="0.01" step="0.01" required placeholder="300.00" value={amount} onChange={event=>{edit();setAmount(event.target.value);}}/></label>
-        <label className="text-xs">Purchase date<input className={control} type="date" required min={start} max={end} value={date} onChange={event=>{edit();setDate(event.target.value);}}/></label>
+        <label className="text-xs">Purchase date<DateField min={start} max={end} value={date} onChange={v=>{edit();setDate(v);}} aria-label="Purchase date"/></label>
         <Button type="submit" size="sm" className="min-h-11 sm:col-span-3 sm:justify-self-start">{busy?"Working…":"Check this purchase"}</Button>
       </fieldset>
     </form>

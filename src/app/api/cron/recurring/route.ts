@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { processAllRecurring } from "@/lib/queries";
 import { checkBudgetAlerts, sendMonthlyDigests } from "@/lib/cron-tasks";
+import { runNeonBackup } from "@/lib/neon-backup";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,10 @@ export async function GET(req: Request) {
     const created = await processAllRecurring();
     const digests = await sendMonthlyDigests();
     const budgetAlerts = await checkBudgetAlerts();
-    return NextResponse.json({ ok: true, created, digests, budgetAlerts });
+    // A failed restore point is reported but never blocks the money jobs above.
+    const backup = await runNeonBackup();
+    if (backup.status === "error") console.error("Daily Neon restore point failed", backup.error);
+    return NextResponse.json({ ok: true, created, digests, budgetAlerts, backup });
   } catch (error) {
     console.error("Scheduled financial processing failed", error);
     return NextResponse.json({ ok: false, error: "Scheduled processing failed. Retry the job." }, { status: 500 });

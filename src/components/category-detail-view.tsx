@@ -1,5 +1,6 @@
 "use client";
 
+import { DateField } from "@/components/date-field";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -696,7 +697,7 @@ export function CategoryDetailView({
                         opacity: m.total > 0 ? 0.9 : 0.2,
                       }}
                     />
-                    <span className="text-[10px] font-medium text-muted-foreground uppercase">
+                    <span className="text-[10px] font-medium text-muted-foreground">
                       {m.label}
                     </span>
                   </div>
@@ -916,23 +917,11 @@ export function CategoryDetailView({
               {datePreset === "custom" && (
                 <div className="flex flex-wrap items-center gap-2 p-3 rounded-xl bg-muted/30 border border-border/60">
                   <span className="text-xs font-semibold text-foreground">
-                    Custom Dates:
+                    Dates
                   </span>
-                  <Input
-                    type="date"
-                    value={customFrom}
-                    onChange={(e) => setCustomFrom(e.target.value)}
-                    className="h-9 w-36 text-xs rounded-lg"
-                    aria-label="Start Date"
-                  />
+                  <DateField value={customFrom} max={customTo || undefined} onChange={setCustomFrom} placeholder="From" className="h-9 w-48" aria-label="Start date" />
                   <span className="text-xs text-muted-foreground">to</span>
-                  <Input
-                    type="date"
-                    value={customTo}
-                    onChange={(e) => setCustomTo(e.target.value)}
-                    className="h-9 w-36 text-xs rounded-lg"
-                    aria-label="End Date"
-                  />
+                  <DateField value={customTo} min={customFrom || undefined} onChange={setCustomTo} placeholder="To" className="h-9 w-48" aria-label="End date" />
                 </div>
               )}
 
@@ -940,7 +929,7 @@ export function CategoryDetailView({
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {/* Account Filter */}
                 <div>
-                  <label className="block text-[11px] font-bold text-muted-foreground uppercase mb-1">
+                  <label className="block text-[11px] font-bold text-muted-foreground mb-1">
                     Account Filter
                   </label>
                   <select
@@ -960,7 +949,7 @@ export function CategoryDetailView({
 
                 {/* Tag Filter */}
                 <div>
-                  <label className="block text-[11px] font-bold text-muted-foreground uppercase mb-1">
+                  <label className="block text-[11px] font-bold text-muted-foreground mb-1">
                     Tag Filter
                   </label>
                   <select
@@ -980,7 +969,7 @@ export function CategoryDetailView({
 
                 {/* Sort Order */}
                 <div>
-                  <label className="block text-[11px] font-bold text-muted-foreground uppercase mb-1">
+                  <label className="block text-[11px] font-bold text-muted-foreground mb-1">
                     Sort Order
                   </label>
                   <select
@@ -1000,7 +989,7 @@ export function CategoryDetailView({
 
               {/* Amount Tiers & Custom Range */}
               <div>
-                <label className="block text-[11px] font-bold text-muted-foreground uppercase mb-1.5">
+                <label className="block text-[11px] font-bold text-muted-foreground mb-1.5">
                   Amount Tier & Bounds
                 </label>
                 <div className="flex flex-wrap items-center gap-2">

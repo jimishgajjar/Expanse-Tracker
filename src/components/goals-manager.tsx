@@ -1,5 +1,6 @@
 "use client";
 
+import { DateField } from "@/components/date-field";
 import { use, useState, useTransition, type ReactElement } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -174,11 +175,7 @@ function AddForm({ onAdded }: { onAdded: (g: GoalDTO) => void }) {
         </label>
         <label className="grid gap-1.5 text-xs font-medium">
           Target date (optional)
-          <Input
-            type="date"
-            value={deadline}
-            onChange={(e) => setDeadline(e.target.value)}
-          />
+          <DateField value={deadline} onChange={setDeadline} clearable placeholder="No target date" aria-label="Target date" />
         </label>
       </div>
       <Button type="submit" size="sm" className="w-full" disabled={pending}>
