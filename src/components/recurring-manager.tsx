@@ -1,11 +1,13 @@
 "use client";
 
+import { DateField } from "@/components/date-field";
 import { useId, useState, useTransition, type ReactElement } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { differenceInCalendarDays, format, parseISO } from "date-fns";
 import { Bell, History, Pencil, Plus, Trash2, X, Repeat } from "lucide-react";
-import { ManagerPanel, PanelCreate } from "./manager-panel";
+import { ManagerPanel, PanelCreate, useInPage } from "./manager-panel";
+import { RegularPaymentSuggestions } from "./smart-suggestions";
 import { ToolEmpty, ToolPage, ToolSection, ToolSummary } from "./tool-page";
 import {
   Select,
@@ -67,6 +69,7 @@ export function RecurringManager({
   // Ended rules (past their end date or out of repeats) still list below for
   // reference, but they no longer cost anything so they stay out of the total.
   const { expenses, monthly, monthlyIncome } = commitmentTotals(items, todayISO());
+  const page = useInPage();
 
   const known = ["subscription", "bill", "emi"];
   const groups = [
@@ -127,8 +130,9 @@ export function RecurringManager({
             ]}
           />
         }
-        main={
-          items.length === 0 ? (
+        main={<>
+          {page && <RegularPaymentSuggestions accounts={accounts} categories={categories} onAdded={onAdded} />}
+          {items.length === 0 ? (
             <ToolEmpty title="Nothing recurring yet">
               Add rent, phone plans, streaming and loan instalments once. They show up on your forecast and remind you before they are due.
             </ToolEmpty>
@@ -144,8 +148,8 @@ export function RecurringManager({
                 ))}
               </ToolSection>
             ))
-          )
-        }
+          )}
+        </>}
         aside={
           <PanelCreate title="Add a subscription or bill" defaultOpen={items.length === 0}>
             <RecurringForm accounts={accounts} categories={categories} onSaved={onAdded} />
@@ -304,6 +308,9 @@ function RecurringForm({
     });
   }
 
+  // Editing a rule that already uses advanced settings shows them; a new rule starts short.
+  const advancedOpen = !!editing && (!!endDate || !!maxOccurrences || selectedTags.length > 0 || !autoPost || (type === "expense" && kind !== "subscription"));
+
   return (
     <form onSubmit={submit} className="space-y-4 rounded-xl border bg-card p-4">
       <div className="grid grid-cols-2 gap-2 rounded-lg bg-muted p-1">
@@ -330,26 +337,14 @@ function RecurringForm({
         ))}
       </div>
 
-      {type === "expense" && (
-        <Field label="Kind">
-          <Select
-            value={kind}
-            onValueChange={(v) => setKind(v as string)}
-            items={KINDS}
-          >
-            <SelectTrigger className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {KINDS.map((k) => (
-                <SelectItem key={k.value} value={k.value}>
-                  {k.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
-      )}
+      <Field label="Name">
+        <Input
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          placeholder="For example Netflix, Bell mobile, iPhone EMI"
+        />
+      </Field>
+
 
       <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
         <Field label={autoPost ? "Amount" : "Estimated amount"}>
@@ -381,6 +376,10 @@ function RecurringForm({
           </Select>
         </Field>
       </div>
+
+      <Field label="Next charge">
+        <DateField value={nextDate} onChange={setNextDate} aria-label="Next charge" />
+      </Field>
 
       <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
         <Field label="Account">
@@ -425,39 +424,36 @@ function RecurringForm({
         </Field>
       </div>
 
-      <div className="space-y-1.5">
-        <label htmlFor={tagInputId} className="text-xs font-medium text-muted-foreground">Tags (optional)</label>
-        <TagInput id={tagInputId} value={selectedTags} onChange={setSelectedTags} onPendingChange={setTagsPending} />
-        <p className="text-xs text-muted-foreground">Tags also appear on future automatic payments.</p>
-      </div>
+      <details open={advancedOpen || undefined} className="group/more rounded-lg border">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
+          More options
+          <span className="text-xs font-normal text-muted-foreground group-open/more:hidden">Type, end date, tags, reminders</span>
+        </summary>
+        <div className="space-y-4 border-t p-3">
+      {type === "expense" && (
+        <Field label="Kind">
+          <Select
+            value={kind}
+            onValueChange={(v) => setKind(v as string)}
+            items={KINDS}
+          >
+            <SelectTrigger className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {KINDS.map((k) => (
+                <SelectItem key={k.value} value={k.value}>
+                  {k.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+      )}
 
-      <Field label="Name">
-        <Input
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          placeholder="Name (e.g. Netflix, Bell mobile, iPhone EMI)"
-        />
+      <Field label="Ends (optional)">
+        <DateField value={endDate} min={nextDate} onChange={setEndDate} clearable placeholder="No end date" aria-label="Ends" />
       </Field>
-
-      <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
-        <Field label="Next charge">
-          <Input
-            type="date"
-            value={nextDate}
-            onChange={(e) => setNextDate(e.target.value)}
-            required
-          />
-        </Field>
-        <Field label="Ends (optional)">
-          <Input
-            type="date"
-            value={endDate}
-            min={nextDate}
-            onChange={(e) => setEndDate(e.target.value)}
-          />
-        </Field>
-      </div>
-
       <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
         <Field label={isEmi ? "Installments" : "Stop after N (optional)"}>
           <Input
@@ -482,6 +478,12 @@ function RecurringForm({
         )}
       </div>
 
+      <div className="space-y-1.5">
+        <label htmlFor={tagInputId} className="text-xs font-medium text-muted-foreground">Tags (optional)</label>
+        <TagInput id={tagInputId} value={selectedTags} onChange={setSelectedTags} onPendingChange={setTagsPending} />
+        <p className="text-xs text-muted-foreground">Tags also appear on future automatic payments.</p>
+      </div>
+
       {type === "expense" && (
         <label className="flex min-h-11 items-center gap-3 rounded-lg border p-3 text-sm">
           <input
@@ -490,11 +492,11 @@ function RecurringForm({
             onChange={(e) => setAutoPost(!e.target.checked)}
             className="size-4 accent-primary"
           />
-          Variable amount — remind me to log it (don&apos;t auto-add)
+          The amount changes each time. Remind me to log it instead of adding it
         </label>
       )}
 
-      <div className="rounded-md border p-2">
+      <div className="rounded-lg border p-3">
         <label className="flex items-center gap-2 text-sm">
           <input
             type="checkbox"
@@ -502,8 +504,7 @@ function RecurringForm({
             onChange={(e) => setAlertsEnabled(e.target.checked)}
             className="size-4 accent-primary"
           />
-          <Bell className="size-3.5 text-muted-foreground" /> Email + device
-          alerts
+          <Bell className="size-3.5 text-muted-foreground" /> Remind me by email and on my devices
         </label>
         {alertsEnabled && (
           <label className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
@@ -521,6 +522,9 @@ function RecurringForm({
           </label>
         )}
       </div>
+
+        </div>
+      </details>
 
       <div className="flex gap-2">
         {editing && onCancel && (
@@ -677,26 +681,11 @@ function RuleRow({
             )}
           </div>
         </button>
-        <span
-          className={cn(
-            "amount shrink-0 text-sm font-semibold",
-            rule.type === "income" ? "text-positive" : "text-negative",
-          )}
-        >
-          {rule.type === "income" ? "+" : "−"}
-          {money(rule.amount)}
-          {!rule.autoPost && (
-            <span className="text-[10px] font-normal text-muted-foreground">
-              {" "}
-              est
-            </span>
-          )}
-        </span>
         <Button
           size="icon-sm"
           variant="ghost"
           onClick={() => setEditing(true)}
-          aria-label="Edit"
+          aria-label={`Edit ${rule.note || cat?.name || "item"}`}
         >
           <Pencil className="size-3.5" />
         </Button>
@@ -706,13 +695,14 @@ function RuleRow({
               <Trash2 className="size-3.5" />
             </Button>
           }
-          title="Delete this item?"
+          title={`Delete ${rule.note || cat?.name || "this item"}?`}
+          description="Entries already added stay in your activity."
           onConfirm={remove}
         />
       </div>
 
       {!!rule.tags?.length && (
-        <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Tags">
+        <div className="mt-1.5 flex flex-wrap gap-1.5 pl-12" aria-label="Tags">
           {rule.tags.map((tag) => (
             <span key={tag.id} className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2 py-1 text-xs">
               <span className="size-1.5 rounded-full" style={{ backgroundColor: tag.color }} aria-hidden />{tag.name}
@@ -721,15 +711,18 @@ function RuleRow({
         </div>
       )}
 
-      <div className="mt-1.5 flex items-center justify-between gap-2 border-t border-dashed pt-1.5 pl-0.5 text-xs">
-        <span className="truncate text-muted-foreground">
-          {!rule.autoPost && "remind to log · "}
-          {rule.frequency} · next{" "}
-          <span className="font-medium text-foreground">
-            {format(parseISO(rule.nextDate), "EEE, d MMM")}
-          </span>
+      <div className="mt-1 flex items-baseline justify-between gap-3 pl-12 text-xs">
+        <span className="min-w-0 text-muted-foreground">
+          <span className="capitalize">{rule.frequency}</span>, next{" "}
+          <span className="font-medium text-foreground">{format(parseISO(rule.nextDate), "EEE d MMM")}</span>{" "}
+          <span className={cn("whitespace-nowrap", due.tone)}>({due.label})</span>
+          {!rule.autoPost && <span className="block">Amount varies: you log it when it arrives</span>}
         </span>
-        <span className={cn("shrink-0", due.tone)}>{due.label}</span>
+        <span className={cn("amount shrink-0 text-sm font-semibold", rule.type === "income" ? "text-positive" : "text-foreground")}>
+          {rule.type === "income" ? "+" : "−"}
+          {money(rule.amount)}
+          {!rule.autoPost && <span className="ml-0.5 text-xs font-normal text-muted-foreground">est.</span>}
+        </span>
       </div>
 
       {isEmi && (

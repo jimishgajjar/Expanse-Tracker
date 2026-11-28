@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { differenceInCalendarDays, parseISO } from "date-fns";
 import {use,useEffect} from "react";
 import {MerchantRulesContext} from "./settings-provider";
@@ -18,9 +19,6 @@ import {
   Repeat,
 } from "lucide-react";
 import { BudgetsCard } from "./budgets-card";
-import { RecurringManager } from "./recurring-manager";
-import { GoalsManager } from "./goals-manager";
-import { SplitManager } from "./split-manager";
 import { Button } from "./ui/button";
 import { useFormat } from "./settings-provider";
 import { todayISO } from "@/lib/dates";
@@ -127,21 +125,10 @@ export function PlanningTab({
             </p>
           </div>
           {canEdit && (
-            <RecurringManager
-              recurring={recurring}
-              accounts={accounts}
-              categories={categories}
-              trigger={
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-9 rounded-xl px-3 text-xs font-semibold gap-1.5 shadow-2xs hover:bg-muted/60 cursor-pointer"
-                >
-                  <CalendarDays className="size-3.5" />
-                  Manage recurring
-                </Button>
-              }
-            />
+            <Link href="/?tab=recurring" className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-semibold transition-colors hover:bg-muted/60">
+              <CalendarDays className="size-3.5" aria-hidden />
+              Open subscriptions & bills
+            </Link>
           )}
         </div>
 
@@ -260,19 +247,10 @@ export function PlanningTab({
             </p>
           </div>
           {canEdit && (
-            <GoalsManager
-              goals={goals}
-              trigger={
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-9 rounded-xl px-3 text-xs font-semibold gap-1.5 shadow-2xs hover:bg-muted/60 cursor-pointer"
-                >
-                  <Target className="size-3.5" />
-                  Manage goals
-                </Button>
-              }
-            />
+            <Link href="/?tab=goals" className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-semibold transition-colors hover:bg-muted/60">
+              <Target className="size-3.5" aria-hidden />
+              Open savings goals
+            </Link>
           )}
         </div>
 
@@ -368,20 +346,10 @@ export function PlanningTab({
               Review who paid, who owes money, and which shared expenses are still open.
             </p>
           </div>
-          <SplitManager
-            data={split}
-            canEdit={canEdit}
-            trigger={
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-9 rounded-xl px-3 text-xs font-semibold gap-1.5 shadow-2xs hover:bg-muted/60 cursor-pointer"
-              >
-                <Handshake className="size-3.5" />
-                Review shared balances
-              </Button>
-            }
-          />
+          <Link href="/?tab=split" className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-semibold transition-colors hover:bg-muted/60">
+              <Handshake className="size-3.5" aria-hidden />
+              Open shared expenses
+            </Link>
         </div>
       </section>
     </div>

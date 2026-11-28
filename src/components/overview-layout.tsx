@@ -12,12 +12,13 @@ export const OVERVIEW_SECTIONS = [
   { id: "accounts", label: "Accounts", hint: "Every account with quick income, expense and transfer buttons" },
   { id: "planning", label: "Planning", hint: "Attention inbox, upcoming cash needs, budgets and goals" },
   { id: "activity", label: "Recent activity", hint: "The latest five entries in this period" },
-  { id: "charts", label: "Charts", hint: "Income vs expense and spending by category" },
+  { id: "charts", label: "Charts", hint: "Income vs expense and spending by category (also in Insights)" },
 ] as const;
 export type OverviewSectionId = (typeof OVERVIEW_SECTIONS)[number]["id"];
 export type OverviewLayout = { order: OverviewSectionId[]; hidden: OverviewSectionId[] };
 
-const DEFAULT: OverviewLayout = { order: OVERVIEW_SECTIONS.map((s) => s.id), hidden: [] };
+// Charts live in Insights; Overview starts with what needs a decision. Anyone can show them again.
+const DEFAULT: OverviewLayout = { order: OVERVIEW_SECTIONS.map((s) => s.id), hidden: ["charts"] };
 const ids = new Set<string>(DEFAULT.order);
 // Per person. Kept in this browser for instant loads and synced to the account so the
 // same arrangement follows each person to their other devices.

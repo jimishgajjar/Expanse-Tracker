@@ -7,6 +7,7 @@ import Link from "next/link";
 import { use, useEffect, useState } from "react";
 import { DeferredToolPage, DeferredPlanning, DeferredAnalytics } from "./deferred-sections";
 import { ManagerPage } from "./manager-panel";
+import { TransferSuggestions } from "./smart-suggestions";
 import { PagedActivity } from "./paged-activity";
 import { CommandPalette, CommandSearchTrigger, ShortcutHint } from "./command-palette";
 import {
@@ -243,7 +244,7 @@ export function Dashboard({
       </button>
     );
   };
-  const manageTabs = MANAGE.filter((id) => canEdit || id === "members");
+  const manageTabs = MANAGE.filter((id) => canEdit || id === "members" || id === "split");
   const tools = <>{manageTabs.map(navButton)}</>;
   const navigation = (
     <nav aria-label="Main navigation" className="grid gap-1">
@@ -499,6 +500,7 @@ export function Dashboard({
                 {searchParams.get("household") === activeWorkspaceId ? <Conversation key={thread} id={thread}/> :
                   <p className="text-sm text-muted-foreground">Switch to the household where you were mentioned to read this conversation.</p>}
               </section>}
+              {tab === "transactions" && showOriginalTools && canEdit && <TransferSuggestions key={activeWorkspaceId} accounts={accounts} />}
               {tab === "transactions" && showOriginalTools && (
                 <PagedActivity key={`${activeWorkspaceId}:${rangeStart}:${rangeEnd}`} start={rangeStart} end={rangeEnd} workspace={activeWorkspaceId} accounts={accounts} categories={categories} canEdit={canEdit} />
               )}
@@ -561,9 +563,9 @@ export function Dashboard({
               {canEdit && tab === "recurring" && (
                 <ManagerPage><RecurringManager recurring={recurring} accounts={liveAccounts} categories={categories} trigger={<span />} /></ManagerPage>
               )}
-              {(tab === "goals" || tab === "split" || tab === "members") && (canEdit || tab === "members") && (
+              {(tab === "goals" || tab === "split" || tab === "members") && (canEdit || tab !== "goals") && (
                 <DeferredToolPage key={`${activeWorkspaceId}:${tab}`} tool={tab} revision={accounts} workspace={activeWorkspaceId}
-                  currentEmail={userEmail} workspaceName={workspaceName} isOwner={isOwner} />
+                  currentEmail={userEmail} workspaceName={workspaceName} isOwner={isOwner} canEdit={canEdit} />
               )}
               {tab === "more" && (
                 <div className="grid max-w-xl gap-5">

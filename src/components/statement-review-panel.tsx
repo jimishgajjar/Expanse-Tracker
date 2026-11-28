@@ -1,5 +1,6 @@
 "use client";
 
+import { DateField } from "@/components/date-field";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { ArrowLeft, CheckCircle2, RefreshCw, Scale, AlertCircle } from "lucide-react";
@@ -74,8 +75,8 @@ export function StatementReviewPanel({accountId,accountName,canEdit,correctionsE
           select(result.review);requestId.current=null;await refresh();
         });}}>
           <div className="flex items-center gap-2"><Scale className="size-4 text-brand"/><h2 className="text-sm font-semibold">Start with your statement</h2></div>
-          <div className="grid gap-4 sm:grid-cols-2"><div className="space-y-1.5"><Label htmlFor="statement-start">First date</Label><Input id="statement-start" type="date" required value={start} disabled={busy||!canEdit} onChange={e=>setStart(e.target.value)}/></div>
-            <div className="space-y-1.5"><Label htmlFor="statement-end">Closing date</Label><Input id="statement-end" type="date" required value={end} disabled={busy||!canEdit} onChange={e=>setEnd(e.target.value)}/></div></div>
+          <div className="grid gap-4 sm:grid-cols-2"><div className="space-y-1.5"><Label htmlFor="statement-start">First date</Label><DateField id="statement-start" value={start} max={end||undefined} disabled={busy||!canEdit} onChange={setStart}/></div>
+            <div className="space-y-1.5"><Label htmlFor="statement-end">Closing date</Label><DateField id="statement-end" value={end} min={start||undefined} disabled={busy||!canEdit} onChange={setEnd}/></div></div>
           <div className="space-y-1.5"><Label htmlFor="statement-closing">Statement closing balance</Label><Input id="statement-closing" inputMode="decimal" placeholder="0.00" required value={closing} disabled={busy||!canEdit} onChange={e=>setClosing(e.target.value)}/><p className="text-xs text-muted-foreground">Use the signed balance and currency of this account. Two decimal places; no currency conversion.</p></div>
           <p className="text-xs leading-relaxed text-muted-foreground">The starting balance includes all earlier ledger activity. Confirm it against the statement opening balance. “Outstanding” means an entry exists in your ledger but has not posted on this statement.</p>
           <Button type="submit" disabled={busy||!canEdit}>{busy?"Starting…":"Start review"}</Button>
