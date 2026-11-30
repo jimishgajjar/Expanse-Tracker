@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { differenceInCalendarDays, format, parseISO } from "date-fns";
 import { Bell, History, Pencil, Plus, Trash2, X, Repeat } from "lucide-react";
 import { ManagerPanel, PanelCreate, useInPage } from "./manager-panel";
-import { RegularPaymentSuggestions } from "./smart-suggestions";
+import { PriceRises, RegularPaymentSuggestions } from "./smart-suggestions";
 import { ToolEmpty, ToolPage, ToolSection, ToolSummary } from "./tool-page";
 import {
   Select,
@@ -131,6 +131,7 @@ export function RecurringManager({
           />
         }
         main={<>
+          {page && <PriceRises />}
           {page && <RegularPaymentSuggestions accounts={accounts} categories={categories} onAdded={onAdded} />}
           {items.length === 0 ? (
             <ToolEmpty title="Nothing recurring yet">

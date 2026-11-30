@@ -12,6 +12,7 @@ import {
 import { Link, Redirect, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useApp } from "@/lib/store";
+import { ApiError } from "@/lib/api";
 import { Loading } from "@/components/ui";
 import { colors, radius } from "@/lib/theme";
 
@@ -20,6 +21,9 @@ export default function Login() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  // Shown after the server says this account uses two-step sign-in.
+  const [needCode, setNeedCode] = useState(false);
+  const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -31,9 +35,10 @@ export default function Login() {
     setBusy(true);
     setError(null);
     try {
-      await signIn(email.trim(), password);
+      await signIn(email.trim(), password, needCode ? code.trim() : undefined);
       router.replace("/home");
     } catch (e) {
+      if (e instanceof ApiError && e.code === "mfa_required") setNeedCode(true);
       setError(e instanceof Error ? e.message : "Sign in failed.");
     } finally {
       setBusy(false);
@@ -80,6 +85,27 @@ export default function Login() {
           onSubmitEditing={submit}
           returnKeyType="go"
         />
+
+        {needCode && (
+          <>
+            <View style={{ height: 14 }} />
+            <Text style={s.label}>Code from your authenticator app</Text>
+            <TextInput
+              style={s.input}
+              value={code}
+              onChangeText={setCode}
+              autoFocus
+              autoCapitalize="none"
+              autoCorrect={false}
+              textContentType="oneTimeCode"
+              autoComplete="one-time-code"
+              placeholder="123456 or a recovery code"
+              placeholderTextColor={colors.inkFaint}
+              onSubmitEditing={submit}
+              returnKeyType="go"
+            />
+          </>
+        )}
 
         {error ? <Text style={s.error}>{error}</Text> : null}
 

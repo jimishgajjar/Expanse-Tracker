@@ -3,13 +3,13 @@ import { computeBalances } from "./split-math";
 
 describe("computeBalances", () => {
   it("nets what others owe me against what I owe them", () => {
-    const me = "jimish", hani = "hani";
+    const me = "jimish", partner = "partner";
     const net = computeBalances(me, [
-      { creditorId: me, debtorId: hani, amount: 100 }, // Hani owes me 100
-      { creditorId: me, debtorId: hani, amount: 50 },  // Hani owes me 50
-      { creditorId: hani, debtorId: me, amount: 30 },  // I owe Hani 30
+      { creditorId: me, debtorId: partner, amount: 100 }, // Sam owes me 100
+      { creditorId: me, debtorId: partner, amount: 50 },  // Sam owes me 50
+      { creditorId: partner, debtorId: me, amount: 30 },  // I owe Sam 30
     ]);
-    expect(net.get(hani)).toBe(120); // 150 - 30 → Hani owes me 120
+    expect(net.get(partner)).toBe(120); // 150 - 30 → Sam owes me 120
   });
 
   it("is negative when I owe more than I'm owed", () => {

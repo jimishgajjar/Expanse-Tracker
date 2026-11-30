@@ -49,7 +49,9 @@ export type SettingsDTO = { currencyCode: string; currency: string; locale: stri
 export type BudgetProgressDTO = { categoryId: string; name: string; icon: string; color: string; budget: number; spent: number };
 export type NetWorthPoint = { key: string; value: number };
 export type MemberDTO = { id: string; email: string; name: string; role: string };
-export type GoalDTO = { id: string; name: string; targetAmount: number; savedAmount: number; openingProgress?:number; reserved?:number; outside?:number; openingReviewed?:boolean; deadline: string | null; color: string };
+export type GoalDTO = { id: string; name: string; targetAmount: number; savedAmount: number; openingProgress?:number; reserved?:number; outside?:number; openingReviewed?:boolean; deadline: string | null; color: string;
+  /** Net amount each person added (from migration 0035 on; earlier money is not attributed). */
+  byPerson?: { name: string; amount: number }[] };
 
 export async function getCategories(): Promise<CategoryDTO[]> {
   const wid = await getActiveWorkspaceId();
@@ -330,6 +332,20 @@ export async function getSplitData(): Promise<SplitData> {
   };
 }
 
+/** Who added how much to each goal. Empty before migration 0035 is applied. */
+async function goalPeople(db: Awaited<ReturnType<typeof getDb>>, workspace: string) {
+  const map = new Map<string, { name: string; amount: number }[]>();
+  try {
+    const res = await db.execute(sql`SELECT c.goal_id AS "goalId", coalesce(nullif(u.name,''), u.email, 'Someone') AS name, sum(c.amount)::float8 AS amount
+      FROM goal_contributions c LEFT JOIN users u ON u.id = c.user_id
+      WHERE c.workspace_id = ${workspace} GROUP BY c.goal_id, coalesce(nullif(u.name,''), u.email, 'Someone')
+      HAVING sum(c.amount) <> 0 ORDER BY sum(c.amount) DESC`);
+    for (const r of res.rows as { goalId: string; name: string; amount: number }[])
+      map.set(r.goalId, [...(map.get(r.goalId) ?? []), { name: r.name, amount: Number(r.amount) }]);
+  } catch { /* table not created yet */ }
+  return map;
+}
+
 export async function getGoals(): Promise<GoalDTO[]> {
   const wid = await getActiveWorkspaceId();
   if (!wid) return [];
@@ -341,7 +357,8 @@ export async function getGoals(): Promise<GoalDTO[]> {
       outside:Number(g.outside),openingReviewed:g.reviewed===true,deadline:g.deadline?String(g.deadline):null,color:String(g.color)}));
   }
   const rows=await db.select().from(goals).where(eq(goals.workspaceId,wid)).orderBy(asc(goals.createdAt));
-  return rows.map(g=>({id:g.id,name:g.name,targetAmount:Number(g.targetAmount),savedAmount:Number(g.savedAmount),deadline:g.deadline,color:g.color}));
+  const people=await goalPeople(db,wid);
+  return rows.map(g=>({id:g.id,name:g.name,targetAmount:Number(g.targetAmount),savedAmount:Number(g.savedAmount),deadline:g.deadline,color:g.color,byPerson:people.get(g.id)}));
 }
 
 async function tagsByTransaction(db: Awaited<ReturnType<typeof getDb>>, workspace: string, txIds: string[]): Promise<Map<string, TagRef[]>> {

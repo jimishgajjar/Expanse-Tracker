@@ -266,6 +266,14 @@ function GoalCard({
       <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={`${goal.name} progress`}>
         <div className="h-full rounded-full bg-brand transition-[width] duration-500 ease-out-quart" style={{ width: `${pct}%` }} />
       </div>
+      {!!goal.byPerson?.length && (
+        <p className="mt-1.5 text-xs text-muted-foreground">
+          {goal.byPerson.map((p, i) => (
+            <span key={p.name}>{i > 0 && ", "}<span className="font-medium text-foreground">{p.name}</span> {p.amount < 0 ? "took out" : "added"} <span className="amount">{money(Math.abs(p.amount))}</span></span>
+          ))}
+          {goal.byPerson.reduce((s, p) => s + p.amount, 0) < goal.savedAmount && <span> (earlier savings not attributed)</span>}
+        </p>
+      )}
       {backed && <p className="mt-1.5 text-xs text-muted-foreground">{money(goal.reserved ?? 0)} reserved, {money(goal.outside ?? 0)} confirmed separate savings{(goal.openingProgress ?? 0) > 0 && <>. Original entry {money(goal.openingProgress ?? 0)} ({goal.openingReviewed ? "reviewed" : "awaiting review"}). <Link className="underline" href="/?tab=planning#goal-opening-review">View review</Link></>}</p>}
       {adding && (
         <form onSubmit={contribute} className="mt-3 flex gap-2">

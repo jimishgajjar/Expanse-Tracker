@@ -8,6 +8,7 @@ import {MerchantRulesContext, useSettings} from "./settings-provider";
 import {CustomiseOverview, useOverviewLayout, type OverviewSectionId} from "./overview-layout";
 import {OverviewDecisions} from "./overview-decisions";
 import { AccountsSection } from "./accounts-section";
+import { SafeToSpendStrip } from "./safe-to-spend";
 import { SummaryCards } from "./summary-cards";
 import { CategoryDonut } from "./category-donut";
 import { TrendChart } from "./trend-chart";
@@ -150,6 +151,7 @@ function renderSections(p: {
     onActivity, onPlanning, activityParams, income, expense, net, watch, upcoming } = p;
   return {
     summary: (
+      <div className="space-y-3">
       <SummaryCards
         totalBalance={totalBalance}
         income={income}
@@ -163,6 +165,8 @@ function renderSections(p: {
         rangeStart={rangeStart}
         rangeEnd={rangeEnd}
       />
+      <SafeToSpendStrip accounts={accounts} recurring={recurring} />
+      </div>
     ),
     accounts: (
       <AccountsSection

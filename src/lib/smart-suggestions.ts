@@ -6,6 +6,7 @@ import { getActiveRole, getActiveWorkspaceId } from "./workspace";
 import { canEditSharedLedger } from "./household-access";
 import { todayISO } from "./dates";
 import { findRegularPayments, type ExistingRule, type LedgerEntry, type RegularPayment } from "./regular-payments";
+import { findPriceRises, findUnusual, type PriceRise, type Unusual, type WatchEntry } from "./watch";
 
 /** Suggestions are only for people who can act on them. Read-only: nothing here writes. */
 async function editableWorkspace() {
@@ -72,4 +73,16 @@ export async function transferSuggestions(): Promise<TransferPair[]> {
     });
   }
   return pairs.sort((a, b) => b.out.date.localeCompare(a.out.date)).slice(0, 10);
+}
+
+/** Price rises on regular payments, and recent charges worth a second look. Read-only. */
+export async function watchList(): Promise<{ rises: PriceRise[]; unusual: Unusual[] }> {
+  const workspace = await editableWorkspace();
+  if (!workspace) return { rises: [], unusual: [] };
+  const db = await getDb();
+  const res = await db.execute(sql`SELECT id, type::text AS type, note, amount::float8 AS amount, date::text AS date, account_id AS "accountId"
+    FROM transactions WHERE workspace_id = ${workspace} AND date >= current_date - 400`);
+  const entries = (res.rows as WatchEntry[]).map((r) => ({ ...r, amount: Number(r.amount) }));
+  const today = todayISO();
+  return { rises: findPriceRises(entries, today), unusual: findUnusual(entries, today) };
 }

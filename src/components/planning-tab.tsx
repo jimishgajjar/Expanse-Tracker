@@ -1,5 +1,6 @@
 "use client";
 
+import { WhatIf } from "./safe-to-spend";
 import Link from "next/link";
 import { differenceInCalendarDays, parseISO } from "date-fns";
 import {use,useEffect} from "react";
@@ -108,6 +109,7 @@ export function PlanningTab({
       </div>
 
       {/* 2. Subscriptions & Recurring Bills */}
+      <WhatIf accounts={forecastAccounts} recurring={recurring} />
       <section id="upcoming-payments" className="dashboard-panel scroll-mt-4 p-4 sm:p-5">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-4">
           <div>

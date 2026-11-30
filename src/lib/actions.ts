@@ -443,8 +443,14 @@ export async function contributeGoal(id: string, amount: number): Promise<Result
     if (!Number.isFinite(amount) || amount === 0) return { ok: false, error: "Enter an amount." };
     const w = await wid();
     const db = await getDb();
-    await db.update(goals).set({ savedAmount: sql`greatest(0, ${goals.savedAmount} + ${amount})` })
-      .where(and(eq(goals.id, id), eq(goals.workspaceId, w)));
+    const updated = await db.update(goals).set({ savedAmount: sql`greatest(0, ${goals.savedAmount} + ${amount})` })
+      .where(and(eq(goals.id, id), eq(goals.workspaceId, w))).returning({ id: goals.id });
+    // Remember who added it, for the per-person breakdown. Never blocks the contribution itself.
+    if (updated.length) {
+      const user = await getCurrentUser();
+      await db.execute(sql`INSERT INTO goal_contributions(id, workspace_id, goal_id, user_id, amount)
+        VALUES (${crypto.randomUUID()}, ${w}, ${id}, ${user?.id ?? null}, ${amount})`).catch(() => undefined);
+    }
     revalidatePath("/");
     return { ok: true };
   } catch (e) { return fail(e); }
