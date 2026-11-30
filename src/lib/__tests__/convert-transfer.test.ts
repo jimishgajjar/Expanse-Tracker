@@ -24,9 +24,9 @@ beforeEach(async () => {
     INSERT INTO users(id,email,password_hash) VALUES ('owner','o@demo.test','x'),('view','v@demo.test','x');
     INSERT INTO workspaces(id,name,owner_id) VALUES ('w','Demo','owner'),('other','Other','owner');
     INSERT INTO workspace_members(workspace_id,user_id,role) VALUES ('w','owner','owner'),('w','view','viewer'),('other','owner','owner');
-    INSERT INTO accounts(id,workspace_id,name,initial_balance) VALUES ('j','w','Jimish',1000),('h','w','Hani',500),('x','other','Foreign',0);
+    INSERT INTO accounts(id,workspace_id,name,initial_balance) VALUES ('j','w','Alex',1000),('h','w','Sam',500),('x','other','Foreign',0);
     INSERT INTO transactions(id,workspace_id,account_id,type,date,amount,note) VALUES
-      ('out','w','j','expense','2025-04-29',108.58,'Transfer to Hani Account'),
+      ('out','w','j','expense','2025-04-29',108.58,'Transfer to Sam Account'),
       ('in','w','h','income','2025-04-30',108.58,'CRA 2025'),
       ('far','w','h','income','2025-06-30',108.58,'Too far apart'),
       ('opening','w','j','income','2025-01-26',3477.95,'Initial Balance');`);

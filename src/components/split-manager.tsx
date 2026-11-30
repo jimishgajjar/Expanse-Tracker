@@ -131,6 +131,13 @@ function SettleButton({ userId, name }: { userId: string; name: string }) {
   );
 }
 
+const SHARES = [50, 60, 70] as const;
+const RATIO_KEY = "split-ratio";
+
+/**
+ * Record a shared cost the way it happens: the total, who paid, and how you split it.
+ * The amount owed is worked out from that; "owed" mode keeps the old direct entry.
+ */
 function AddForm({
   meId,
   otherMembers,
@@ -139,29 +146,41 @@ function AddForm({
   otherMembers: Member[];
 }) {
   const router = useRouter();
+  const { money } = useFormat();
   const [pending, start] = useTransition();
   const [note, setNote] = useState("");
-  const [amount, setAmount] = useState("");
+  const [total, setTotal] = useState("");
   const [otherId, setOtherId] = useState(otherMembers[0]?.id ?? "");
-  const [dir, setDir] = useState<"owesMe" | "iOwe">("owesMe");
+  const [paidBy, setPaidBy] = useState<"me" | "them">("me");
+  // My share of the cost, in percent. Remembered on this device for next time.
+  const [myShare, setMyShare] = useState<number>(() => {
+    try { const v = Number(typeof window === "undefined" ? 50 : localStorage.getItem(RATIO_KEY)); return v >= 0 && v <= 100 && v ? v : 50; } catch { return 50; }
+  });
   const otherName = otherMembers.find((m) => m.id === otherId)?.name ?? "them";
+  const cost = Number(total);
+  // Whoever didn't pay owes the payer their own share.
+  const owed = cost > 0 ? Math.round(cost * (paidBy === "me" ? 100 - myShare : myShare)) / 100 : 0;
+  const custom = !SHARES.includes(myShare as (typeof SHARES)[number]) && !SHARES.includes((100 - myShare) as (typeof SHARES)[number]);
+
+  function pickShare(v: number) {
+    setMyShare(v);
+    try { localStorage.setItem(RATIO_KEY, String(v)); } catch { /* storage unavailable */ }
+  }
 
   function add(e: React.FormEvent) {
     e.preventDefault();
-    if (!amount || !otherId) return;
+    if (!(owed > 0) || !otherId) return;
     start(async () => {
-      const creditorId = dir === "owesMe" ? meId : otherId;
-      const debtorId = dir === "owesMe" ? otherId : meId;
       const res = await createSplit({
-        note,
-        amount: Number(amount),
-        creditorId,
-        debtorId,
+        note: note.trim() || "Shared expense",
+        amount: owed,
+        creditorId: paidBy === "me" ? meId : otherId,
+        debtorId: paidBy === "me" ? otherId : meId,
       });
       if (res.ok) {
-        toast.success("Added");
+        toast.success(paidBy === "me" ? `${otherName} owes you ${money(owed)}` : `You owe ${otherName} ${money(owed)}`);
         setNote("");
-        setAmount("");
+        setTotal("");
         router.refresh();
       } else toast.error(res.error);
     });
@@ -169,66 +188,57 @@ function AddForm({
 
   return (
     <form onSubmit={add} className="space-y-4 rounded-xl border bg-card p-4">
-      <Input
-        aria-label="Expense description"
-        value={note}
-        onChange={(e) => setNote(e.target.value)}
-        placeholder="What was it for? For example, groceries"
-      />
+      <label className="grid gap-1.5 text-xs font-medium">
+        What was it for?
+        <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="For example, groceries at Costco" />
+      </label>
       <div className="grid grid-cols-2 gap-2">
-        <Input
-          aria-label="Amount owed"
-          type="number"
-          min="0.01"
-          step="0.01"
-          inputMode="decimal"
-          value={amount}
-          onChange={(e) => setAmount(e.target.value)}
-          placeholder="Amount owed"
-          required
-        />
-        {otherMembers.length > 1 ? (
-          <Select
-            value={otherId}
-            onValueChange={(v) => setOtherId(v as string)}
-            items={otherMembers.map((m) => ({ value: m.id, label: m.name }))}
-          >
-            <SelectTrigger aria-label="Other member" className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {otherMembers.map((m) => (
-                <SelectItem key={m.id} value={m.id}>
-                  {m.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        ) : (
-          <div className="flex min-h-11 items-center truncate rounded-lg border px-2.5 text-sm text-muted-foreground">
-            {otherName}
-          </div>
-        )}
+        <label className="grid gap-1.5 text-xs font-medium">
+          Total cost
+          <Input type="number" min="0.01" step="0.01" inputMode="decimal" value={total} onChange={(e) => setTotal(e.target.value)} placeholder="0.00" required />
+        </label>
+        <div className="grid gap-1.5 text-xs font-medium">
+          Shared with
+          {otherMembers.length > 1 ? (
+            <Select value={otherId} onValueChange={(v) => setOtherId(v as string)} items={otherMembers.map((m) => ({ value: m.id, label: m.name }))}>
+              <SelectTrigger aria-label="Shared with" className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {otherMembers.map((m) => <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          ) : (
+            <div className="flex min-h-10 items-center truncate rounded-lg border px-2.5 text-sm text-muted-foreground">{otherName}</div>
+          )}
+        </div>
       </div>
-      <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
-        {(["owesMe", "iOwe"] as const).map((d) => (
-          <button
-            key={d}
-            type="button"
-            aria-pressed={dir === d}
-            onClick={() => setDir(d)}
-            className={cn(
-              "min-h-11 break-words rounded-md px-2 py-2 text-xs font-medium transition-colors",
-              dir === d
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {d === "owesMe" ? `${otherName} owes me` : `I owe ${otherName}`}
-          </button>
-        ))}
-      </div>
-      <Button type="submit" size="sm" className="w-full" disabled={pending}>
+      <fieldset className="grid gap-1.5">
+        <legend className="mb-1.5 text-xs font-medium">Who paid?</legend>
+        <div className="segmented w-full [&>button]:flex-1 [&>button]:justify-center">
+          <button type="button" aria-pressed={paidBy === "me"} onClick={() => setPaidBy("me")}>I paid</button>
+          <button type="button" aria-pressed={paidBy === "them"} onClick={() => setPaidBy("them")}>{otherName} paid</button>
+        </div>
+      </fieldset>
+      <fieldset className="grid gap-1.5">
+        <legend className="mb-1.5 text-xs font-medium">How do you split it? (your share first)</legend>
+        <div className="segmented w-full [&>button]:flex-1 [&>button]:justify-center">
+          {[50, 60, 40, 70, 30].map((v) => (
+            <button key={v} type="button" aria-pressed={myShare === v} onClick={() => pickShare(v)}>{v}/{100 - v}</button>
+          ))}
+        </div>
+        <label className="flex items-center gap-2 text-xs text-muted-foreground">
+          Or your share
+          <Input type="number" min="0" max="100" step="1" value={myShare} onChange={(e) => pickShare(Math.min(100, Math.max(0, Number(e.target.value) || 0)))} className={cn("h-9 w-20", custom && "border-brand")} aria-label="Your share in percent" />
+          %
+        </label>
+      </fieldset>
+      <p className="rounded-lg bg-muted/60 p-2.5 text-sm" aria-live="polite">
+        {owed > 0
+          ? paidBy === "me"
+            ? <>{otherName} owes you <span className="amount font-semibold">{money(owed)}</span> ({100 - myShare}% of {money(cost)}).</>
+            : <>You owe {otherName} <span className="amount font-semibold">{money(owed)}</span> ({myShare}% of {money(cost)}).</>
+          : "Enter the total to see who owes what."}
+      </p>
+      <Button type="submit" size="sm" className="w-full" disabled={pending || !(owed > 0)}>
         <Plus className="size-4" /> Add shared expense
       </Button>
     </form>

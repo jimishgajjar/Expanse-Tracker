@@ -3,13 +3,14 @@
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowRightLeft, Repeat } from "lucide-react";
+import { AlertTriangle, ArrowRightLeft, Repeat, TrendingUp } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { useFormat, useSettings } from "./settings-provider";
 import { ToolSection } from "./tool-page";
 import { createRecurring } from "@/lib/actions";
-import { regularPaymentSuggestions, transferSuggestions, type TransferPair } from "@/lib/smart-suggestions";
+import { regularPaymentSuggestions, transferSuggestions, watchList, type TransferPair } from "@/lib/smart-suggestions";
+import type { PriceRise, Unusual } from "@/lib/watch";
 import { convertEntryToTransfer } from "@/lib/convert-transfer-actions";
 import { shortDay } from "@/lib/dates";
 import type { RegularPayment } from "@/lib/regular-payments";
@@ -146,5 +147,68 @@ export function TransferSuggestions({ accounts }: { accounts: AccountDTO[] }) {
       </div>
       <p className="border-t border-border px-4 py-2.5 text-xs text-muted-foreground">Converting removes both entries and records one transfer, so spending and income drop but every balance stays the same.</p>
     </section>
+  );
+}
+
+const REASON = {
+  duplicate: "Charged twice for the same amount",
+  "first-time": "First purchase here, and larger than you usually spend",
+  spike: "Much more than this usually costs",
+} as const;
+
+/** Recent charges worth a second look: possible duplicates, big first-time purchases, bills far above normal. */
+export function UnusualCharges() {
+  const { money } = useFormat();
+  const [items, setItems] = useState<Unusual[] | null>(null);
+  const { dismissed, dismiss } = useDismissed("unusual");
+  useEffect(() => { void watchList().then((w) => setItems(w.unusual)).catch(() => setItems([])); }, []);
+  const shown = (items ?? []).filter((u) => !dismissed.includes(u.id));
+  if (!shown.length) return null;
+  return (
+    <section className="dashboard-panel overflow-hidden" aria-labelledby="unusual-title">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border px-4 py-3">
+        <h2 id="unusual-title" className="text-sm font-semibold">Worth a look</h2>
+        <p className="text-xs text-muted-foreground">Charges from the last 45 days that stand out</p>
+      </div>
+      <div className="divide-y divide-border">
+        {shown.map((u) => (
+          <div key={u.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-negative/10 text-negative" aria-hidden><AlertTriangle className="size-4" /></span>
+            <div className="min-w-0 flex-1 text-sm">
+              <p className="truncate font-medium">{u.note || "Untitled"} <span className="font-normal text-muted-foreground">on {shortDay(u.date)}</span></p>
+              <p className="text-xs text-muted-foreground">
+                {REASON[u.kind]}{u.kind === "spike" ? ` (usually about ${money(u.typical)})` : ""}. If it&apos;s wrong, find it in the list below to edit or delete it.
+              </p>
+            </div>
+            <span className="amount shrink-0 text-sm font-semibold">{money(u.amount)}</span>
+            <Button size="sm" variant="ghost" onClick={() => dismiss(u.id)}>It&apos;s fine</Button>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** Regular payments whose price went up, so a renewal never slips past unnoticed. */
+export function PriceRises() {
+  const { money } = useFormat();
+  const [items, setItems] = useState<PriceRise[] | null>(null);
+  const { dismissed, dismiss } = useDismissed("price");
+  useEffect(() => { void watchList().then((w) => setItems(w.rises)).catch(() => setItems([])); }, []);
+  const shown = (items ?? []).filter((r) => !dismissed.includes(`${r.key}:${r.now}`));
+  if (!shown.length) return null;
+  return (
+    <ToolSection title="Prices that went up" meta={`${money(shown.reduce((s, r) => s + (r.now - r.before), 0))} more a time in total`}>
+      {shown.map((r) => (
+        <div key={r.key} className="flex flex-wrap items-center gap-3 px-4 py-3">
+          <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-negative/10 text-negative" aria-hidden><TrendingUp className="size-4" /></span>
+          <div className="min-w-0 flex-1 text-sm">
+            <p className="truncate font-medium">{r.note}</p>
+            <p className="text-xs text-muted-foreground">Usually {money(r.before)}, charged {money(r.now)} on {shortDay(r.date)} ({Math.round(((r.now - r.before) / r.before) * 100)}% more)</p>
+          </div>
+          <Button size="sm" variant="ghost" onClick={() => dismiss(`${r.key}:${r.now}`)}>Got it</Button>
+        </div>
+      ))}
+    </ToolSection>
   );
 }

@@ -122,3 +122,12 @@ The five tool pages share `components/tool-page.tsx`. Under the title sits a tot
 - Shared expenses: owed to you, you owe, and open items. Balances come first, then open items. With nobody to share with, the page points to Members & sharing.
 - Members & sharing: one ledger of people, with roles in plain words (Owner, Can edit, View only) and pending invites. The side column holds the invite form and what each role can do.
 
+
+## Household trust and seeing ahead (late November)
+
+- **Quick capture.** The add dialog opens with one sentence field ("40 Costco groceries yesterday") that fills the form, plus a receipt camera button. Photos are shrunk in the browser before upload. Receipt reading needs `ANTHROPIC_API_KEY`; without it the button explains why it is off.
+- **Safe to spend.** One line on Overview: everyday money (bank, cash, wallet) minus bills due before the next payday. Planning has a what-if box for a new monthly cost.
+- **Monthly review.** A main-menu page per month: totals, biggest movers, budgets over, uncategorised entries, shared notes and what the household agreed. A short letter explains the month; it only ever sees totals and category names.
+- **Couples.** Shared expenses take the total cost, who paid and a split ratio. Savings goals show how much each person put in.
+- **Watching.** Unusual charges (possible duplicates, large first-time payees, bill spikes) appear on Activity; subscription price rises appear on Subscriptions & bills.
+- **Sign-in security.** Settings has two-step sign-in (authenticator app plus recovery codes) and a signed-in devices list. Sessions from before devices were recorded collapse into one "older sign-ins" row. A new device triggers an email.

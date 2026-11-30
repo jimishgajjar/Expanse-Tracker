@@ -16,7 +16,7 @@ type AuthState = {
   hydrated: boolean; locked: boolean; error: string | null;
   token: string | null; user: User | null; workspaces: Workspace[]; activeWorkspaceId: string | null; viewKey: string | null;
   hydrate: () => Promise<void>; suspend: () => void; verify: () => Promise<void>;
-  signIn: (email: string, password: string) => Promise<void>;
+  signIn: (email: string, password: string, code?: string) => Promise<void>;
   signUp: (email: string, password: string, name: string) => Promise<void>;
   signOut: () => Promise<void>; switchTracker: (id: string) => Promise<void>;
 };
@@ -149,8 +149,8 @@ export const useAuth = create<AuthState>((set, get) => {
       foreground = false; clear(get().token); set({deviceLocked:get().phoneLock});
     },
     verify: () => { foreground = true; return verify(); },
-    signIn: async (email, password) => {
-      const { token } = await api<{token: string}>("/auth/login", { method: "POST", body: { email, password } });
+    signIn: async (email, password, code) => {
+      const { token } = await api<{token: string}>("/auth/login", { method: "POST", body: code ? { email, password, code } : { email, password } });
       await enter(token);
     },
     signUp: async (email, password, name) => {

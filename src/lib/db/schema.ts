@@ -1,4 +1,4 @@
-import { pgTable, pgEnum, primaryKey, text, numeric, date, timestamp, integer, boolean, index, unique, jsonb, check, foreignKey } from "drizzle-orm/pg-core";
+import { pgTable, pgEnum, primaryKey, text, numeric, date, timestamp, integer, bigint, boolean, index, unique, jsonb, check, foreignKey } from "drizzle-orm/pg-core";
 import { relations, sql } from "drizzle-orm";
 import type { MerchantRule } from "../merchant-rule-model";
 import type { DeliveryChannel, HouseholdTopic } from "../notification-options";
@@ -360,6 +360,10 @@ export const sessions = pgTable("sessions", {
   workspaceId: text("workspace_id").references(() => workspaces.id, { onDelete: "set null" }), // active workspace
   expiresAt: timestamp("expires_at").notNull(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
+  // Added in 0035: which device opened the session, for the signed-in devices list.
+  deviceId: text("device_id"),
+  userAgent: text("user_agent"),
+  lastSeenAt: timestamp("last_seen_at"),
 });
 
 export const passwordResets = pgTable("password_resets", {
@@ -584,3 +588,48 @@ export const financeBookings=pgTable("finance_bookings",{
   destinationCurrency:text("destination_currency"),exchangeRate:numeric("exchange_rate"),residual:numeric("residual"),
   principalPaid:numeric("principal_paid"),interestPaid:numeric("interest_paid"),feesPaid:numeric("fees_paid"),
 },t=>[index("finance_bookings_workspace").on(t.workspaceId),index("finance_refunds_purchase").on(t.workspaceId,t.refundOf).where(sql`${t.refundOf} IS NOT NULL`)]);
+
+// ── 0035: household trust ─────────────────────────────────────────────────────
+export const goalContributions = pgTable("goal_contributions", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  workspaceId: text("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
+  goalId: text("goal_id").notNull().references(() => goals.id, { onDelete: "cascade" }),
+  userId: text("user_id").references(() => users.id, { onDelete: "set null" }),
+  amount: numeric("amount", { precision: 14, scale: 2 }).notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, (t) => [index("goal_contributions_goal_idx").on(t.workspaceId, t.goalId)]);
+
+export const moneyDates = pgTable("money_dates", {
+  workspaceId: text("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
+  month: text("month").notNull(),
+  notes: text("notes").notNull().default(""),
+  agreed: jsonb("agreed").$type<string[]>().notNull().default([]),
+  updatedBy: text("updated_by").references(() => users.id, { onDelete: "set null" }),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+}, (t) => [primaryKey({ name: "money_dates_pk", columns: [t.workspaceId, t.month] })]);
+
+export const userMfa = pgTable("user_mfa", {
+  userId: text("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  secret: text("secret").notNull(),
+  recoveryHashes: jsonb("recovery_hashes").$type<string[]>().notNull().default([]),
+  enabledAt: timestamp("enabled_at"),
+  lastStep: bigint("last_step", { mode: "number" }).notNull().default(0),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const loginChallenges = pgTable("login_challenges", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  nextPath: text("next_path").notNull().default("/"),
+  attempts: integer("attempts").notNull().default(0),
+  expiresAt: timestamp("expires_at").notNull(),
+});
+
+export const userDevices = pgTable("user_devices", {
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  deviceId: text("device_id").notNull(),
+  userAgent: text("user_agent").notNull().default(""),
+  firstSeen: timestamp("first_seen").notNull().defaultNow(),
+  lastSeen: timestamp("last_seen").notNull().defaultNow(),
+}, (t) => [primaryKey({ name: "user_devices_pk", columns: [t.userId, t.deviceId] })]);
+

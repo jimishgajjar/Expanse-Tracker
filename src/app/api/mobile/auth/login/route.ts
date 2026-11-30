@@ -8,10 +8,11 @@ import { verifyPassword } from "@/lib/password";
 import { createApiSession } from "@/lib/session";
 import { userWorkspaces } from "@/lib/mobile-api";
 import { signInTracker } from "@/lib/household-access";
+import { checkSecondFactor, needsSecondFactor } from "@/lib/mfa";
 
 export const dynamic = "force-dynamic";
 
-const schema = z.object({ email: z.string().trim().email(), password: z.string().min(1) });
+const schema = z.object({ email: z.string().trim().email(), password: z.string().min(1), code: z.string().trim().max(20).optional() });
 
 export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
@@ -25,6 +26,11 @@ export async function POST(req: Request) {
   const [u] = await db.select().from(users).where(eq(users.email, email)).limit(1);
   if (!u || !verifyPassword(p.data.password, u.passwordHash)) {
     return NextResponse.json({ error: "Incorrect email or password." }, { status: 401 });
+  }
+  // Two-step sign-in applies to the app too: the password alone is not enough.
+  if (await needsSecondFactor(db, u.id)) {
+    if (!p.data.code) return NextResponse.json({ error: "Enter the code from your authenticator app.", code: "mfa_required" }, { status: 401 });
+    if (!(await checkSecondFactor(db, u.id, p.data.code))) return NextResponse.json({ error: "That code didn't work. Try the newest code.", code: "mfa_required" }, { status: 401 });
   }
 
   const wss = await userWorkspaces(u.id);

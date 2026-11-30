@@ -1,14 +1,42 @@
 import { createHash, randomBytes } from "node:crypto";
 import { cache } from "react";
 import { cookies, headers } from "next/headers";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { switchSessionTracker } from "./session-tracker";
 import { getDb } from "./db";
 import { sessions, users, workspaceMembers, type User } from "./db/schema";
 import { REQUIRED_HEADER, VIEW_HEADER } from "./tracker-view";
 import { SESSION_COOKIE } from "./auth-constants";
+import { DEVICE_COOKIE, describeAgent, deviceIdForAgent, newDeviceId, recordDevice } from "./devices";
+import { sendEmail } from "./email";
+import { renderEmail } from "./email-template";
 
 const DAYS = 30;
+
+/**
+ * Note which device a new session belongs to, and email a heads-up the first time a new
+ * device signs in. Best effort: sign-in never fails because of it (for example before
+ * migration 0035 adds the columns).
+ */
+async function trackDevice(token: string, userId: string, deviceId: string, userAgent: string) {
+  try {
+    const db = await getDb();
+    await db.execute(sql`UPDATE sessions SET device_id = ${deviceId}, user_agent = ${userAgent.slice(0, 400)}, last_seen_at = now() WHERE id = ${token}`);
+    if (!(await recordDevice(db, userId, deviceId, userAgent))) return;
+    const [u] = await db.select({ email: users.email }).from(users).where(eq(users.id, userId)).limit(1);
+    if (!u) return;
+    const when = new Date().toUTCString();
+    await sendEmail(u.email, "New sign-in to Expense Tracker", renderEmail({
+      preheader: `${describeAgent(userAgent)} signed in to your account`,
+      heading: "A new device signed in",
+      intro: "Someone signed in to your Expense Tracker account from a device it hasn't seen before. If that was you, there's nothing to do.",
+      detail: { rows: [{ label: "Device", value: describeAgent(userAgent) }, { label: "Time", value: when }] },
+      footnote: "If this wasn't you, change your password straight away and sign out other devices in Settings, then turn on two-step sign-in.",
+    }));
+  } catch (error) {
+    console.error("Device tracking skipped", error instanceof Error ? error.message : error);
+  }
+}
 
 export async function createSession(userId: string, workspaceId: string | null) {
   const db = await getDb();
@@ -16,6 +44,10 @@ export async function createSession(userId: string, workspaceId: string | null) 
   const expiresAt = new Date(Date.now() + DAYS * 86_400_000);
   await db.insert(sessions).values({ id: token, userId, workspaceId, expiresAt });
   const jar = await cookies();
+  // A long-lived random id per browser, so "new device" means a new browser, not a new sign-in.
+  const deviceId = jar.get(DEVICE_COOKIE)?.value || newDeviceId();
+  jar.set(DEVICE_COOKIE, deviceId, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 60 * 60 * 24 * 730 });
+  await trackDevice(token, userId, deviceId, (await headers()).get("user-agent") ?? "");
   jar.set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
@@ -32,6 +64,12 @@ export async function createApiSession(userId: string, workspaceId: string | nul
   const token = randomBytes(32).toString("hex");
   const expiresAt = new Date(Date.now() + DAYS * 86_400_000);
   await db.insert(sessions).values({ id: token, userId, workspaceId, expiresAt });
+  // Device details are best-effort: a session is still valid without them.
+  const request = await (async () => { try { return await headers(); } catch { return null; } })();
+  if (request) {
+    const agent = request.get("user-agent") ?? "";
+    await trackDevice(token, userId, request.get("x-device-id")?.slice(0, 64) || deviceIdForAgent(agent), agent);
+  }
   return token;
 }
 
@@ -54,6 +92,9 @@ export const getSession = cache(async (): Promise<{ user: User; workspaceId: str
   const viewKey = createHash("sha256").update(JSON.stringify(["view-v1", token, row.workspaceId, row.role])).digest("hex");
   const expected = request.get(VIEW_HEADER);
   if ((expected !== null || request.has(REQUIRED_HEADER)) && expected !== viewKey) return null;
+  // Last-active time for the devices list, written at most every 15 minutes per session.
+  await db.execute(sql`UPDATE sessions SET last_seen_at = now() WHERE id = ${token}
+    AND (last_seen_at IS NULL OR last_seen_at < now() - interval '15 minutes')`).catch(() => undefined);
   return { user: row.user, workspaceId: row.workspaceId, sessionId: token, viewKey, expiresAt:row.expiresAt };
 });
 

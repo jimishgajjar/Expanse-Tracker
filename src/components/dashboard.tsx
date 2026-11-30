@@ -7,10 +7,12 @@ import Link from "next/link";
 import { use, useEffect, useState } from "react";
 import { DeferredToolPage, DeferredPlanning, DeferredAnalytics } from "./deferred-sections";
 import { ManagerPage } from "./manager-panel";
-import { TransferSuggestions } from "./smart-suggestions";
+import { TransferSuggestions, UnusualCharges } from "./smart-suggestions";
+import { MoneyDatePage } from "./money-date";
 import { PagedActivity } from "./paged-activity";
 import { CommandPalette, CommandSearchTrigger, ShortcutHint } from "./command-palette";
 import {
+  CalendarCheck,
   CalendarDays,
   Download,
   Handshake,
@@ -62,7 +64,7 @@ import type {
 import type { WorkspaceSummary } from "@/lib/workspace";
 
 type Tab = "overview" | "transactions" | "analytics" | "accounts" | "planning" | "settings"
-  | "categories" | "recurring" | "goals" | "split" | "members" | "more";
+  | "categories" | "recurring" | "goals" | "split" | "members" | "more" | "review";
 /** Workspace tools that used to slide in from the side; each is now its own page. */
 const MANAGE: Tab[] = ["categories", "recurring", "goals", "split", "members"];
 const pages: {
@@ -113,6 +115,7 @@ const pages: {
   { id: "split", label: "Shared expenses", icon: Handshake, description: "Costs split between people, and who owes whom." },
   { id: "members", label: "Members & sharing", icon: Users, description: "Who can see and edit this tracker." },
   { id: "more", label: "More", icon: Menu, description: "Everything else in this tracker." },
+  { id: "review", label: "Monthly review", icon: CalendarCheck, description: "Sit down together once a month: what changed, what to decide, what you agreed." },
 ];
 /** Entries and total per category in the selected period, for the Categories page. */
 function categoryUsage(entries: TransactionDTO[]) {
@@ -125,7 +128,7 @@ function categoryUsage(entries: TransactionDTO[]) {
   }
   return out;
 }
-const MAIN: Tab[] = ["overview", "transactions", "accounts", "planning", "analytics"];
+const MAIN: Tab[] = ["overview", "transactions", "accounts", "planning", "review", "analytics"];
 export function Dashboard({
   accounts,
   categories,
@@ -204,8 +207,19 @@ export function Dashboard({
     ? (requestedTab as Tab)
     : activeTab;
   const [commandOpen, setCommandOpen] = useState(false);
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [dialogType, setDialogType] = useState<"expense" | "income" | "transfer">("expense");
+
+
+  // Home-screen shortcuts open the app at /?add=expense or /?add=income.
+  const addParam = searchParams.get("add");
+  const shortcut = canEdit && (addParam === "expense" || addParam === "income") ? addParam : null;
+  const [dialogOpen, setDialogOpen] = useState(() => !!shortcut);
+  const [dialogType, setDialogType] = useState<"expense" | "income" | "transfer">(() => shortcut ?? "expense");
+  useEffect(() => {
+    if (!shortcut) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("add");
+    window.history.replaceState(null, "", url);
+  }, [shortcut]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -501,6 +515,7 @@ export function Dashboard({
                   <p className="text-sm text-muted-foreground">Switch to the household where you were mentioned to read this conversation.</p>}
               </section>}
               {tab === "transactions" && showOriginalTools && canEdit && <TransferSuggestions key={activeWorkspaceId} accounts={accounts} />}
+              {tab === "transactions" && showOriginalTools && canEdit && <UnusualCharges key={`u:${activeWorkspaceId}`} />}
               {tab === "transactions" && showOriginalTools && (
                 <PagedActivity key={`${activeWorkspaceId}:${rangeStart}:${rangeEnd}`} start={rangeStart} end={rangeEnd} workspace={activeWorkspaceId} accounts={accounts} categories={categories} canEdit={canEdit} />
               )}
@@ -567,6 +582,7 @@ export function Dashboard({
                 <DeferredToolPage key={`${activeWorkspaceId}:${tab}`} tool={tab} revision={accounts} workspace={activeWorkspaceId}
                   currentEmail={userEmail} workspaceName={workspaceName} isOwner={isOwner} canEdit={canEdit} />
               )}
+              {tab === "review" && <MoneyDatePage key={activeWorkspaceId} />}
               {tab === "more" && (
                 <div className="grid max-w-xl gap-5">
                   <section className="dashboard-panel p-2" aria-label="Workspace">{navigation}</section>

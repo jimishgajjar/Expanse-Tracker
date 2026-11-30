@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { z } from "zod";
 import { eq, sql } from "drizzle-orm";
 import { getDb } from "./db";
@@ -16,6 +16,10 @@ import { seed } from "./db/seed";
 import { pilotAvailable } from "./pilot-release";
 import { sendVerificationEmail } from "./verify";
 import { rateLimit, clientIp, retryMessage } from "./rate-limit";
+import { answerChallenge, createChallenge, needsSecondFactor } from "./mfa";
+
+/** Holds the half-finished sign-in between the password step and the code step. */
+const MFA_COOKIE = "et_signin_step";
 
 const emailSchema = z.string().trim().email("Enter a valid email");
 const passwordSchema = z.string().min(8, "Password must be at least 8 characters");
@@ -68,8 +72,36 @@ export async function login(_prev: string | undefined, formData: FormData): Prom
   const [u] = await db.select().from(users).where(eq(users.email, emailP.data.toLowerCase())).limit(1);
   const isMatch = u && verifyPassword(password, u.passwordHash);
   if (!u || !isMatch) return "Incorrect email or password.";
+  const next = safeReturnPath(formData.get("next"));
+  if (await needsSecondFactor(db, u.id)) {
+    const challenge = await createChallenge(db, u.id, next);
+    (await cookies()).set(MFA_COOKIE, challenge, {
+      httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 600,
+    });
+    redirect("/login/verify");
+  }
   await createSession(u.id, await defaultWorkspaceId(u.id));
-  redirect(safeReturnPath(formData.get("next")));
+  redirect(next);
+}
+
+/** The code step of sign-in, for people who turned on two-step sign-in. */
+export async function verifySignInCode(_prev: string | undefined, formData: FormData): Promise<string | undefined> {
+  const jar = await cookies();
+  const challenge = jar.get(MFA_COOKIE)?.value;
+  if (!challenge) redirect("/login");
+  const code = String(formData.get("code") ?? "").trim();
+  if (!code) return "Enter the code from your authenticator app.";
+  const limited = await rateLimit(`mfa:${clientIp(await headers())}`, 20, 10 * 60 * 1000);
+  if (!limited.ok) return retryMessage(limited.retryAfterSec);
+  const db = await getDb();
+  const result = await answerChallenge(db, challenge, code);
+  if (!result.ok) {
+    if (result.restart) jar.delete(MFA_COOKIE);
+    return result.error;
+  }
+  jar.delete(MFA_COOKIE);
+  await createSession(result.userId, await defaultWorkspaceId(result.userId));
+  redirect(result.usedRecovery ? "/?tab=settings&recovery=used" : safeReturnPath(result.nextPath));
 }
 
 export async function logout() {

@@ -38,6 +38,7 @@ import { CategoryPicker } from "./category-picker";
 import {allocationSchema,balanced,cents,type Allocation} from "@/lib/purchase-allocation";
 import { CategoryHistoryHint } from "./category-history-hint";
 import { QuickEntryChips } from "./quick-entry-chips";
+import { QuickCapture } from "./quick-capture";
 import { looksOffline, queueOffline, type OutboxItem } from "@/lib/offline-outbox";
 import {openDrafts,changeDraft} from "@/lib/capture-draft-actions";
 import type {CaptureDraft} from "@/lib/capture-drafts";
@@ -450,6 +451,28 @@ export function TransactionDialog({
               );
             })}
           </div>
+
+          {open && !isEdit && !seed && f.type !== "transfer" && (
+            <QuickCapture
+              accounts={accounts}
+              categories={categories}
+              onFill={(fill) => {
+                setF((s) => ({
+                  ...s,
+                  ...(fill.type ? { type: fill.type } : {}),
+                  ...(fill.amount ? { amount: fill.amount } : {}),
+                  ...(fill.date ? { date: fill.date } : {}),
+                  ...(fill.note ? { note: fill.note } : {}),
+                  ...(fill.accountId ? { accountId: fill.accountId } : {}),
+                  ...(fill.categoryId ? { categoryId: fill.categoryId } : fill.type && fill.type !== s.type ? { categoryId: NONE } : {}),
+                }));
+                requestAnimationFrame(() => {
+                  const input = document.getElementById(fieldId + "-amount") as HTMLInputElement | null;
+                  if (input && !input.value) input.focus();
+                });
+              }}
+            />
+          )}
 
           {open && !isEdit && !seed && !draftVersion && f.type !== "transfer" && workspace && (
             <QuickEntryChips

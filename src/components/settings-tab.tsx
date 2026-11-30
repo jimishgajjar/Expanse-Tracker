@@ -34,6 +34,7 @@ import { HouseholdNotifications } from "./household-notifications";
 import { CURRENCIES, findCurrencyByCode } from "@/lib/currencies";
 import { updateSettings } from "@/lib/actions";
 import { BackupStatus } from "./backup-status";
+import { SecurityPanel } from "./security-panel";
 import { DensityControl } from "./display-density";
 import { PilotTimingControls } from "./pilot-timings";
 import { logout } from "@/lib/auth";
@@ -257,7 +258,7 @@ export function SettingsTab({
               <ShieldCheck className="size-4" />
             </span>
             <h2 className="text-base font-semibold text-foreground">
-              Account & Credentials
+              Your account
             </h2>
           </div>
 
@@ -268,7 +269,7 @@ export function SettingsTab({
               </span>
               <div className="min-w-0">
                 <p className="truncate font-semibold text-foreground">{userEmail}</p>
-                <p className="text-[11px] text-muted-foreground">Active Session</p>
+                <p className="text-[11px] text-muted-foreground">Signed in on this device</p>
               </div>
             </div>
             <form action={logout}>
@@ -286,7 +287,7 @@ export function SettingsTab({
           <div className="space-y-2.5 pt-1">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
               <KeyRound className="size-3.5 text-brand" />
-              <span>Update Password</span>
+              <span>Change password</span>
             </div>
             <ChangePasswordForm />
           </div>
@@ -295,12 +296,13 @@ export function SettingsTab({
           <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 space-y-2">
             <div className="flex items-center gap-1.5 text-destructive font-semibold text-xs">
               <ShieldAlert className="size-3.5" />
-              <span>Danger Zone</span>
+              <span>Close your account</span>
             </div>
             <DeleteAccountForm />
           </div>
         </div>
       </div>
+      <SecurityPanel />
     </div>
   );
 }

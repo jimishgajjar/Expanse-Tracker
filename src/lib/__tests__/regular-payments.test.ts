@@ -7,7 +7,7 @@ const today = "2026-11-27";
 
 it("finds a monthly bill seen three times and predicts the next charge", () => {
   const found = findRegularPayments([
-    e("2026-08-25", "Bell mobile bill", 52.33), e("2026-09-25", "Bell mobile bill · Hani", 52.33),
+    e("2026-08-25", "Bell mobile bill", 52.33), e("2026-09-25", "Bell mobile bill · Sam", 52.33),
     e("2026-10-25", "Bell Mobile bill", 52.33), e("2026-11-25", "Bell mobile bill", 52.33),
   ], [], today);
   expect(found).toHaveLength(1);
