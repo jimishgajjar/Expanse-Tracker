@@ -15,6 +15,7 @@ export function householdNotificationLink(path:unknown, api:string):string|null 
         return base.origin + "/?tab=analytics&range=month&date="+date;
       return base.origin + "/?tab=analytics";
     }
+    if (tab==="cards") return base.origin + "/?tab=cards";
     if (tab==="planning") return base.origin + "/?tab=planning";
     if (tab==="transactions" && !input.searchParams.has("thread") && !input.searchParams.has("household"))
       return base.origin + "/?tab=transactions";

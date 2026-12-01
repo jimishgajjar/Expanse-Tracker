@@ -16,6 +16,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
   {
     title: "Manage",
     items: [
+      { label: "Credit cards", icon: "credit-card", href: "/cards", color: "#a51414" },
       { label: "Categories", icon: "tag", href: "/categories", color: "#0b6e99" },
       { label: "Device drafts", icon: "edit-3", href: "/device-drafts", color: "#0f7b6c" },
       { label: "Subscriptions & bills", icon: "repeat", href: "/subscriptions", color: "#6940a5" },
@@ -32,7 +33,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
   {
     title: "App",
     items: [
-      { label: "Add account", icon: "credit-card", href: "/account-form", color: "#6366f1" },
+      { label: "Add account", icon: "plus-square", href: "/account-form", color: "#6366f1" },
       { label: "Settings", icon: "settings", href: "/settings", color: "#787774" },
     ],
   },
