@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 export const OVERVIEW_SECTIONS = [
   { id: "summary", label: "Balance and cash flow", hint: "Current balance with this period's income and spending" },
   { id: "accounts", label: "Accounts", hint: "Every account with quick income, expense and transfer buttons" },
+  { id: "cards", label: "Credit cards", hint: "Each card with what is owed, when it is due and the limit left" },
   { id: "planning", label: "Planning", hint: "Attention inbox, upcoming cash needs, budgets and goals" },
   { id: "activity", label: "Recent activity", hint: "The latest five entries in this period" },
   { id: "charts", label: "Charts", hint: "Income vs expense and spending by category (also in Insights)" },
@@ -32,7 +33,8 @@ function parse(raw: string | null): OverviewLayout {
     const data = raw ? JSON.parse(raw) : null;
     if (!data || !Array.isArray(data.order)) return DEFAULT;
     const order = (data.order as string[]).filter((id) => ids.has(id)) as OverviewSectionId[];
-    for (const id of DEFAULT.order) if (!order.includes(id)) order.push(id); // sections added later
+    // Sections added later take their usual place, after the one they normally follow.
+    DEFAULT.order.forEach((id, i) => { if (!order.includes(id)) order.splice(i ? order.indexOf(DEFAULT.order[i - 1]) + 1 : 0, 0, id); });
     const hidden = (Array.isArray(data.hidden) ? data.hidden : []).filter((id: string) => ids.has(id)) as OverviewSectionId[];
     return { order, hidden };
   } catch {
@@ -70,11 +72,11 @@ export function useOverviewLayout(workspace: string, actor: string) {
       if (!value) return;
       const raw = JSON.stringify(parse(JSON.stringify(value)));
       if (raw !== JSON.stringify(read(key))) writeLocal(key, raw);
-    });
+    }).catch(() => { synced.delete(key); }); // Keeps this device's layout; tries again next visit.
   }, [key]);
   function save(next: OverviewLayout) {
     writeLocal(key, JSON.stringify(next));
-    void savePreference(key, next);
+    void savePreference(key, next).catch(() => undefined); // Already saved on this device.
   }
   return { layout, save, reset: () => save(DEFAULT) };
 }

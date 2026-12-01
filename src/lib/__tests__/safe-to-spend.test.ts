@@ -21,13 +21,13 @@ it("counts everyday money and the bills due before the next pay", () => {
   ], "2026-11-28");
   expect(r).toMatchObject({ payday: "2026-12-05", basis: "income", days: 7, available: 2500, billCount: 2 });
   expect(r.bills).toBeCloseTo(72.33, 2);
-  expect(r.safe).toBeCloseTo(2427.67, 2);
-  expect(r.perDay).toBeCloseTo(346.81, 1);
+  expect(r.safe).toBeCloseTo(1627.67, 2);
+  expect(r.perDay).toBeCloseTo(232.52, 1);
 });
 
 it("falls back to the end of the month and skips ended rules", () => {
   const r = safeToSpend(accounts, [rule("expense", 99, "2026-11-29", { endDate: "2026-11-01" }), rule("expense", 40, "2026-11-29", { maxOccurrences: 3, occurrenceCount: 3 })], "2026-11-28");
-  expect(r).toMatchObject({ payday: "2026-11-30", basis: "month-end", bills: 0, safe: 2500 });
+  expect(r).toMatchObject({ payday: "2026-11-30", basis: "month-end", bills: 0, cards: 800, safe: 1700 });
 });
 
 it("adds a what-if monthly cost in proportion to the days left", () => {

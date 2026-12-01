@@ -186,7 +186,10 @@ it("selects the old migration journal for pre-release backups, retaining the new
   const prefs=[...baselines,"user_preferences"];
   expect(JSON.parse(readFileSync(join(backupMigrationsForTables("./drizzle",prefs),"meta/_journal.json"),"utf8")).entries.at(-1).tag).toBe("0034_user_preferences");
   expect(()=>backupMigrationsForTables("./drizzle",[...prefs,"user_mfa"])).toThrow(/Incomplete/);
-  expect(backupMigrationsForTables("./drizzle",[...prefs,"goal_contributions","money_dates","user_mfa","login_challenges","user_devices"])).toBe("./drizzle");
+  const trust=[...prefs,"goal_contributions","money_dates","user_mfa","login_challenges","user_devices"];
+  expect(JSON.parse(readFileSync(join(backupMigrationsForTables("./drizzle",trust),"meta/_journal.json"),"utf8")).entries.at(-1).tag).toBe("0035_household_trust");
+  expect(()=>backupMigrationsForTables("./drizzle",[...prefs,"card_details"])).toThrow(/Incomplete/);
+  expect(backupMigrationsForTables("./drizzle",[...trust,"card_details"])).toBe("./drizzle");
 },30000);
 
 describe("investigating and correcting statement discrepancies",()=>{

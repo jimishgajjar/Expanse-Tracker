@@ -32,7 +32,7 @@ The identity borrows from the inks of a cheque or banknote: cool green-white pap
 
 Type: IBM Plex Sans for the interface, with tabular figures in every money column. Source Serif 4 (`font-display`, `.display-figure`) only for page titles (every `.app-shell h1`), the headline balance, and marketing headlines; panel and section headings stay in Plex. 8px base radius. Reserve shadows for overlays and the landing ledger page.
 
-The one signature element is the guilloché (`components/guilloche.tsx`): a band of engraved sine lines across the top of the engraving-green balance panels, like a cheque border, and along the foot of the landing and sign-in grounds. Do not use it elsewhere. The brand mark (`components/brand-mark.tsx`) is a seal with the double rule drawn under a final total.
+The one signature element is the guilloché (`components/guilloche.tsx`): a band of engraved sine lines across the top of the engraving-green balance panels, like a cheque border, and along the foot of the landing and sign-in grounds. It is also the engraving on a credit card face. Do not use it elsewhere. The brand mark (`components/brand-mark.tsx`) is a seal with the double rule drawn under a final total.
 
 Landing: one engraving-green hero with a ruled ledger page (red margin rule, a transfer row marked as not spending, Spent and Kept at the foot), then quiet paper sections set in type. Marketing copy makes only claims the product supports: no encryption or speed claims.
 
@@ -131,3 +131,15 @@ The five tool pages share `components/tool-page.tsx`. Under the title sits a tot
 - **Couples.** Shared expenses take the total cost, who paid and a split ratio. Savings goals show how much each person put in.
 - **Watching.** Unusual charges (possible duplicates, large first-time payees, bill spikes) appear on Activity; subscription price rises appear on Subscriptions & bills.
 - **Sign-in security.** Settings has two-step sign-in (authenticator app plus recovery codes) and a signed-in devices list. Sessions from before devices were recorded collapse into one "older sign-ins" row. A new device triggers an email.
+
+## Credit cards
+
+- A card is an account of type `card`; what is owed is its negative balance. `card_details` (0036) holds only optional details: last 4 digits, limit, statement and due day, and the last statement total to compare. Never a full card number.
+- Each card is drawn as a card (`components/card-face.tsx`): bank, card name, last 4, name on card and network. `lib/card-look.ts` reads the bank and network from the card's name unless they were entered (`card_details`, 0037), and picks a ground dark enough for white text. Names are set in our own type; never copy a bank or network logo.
+- Overview shows every card, small, after the accounts (`overview-cards.tsx`, section `cards` in Customise): a sideways strip on phones, a grid on wider screens, nothing when there are no cards.
+- Cards are listed and managed only in Credit cards: adding, paying, editing, history, archive, restore and delete. `AccountsSection` leaves them out of its list but keeps them in its total, and New account has no card type. Paying always asks which account it came from.
+- Due reminders use the existing "upcoming" notification topic from the daily job: enter a new bill (the day after the statement day), then pay it 3 days before, on the day, once when late. `card_details.last_reminder` (0038) makes each go out once. Enter bill takes the total and the due date printed on the bill (`statement_due`), which wins over the usual due day.
+- Purchases are expenses on the card. Paying it is always a transfer, so spending is counted once. Safe to spend subtracts what is owed.
+- Adding a card asks what is owed today. Earlier entries are never rewritten.
+- The entry form shows every account as a one-tap "Paid with" choice, most recent first. In a typed sentence a single word only means a card after "on", "with", "using" or "via".
+- Nothing inside the entry form may be its own `<form>`.

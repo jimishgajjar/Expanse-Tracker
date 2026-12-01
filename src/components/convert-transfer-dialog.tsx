@@ -41,7 +41,7 @@ export function ConvertTransferDialog({ t, accounts, trigger }: { t: Transaction
       setCandidates(rows);
       // The best match picks the account and the entry to remove together.
       if (rows[0]) { setOther(rows[0].accountId); setPair(rows[0].id); }
-    });
+    }).catch(() => { setCandidates([]); setError("Couldn't look for matching entries. Close this and try again."); });
   }
 
   const matches = (candidates ?? []).filter((c) => c.accountId === other);

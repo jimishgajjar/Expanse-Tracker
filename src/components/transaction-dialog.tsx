@@ -45,6 +45,7 @@ import type {CaptureDraft} from "@/lib/capture-drafts";
 import { CalendarDatePicker } from "./calendar-date-picker";
 import { TagInput } from "@/components/tag-input";
 import { cn } from "@/lib/utils";
+import { looksLikeCardPayment } from "@/lib/cards";
 import { todayISO } from "@/lib/dates";
 import { MerchantRulesContext, useSettings } from "@/components/settings-provider";
 import { CURRENCIES } from "@/lib/currencies";
@@ -60,6 +61,14 @@ import type {
   TransactionDTO,
 } from "@/lib/queries";
 
+/** Accounts paid with on this device, most recent first. */
+const paidKey = (workspace: string) => `paid-with:${workspace}`;
+function readPaidWith(workspace: string): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(paidKey(workspace)) ?? "[]");
+    return Array.isArray(v) ? v : [];
+  } catch { return []; }
+}
 const NONE = "__none__";
 const MerchantRules = dynamic(()=>import("./merchant-rules"));
 type TxType = "income" | "expense" | "transfer";
@@ -115,6 +124,7 @@ export function TransactionDialog({
   const [favourites, setFavourites] = useState<string[]>([]);
   const [recentCategories, setRecentCategories] = useState<string[]>([]);
   const [addAnother, setAddAnother] = useState(false);
+  const [paidWith, setPaidWith] = useState<string[]>([]);
 
   const init = () => ({
     type: (seed?.type ?? defaultType) as TxType,
@@ -193,6 +203,7 @@ export function TransactionDialog({
     }
     if (o) {
       setError("");
+      setPaidWith(readPaidWith(workspace ?? ""));
       try {
         const prefs = JSON.parse(localStorage.getItem(preferenceKey) ?? "{}");
         setFavourites(
@@ -234,6 +245,21 @@ export function TransactionDialog({
   const recentCats = recentCategories
     .map((id) => cats.find((c) => c.id === id))
     .filter((c): c is CategoryDTO => c !== undefined);
+
+  // Which card gets used changes from purchase to purchase, so every choice is one tap.
+  const cards = accounts.filter((a) => a.type === "card" && !a.archived);
+  const rank = (id: string) => { const i = paidWith.indexOf(id); return i < 0 ? 99 : i; };
+  const payChoices = accounts.filter((a) => !a.archived && ["bank", "cash", "wallet", "card"].includes(a.type))
+    .sort((x, y) => rank(x.id) - rank(y.id));
+  const cardPayment = !isEdit && !draftVersion && f.type === "expense" && cards.length > 0 && !cards.some((c) => c.id === f.accountId)
+    && looksLikeCardPayment(f.note, categories.find((c) => c.id === f.categoryId)?.name ?? "", cards);
+  function toCardPayment() {
+    const named = cards.filter((c) => f.note.toLowerCase().includes(c.name.toLowerCase().split(/\s+/)[0]));
+    // Only choose the card when there is no doubt which one it is.
+    const to = cards.length === 1 ? cards[0].id : named.length === 1 ? named[0].id : "";
+    setPortions([]);
+    setF((s) => ({ ...s, type: "transfer", fromAccountId: s.accountId, toAccountId: to }));
+  }
 
   const isFav = f.accountId ? favourites.includes(f.accountId) : false;
 
@@ -320,6 +346,11 @@ export function TransactionDialog({
                 ? "Transaction updated"
                 : "Transaction added",
           );
+          if (f.type === "expense" && f.accountId) {
+            const used = [f.accountId, ...readPaidWith(workspace ?? "").filter((id) => id !== f.accountId)].slice(0, 12);
+            setPaidWith(used);
+            try { localStorage.setItem(paidKey(workspace ?? ""), JSON.stringify(used)); } catch { /* Browser preference only. */ }
+          }
           const recent =
             f.categoryId === NONE
               ? recentCategories
@@ -563,6 +594,26 @@ export function TransactionDialog({
               />
             </div>
           </div>
+
+          {f.type === "expense" && cards.length > 0 && (
+            <fieldset className="min-w-0">
+              <legend className="mb-1.5 text-xs font-semibold">Paid with</legend>
+              <div className="flex flex-wrap gap-1.5">
+                {payChoices.map((a) => (
+                  <button key={a.id} type="button" aria-pressed={f.accountId === a.id} onClick={() => setF((s) => ({ ...s, accountId: a.id }))}
+                    className="inline-flex min-h-10 max-w-full items-center gap-1.5 rounded-lg border border-border px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground aria-pressed:border-brand/50 aria-pressed:bg-brand/10 aria-pressed:text-brand sm:min-h-9">
+                    <Icon name={a.icon} size={13} /><span className="truncate">{a.name}</span>
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          )}
+          {cardPayment && (
+            <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-muted/50 p-3 text-xs">
+              <span className="min-w-48 flex-1">Is this paying a card bill? Purchases on that card already count as spending, so the payment should be a transfer.</span>
+              <Button type="button" size="sm" variant="outline" onClick={toCardPayment}>Make it a card payment</Button>
+            </div>
+          )}
 
           {/* Account & Category Controls */}
           {f.type === "transfer" ? (

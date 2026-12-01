@@ -1,12 +1,13 @@
 import {categoryPostings} from "./category-postings";
 import { and, eq, gte, inArray, lt, sql } from "drizzle-orm";
-import { format, subMonths } from "date-fns";
+import { format, parseISO, subMonths } from "date-fns";
 import { getDb } from "./db";
 import { appSettings, budgetAlerts, budgets, categories, notificationPreferences, transactions, workspaces } from "./db/schema";
 import { CURRENCIES, DEFAULT_CURRENCY_CODE, findCurrencyByCode } from "./currencies";
 import { renderEmail } from "./email-template";
 import { notifyWorkspace } from "./notify";
 import { isPersonalLedger } from "./household-access";
+import { claimCardReminders } from "./card-store";
 import { localPersonalDb } from "./local-personal-db";
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -148,4 +149,46 @@ export async function checkBudgetAlerts(now = new Date()): Promise<number> {
     fired++;
   }
   return fired;
+}
+
+/** Card reminders: enter a new bill, then pay it (3 days before it is due, on the day, and once if late). */
+export async function sendCardReminders(now = new Date()): Promise<number> {
+  const db = await getDb();
+  const symCache = new Map<string, string>();
+  let sent = 0;
+  for (const r of await claimCardReminders(db, format(now, "yyyy-MM-dd"))) {
+    if (isPersonalLedger(r.workspace)) continue;
+    if (r.kind === "bill") {
+      const closed = format(parseISO(r.close), "MMM d");
+      await notifyWorkspace(r.workspace, {
+        topic: "upcoming",
+        title: `New card bill: ${r.name}`,
+        body: `Your ${r.name} bill of ${closed} should be ready. Enter its total and due date.`,
+        heading: "Your card bill is ready",
+        intro: `Your ${r.name} statement closed on ${closed}. Enter the total and the due date from the bill, and you'll be reminded before it is due.`,
+        ctaLabel: "Enter bill",
+        url: `/?tab=cards&card=${r.id}&bill=1`,
+        tag: `card-bill-${r.id}-${r.close}`,
+      });
+      sent++;
+      continue;
+    }
+    const sym = await symbolFor(db, r.workspace, symCache);
+    const amount = `${sym}${r.remaining.toFixed(2)}`;
+    const date = format(parseISO(r.due), "MMM d, yyyy");
+    const when = r.days < 0 ? "was due" : r.days === 0 ? "is due today" : r.days === 1 ? "is due tomorrow" : `is due in ${r.days} days`;
+    await notifyWorkspace(r.workspace, {
+      topic: "upcoming",
+      title: r.days < 0 ? `Card payment late: ${r.name}` : `Card payment due: ${r.name}`,
+      body: `${amount} on ${r.name} ${when} (${date}).`,
+      heading: r.days < 0 ? "Card payment is late" : "Card payment due",
+      intro: `${amount} from your last ${r.name} statement ${when} (${date}). Pay it in your bank's app, then record the payment here.`,
+      detail: { amount, tone: "expense", rows: [{ label: "Card", value: r.name }, { label: "Due", value: date }] },
+      ctaLabel: "Record payment",
+      url: `/?tab=cards&card=${r.id}&pay=1`,
+      tag: `card-${r.id}-${r.due}`,
+    });
+    sent++;
+  }
+  return sent;
 }

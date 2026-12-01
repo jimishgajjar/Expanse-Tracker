@@ -14,6 +14,7 @@ import { CommandPalette, CommandSearchTrigger, ShortcutHint } from "./command-pa
 import {
   CalendarCheck,
   CalendarDays,
+  CreditCard,
   Download,
   Handshake,
   House,
@@ -46,6 +47,7 @@ import { TransactionDialog } from "@/components/transaction-dialog";
 import { PeriodBar } from "@/components/period-bar";
 import { OverviewTab } from "@/components/overview-tab";
 import { PositionSummary } from "./position-summary";
+import { CardsPage } from "./cards-manager";
 import { CardBillAdvice } from "./card-bill-advice";
 import { OfflineOutbox } from "./offline-outbox";
 import { InstallAppButton } from "./install-app-button";
@@ -64,7 +66,7 @@ import type {
 import type { WorkspaceSummary } from "@/lib/workspace";
 
 type Tab = "overview" | "transactions" | "analytics" | "accounts" | "planning" | "settings"
-  | "categories" | "recurring" | "goals" | "split" | "members" | "more" | "review";
+  | "categories" | "recurring" | "goals" | "split" | "members" | "more" | "review" | "cards";
 /** Workspace tools that used to slide in from the side; each is now its own page. */
 const MANAGE: Tab[] = ["categories", "recurring", "goals", "split", "members"];
 const pages: {
@@ -109,6 +111,7 @@ const pages: {
     icon: Settings,
     description: "Manage preferences, currency, data portability, and account security.",
   },
+  { id: "cards", label: "Credit cards", icon: CreditCard, description: "What you owe on each card, when it is due, and paying it off." },
   { id: "categories", label: "Categories", icon: Tags, description: "Names, icons and colours for your income and spending." },
   { id: "recurring", label: "Subscriptions & bills", icon: Repeat, description: "Payments and income that repeat, and when they are next due." },
   { id: "goals", label: "Savings goals", icon: Target, description: "What you are saving for and how far along you are." },
@@ -128,7 +131,7 @@ function categoryUsage(entries: TransactionDTO[]) {
   }
   return out;
 }
-const MAIN: Tab[] = ["overview", "transactions", "accounts", "planning", "review", "analytics"];
+const MAIN: Tab[] = ["overview", "transactions", "accounts", "cards", "planning", "review", "analytics"];
 export function Dashboard({
   accounts,
   categories,
@@ -582,6 +585,7 @@ export function Dashboard({
                 <DeferredToolPage key={`${activeWorkspaceId}:${tab}`} tool={tab} revision={accounts} workspace={activeWorkspaceId}
                   currentEmail={userEmail} workspaceName={workspaceName} isOwner={isOwner} canEdit={canEdit} />
               )}
+              {tab === "cards" && showOriginalTools && <CardsPage key={activeWorkspaceId} accounts={liveAccounts} archived={accounts.filter((a) => a.type === "card" && a.archived)} categories={categories} canEdit={canEdit} />}
               {tab === "review" && <MoneyDatePage key={activeWorkspaceId} />}
               {tab === "more" && (
                 <div className="grid max-w-xl gap-5">

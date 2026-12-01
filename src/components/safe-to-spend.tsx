@@ -12,7 +12,7 @@ import type { AccountDTO, RecurringDTO } from "@/lib/queries";
 
 const day = (iso: string) => format(parseISO(iso), "EEE d MMM");
 
-/** One number for the days until payday: everyday money minus the bills due before then. */
+/** One number for the days until payday: everyday money minus card debt and the bills due before then. */
 export function SafeToSpendStrip({ accounts, recurring }: { accounts: AccountDTO[]; recurring: RecurringDTO[] }) {
   const { money } = useFormat();
   const r = useMemo(() => safeToSpend(accounts, recurring, todayISO()), [accounts, recurring]);
@@ -28,7 +28,7 @@ export function SafeToSpendStrip({ accounts, recurring }: { accounts: AccountDTO
         </p>
       </div>
       <p className="min-w-56 flex-1 text-xs leading-relaxed text-muted-foreground">
-        {money(r.available)} in your everyday accounts, minus {money(r.bills)} for {r.billCount} {r.billCount === 1 ? "bill" : "bills"} due before then.
+        {money(r.available)} in your everyday accounts, minus {money(r.bills)} for {r.billCount} {r.billCount === 1 ? "bill" : "bills"} due before then{r.cards > 0 && <> and {money(r.cards)} owed on credit cards</>}.
         {low && " That's more than you have: move money in or hold off on spending."}
         {r.basis === "month-end" && " Add your pay as recurring income to count to your real payday."}
       </p>

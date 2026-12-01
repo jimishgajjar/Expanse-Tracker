@@ -44,7 +44,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       suppressHydrationWarning
       className={`${plex.variable} ${serif.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-background text-foreground">
+      {/* Browser extensions add attributes to <body>; this covers only its own attributes. */}
+      <body suppressHydrationWarning className="min-h-full bg-background text-foreground">
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
           <PreviewFeatures rules={merchantRulesEnabled()} comments={householdFeaturesEnabled()}>{children}</PreviewFeatures>
           <DensityPreference />

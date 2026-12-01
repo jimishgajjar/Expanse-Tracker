@@ -633,3 +633,23 @@ export const userDevices = pgTable("user_devices", {
   lastSeen: timestamp("last_seen").notNull().defaultNow(),
 }, (t) => [primaryKey({ name: "user_devices_pk", columns: [t.userId, t.deviceId] })]);
 
+// ── 0036: credit cards ────────────────────────────────────────────────────────
+// Optional details for an account of type "card". Never a full card number.
+export const cardDetails = pgTable("card_details", {
+  accountId: text("account_id").primaryKey().references(() => accounts.id, { onDelete: "cascade" }),
+  workspaceId: text("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
+  last4: text("last4"),
+  creditLimit: numeric("credit_limit", { precision: 14, scale: 2 }),
+  statementDay: integer("statement_day"),
+  dueDay: integer("due_day"),
+  openedOn: date("opened_on", { mode: "string" }),
+  statementDate: date("statement_date", { mode: "string" }),
+  statementAmount: numeric("statement_amount", { precision: 14, scale: 2 }),
+  bank: text("bank"), // 0037
+  network: text("network"),
+  holder: text("holder"),
+  lastReminder: text("last_reminder"), // 0038
+  statementDue: date("statement_due", { mode: "string" }),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+}, (t) => [index("card_details_ws_idx").on(t.workspaceId)]);
+

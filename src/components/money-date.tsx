@@ -28,15 +28,17 @@ export function MoneyDatePage() {
   const [agreed, setAgreed] = useState<string[]>([]);
   const [draft, setDraft] = useState("");
   const [pending, start] = useTransition();
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let live = true;
     void loadMoneyDate(month).then((d) => {
       if (!live) return;
+      setFailed(false);
       setData(d);
       setNotes(d?.notes ?? "");
       setAgreed(d?.agreed ?? []);
-    });
+    }).catch(() => { if (live) { setData(null); setFailed(true); } });
     return () => { live = false; };
   }, [month]);
 
@@ -44,8 +46,10 @@ export function MoneyDatePage() {
 
   function save() {
     start(async () => {
-      const r = await saveMoneyDate({ month, notes, agreed });
-      if (r.ok) toast.success("Saved for both of you"); else toast.error(r.error);
+      try {
+        const r = await saveMoneyDate({ month, notes, agreed });
+        if (r.ok) toast.success("Saved for both of you"); else toast.error(r.error);
+      } catch { toast.error("Couldn't confirm the save. Your notes are still here, so try again."); }
     });
   }
   function addAgreement(e: React.FormEvent) {
@@ -65,7 +69,7 @@ export function MoneyDatePage() {
         <p className="ml-auto text-xs text-muted-foreground">About ten minutes together, once a month.</p>
       </div>
 
-      {!data ? <p className="text-sm text-muted-foreground">Loading…</p> : (
+      {!data ? <p role={failed ? "alert" : "status"} className="text-sm text-muted-foreground">{failed ? "Couldn't load this month. Check your connection and reload the page." : "Loading…"}</p> : (
         <>
           <ToolSummary items={[
             { label: "Spent", value: money(data.expense), hint: (() => { const c = change(data.expense, data.prevExpense); return c === null ? "Nothing last month to compare" : `${c > 0 ? "+" : ""}${c}% on last month`; })() },

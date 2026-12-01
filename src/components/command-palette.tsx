@@ -159,6 +159,13 @@ export function CommandPalette({
             <span>Accounts</span>
           </CommandItem>
           <CommandItem
+            value="credit cards pay card bill statement owed"
+            onSelect={() => runCommand(() => onNavigateTab("cards"))}
+          >
+            <Wallet className="size-4" />
+            <span>Credit cards</span>
+          </CommandItem>
+          <CommandItem
             value="planning bills subscriptions recurring savings goals"
             onSelect={() => runCommand(() => onNavigateTab("planning"))}
           >

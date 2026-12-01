@@ -58,6 +58,8 @@ export function AccountDialog({
 }) {
   const fieldId = useId();
   const [error, setError] = useState("");
+  // New cards are added in Credit cards, which also asks for the limit and due day.
+  const types = account ? TYPES : TYPES.filter((t) => t.value !== "card");
   const isEdit = !!account;
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -151,13 +153,13 @@ export function AccountDialog({
                 onValueChange={(v) =>
                   setF((s) => ({ ...s, type: v as string }))
                 }
-                items={TYPES}
+                items={types}
               >
                 <SelectTrigger id={fieldId + "-type"} className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {TYPES.map((t) => (
+                  {types.map((t) => (
                     <SelectItem key={t.value} value={t.value}>
                       {t.label}
                     </SelectItem>
@@ -190,7 +192,7 @@ export function AccountDialog({
             />
           </div>
           <p className="text-xs text-muted-foreground">
-            Opening balance is the amount before your recorded transactions.
+            Opening balance is the amount before your recorded transactions.{!isEdit && " Add a credit card under Credit cards."}
           </p>
           <FormError>{error}</FormError>
           <DialogFooter className="mt-2">
