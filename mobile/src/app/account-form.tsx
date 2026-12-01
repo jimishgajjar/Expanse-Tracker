@@ -9,7 +9,8 @@ import { Loading } from "@/components/ui";
 import { IconColorPicker } from "@/components/icon-color-picker";
 import { colors, radius } from "@/lib/theme";
 
-const TYPES = ["bank", "cash", "card", "savings", "investment", "wallet"];
+// New cards are added under Credit cards, which also asks for the statement day.
+const TYPES = ["bank", "cash", "savings", "investment", "wallet"];
 
 export default function AccountForm() {
   const api = bindApi();
@@ -85,7 +86,7 @@ export default function AccountForm() {
         <View>
           <Text style={s.label}>Type</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-            {TYPES.map((t) => (
+            {(editing?.type === "card" ? [...TYPES, "card"] : TYPES).map((t) => (
               <Pressable key={t} onPress={() => setType(t)} style={[s.chip, type === t ? { backgroundColor: color + "22", borderColor: color } : { borderColor: colors.border }]}>
                 <Text style={[s.chipText, type === t && { color }]}>{t}</Text>
               </Pressable>

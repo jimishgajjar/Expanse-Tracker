@@ -32,7 +32,8 @@ function EntryForm({asTab}:{asTab:boolean}) {
   const api = bindApi();
   const { data, reload, token, ready } = useApp();
   const router = useRouter();
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  // "account" starts a new entry on that account, such as a purchase on a credit card.
+  const { id, account: startOn } = useLocalSearchParams<{ id?: string; account?: string }>();
   const editing = id ? data?.transactions.find((t) => t.id === id) : undefined;
   const isEdit = !!editing;
   const originalRevision=useRef(editing?.revision);
@@ -43,7 +44,7 @@ function EntryForm({asTab}:{asTab:boolean}) {
 
   const [type, setType] = useState<TxType>(editing?.type ?? "expense");
   const [amount, setAmount] = useState(editing ? String(editing.amount) : "");
-  const [accountId, setAccountId] = useState(editing?.accountId ?? accounts[0]?.id ?? "");
+  const [accountId, setAccountId] = useState(editing?.accountId ?? accounts.find((a) => a.id === startOn)?.id ?? accounts[0]?.id ?? "");
   const [fromAccountId, setFromAccountId] = useState(accounts[0]?.id ?? "");
   const [toAccountId, setToAccountId] = useState(accounts.find((a) => a.id !== accounts[0]?.id)?.id ?? "");
   const [categoryId, setCategoryId] = useState<string | null>(editing?.categoryId ?? null);
@@ -61,10 +62,10 @@ function EntryForm({asTab}:{asTab:boolean}) {
   // The native Add tab may mount while bootstrap data is still loading.
   useEffect(() => {
     if (!accounts.length) return;
-    if (!accountId) setAccountId(accounts[0].id);
+    if (!accountId) setAccountId(accounts.find((a) => a.id === startOn)?.id ?? accounts[0].id);
     if (!fromAccountId) setFromAccountId(accounts[0].id);
     if (!toAccountId) setToAccountId(accounts.find((a) => a.id !== accounts[0].id)?.id ?? "");
-  }, [accounts, accountId, fromAccountId, toAccountId]);
+  }, [accounts, accountId, fromAccountId, toAccountId, startOn]);
 
   const categories = useMemo(
     () => (data?.categories ?? []).filter((c) => c.kind === (type === "income" ? "income" : "expense")),

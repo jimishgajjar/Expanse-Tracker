@@ -11,6 +11,7 @@ import { TxRow } from "@/components/tx-row";
 import { PeriodBar } from "@/components/period-bar";
 import { DonutChart } from "@/components/donut-chart";
 import { colors, radius } from "@/lib/theme";
+import { HomeCards } from "@/components/home-cards";
 import { FinancialPosition } from "@/components/financial-position";
 
 export default function Home() {
@@ -46,7 +47,10 @@ export default function Home() {
     return <Loading />;
   }
 
-  const accounts = data.accounts.filter((a) => !a.archived);
+  // Credit cards have their own section below; they still count in the balance.
+  const accounts = data.accounts.filter((a) => !a.archived && a.type !== "card");
+  const anyCards = data.accounts.some((a) => a.type === "card" && !a.archived);
+  const canEdit = data.workspaces.find((w) => w.id === data.activeWorkspaceId)?.role !== "viewer";
   const recent = data.transactions.slice(0, 8);
   const workspaceName = data.workspaces.find((w) => w.id === data.activeWorkspaceId)?.name ?? "Personal";
 
@@ -90,7 +94,7 @@ export default function Home() {
             {money.balance(summary.balance)}
           </Text>
           <Text style={s.summaryHint}>
-            across {data.summary?data.accounts.length:accounts.length} accounts
+            across {data.summary ? data.accounts.length : data.accounts.filter((a) => !a.archived).length} accounts
           </Text>
         </Card>
 
@@ -147,6 +151,8 @@ export default function Home() {
             </Card>
           </Pressable>
         ))}
+
+        <HomeCards any={anyCards} canEdit={canEdit} money={money} />
 
         <Text style={s.section}>Recent</Text>
         <Card style={{ padding: 0 }}>

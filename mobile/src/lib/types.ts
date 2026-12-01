@@ -41,6 +41,13 @@ export type Recurring = {
   tags: Tag[];
 };
 
+export type CardLook = ReturnType<typeof import("../../../src/lib/card-look").cardLook>;
+/** A credit card as the server sends it: its details, what it works out, and how to draw it. */
+export type Card = import("../../../src/lib/cards").CardRow & {
+  status: ReturnType<typeof import("../../../src/lib/cards").cardStatus>;
+  look: CardLook;
+};
+
 export type Bootstrap = {
   summary?: import("../../../src/lib/mobile-contract").LedgerTotals;
   finance?: import("../../../src/lib/mobile-contract").MobilePosition | null;

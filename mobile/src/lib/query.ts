@@ -17,4 +17,5 @@ export const qk = {
   members: () => ["members"] as const,
   budgets: () => ["budgets"] as const,
   netWorth: () => ["net-worth"] as const,
+  cards: () => ["cards"] as const,
 };

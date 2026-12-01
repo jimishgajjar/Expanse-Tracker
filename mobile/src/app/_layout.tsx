@@ -38,6 +38,7 @@ function Root() {
       }
       if (!tab) router.navigate("/home");
       else if (tab==="transactions" && !url.searchParams.has("thread")) router.navigate("/activity");
+      else if (tab==="cards") router.navigate("/cards");
       else if (tab==="analytics") {
         const date=url.searchParams.get("date");
         if(date) usePeriod.getState().openMonth(date);
@@ -85,7 +86,7 @@ function Root() {
       <Stack key={viewKey ?? "signed-out"} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
         <Stack.Protected guard={!!token && !!viewKey && !!activeWorkspaceId}>
           <Stack.Screen name="add" options={{ presentation: "modal" }} />
-          {["(tabs)","device-drafts","account-form","account/[id]","categories","category-form","category/[id]",
+          {["(tabs)","device-drafts","account-form","account/[id]","cards","card-form","card-pay","card-bill","categories","category-form","category/[id]",
             "change-password","explore","goal-form","goals","members","recurring-form","settings","split","subscriptions","tag/[id]"]
             .map(name=><Stack.Screen key={name} name={name}/>)}
         </Stack.Protected>
