@@ -58,7 +58,7 @@ export function CardBillAdvice({
           {canEdit && (
             <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
               <Link href="/imports" className="text-link">Import a card statement</Link>
-              <Link href="/?tab=accounts" className="text-link">Add a card account</Link>
+              <Link href="/?tab=cards" className="text-link">Set up your cards</Link>
             </div>
           )}
         </div>

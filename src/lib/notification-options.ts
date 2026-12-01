@@ -6,7 +6,7 @@ export const deliveryChannels = ["email", "push"] as const;
 export type DeliveryChannel = typeof deliveryChannels[number];
 
 export const topicLabels: Record<NotificationTopic, string> = {
-  upcoming: "Upcoming bills and income",
+  upcoming: "Upcoming bills, card payments and income",
   posted: "Recurring entries posted",
   budget: "Budget threshold alerts",
   monthly: "Monthly household digest",

@@ -253,6 +253,27 @@
       "when": 1795800000000,
       "tag": "0035_household_trust",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1796000000000,
+      "tag": "0036_credit_cards",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1796100000000,
+      "tag": "0037_card_look",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1796200000000,
+      "tag": "0038_card_reminders",
+      "breakpoints": true
     }
   ]
 }

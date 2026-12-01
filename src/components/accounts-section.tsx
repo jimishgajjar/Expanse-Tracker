@@ -44,8 +44,10 @@ export function AccountsSection({
   const [showArchived, setShowArchived] = useState(false);
 
   const total = accounts.reduce((s, a) => s + a.balance, 0);
-  const active = accounts.filter((a) => !a.archived);
-  const archived = accounts.filter((a) => a.archived);
+  // Credit cards are shown and managed in Credit cards only. They still count in the total.
+  const cards = accounts.filter((a) => a.type === "card");
+  const active = accounts.filter((a) => a.type !== "card" && !a.archived);
+  const archived = accounts.filter((a) => a.type !== "card" && a.archived);
   const archivedTotal = archived.reduce((s, a) => s + a.balance, 0);
 
   async function remove(id: string) {
@@ -106,12 +108,18 @@ export function AccountsSection({
         {active.map((a) => (
           <AccountCard key={a.id} account={a} {...shared} />
         ))}
-        {accounts.length === 0 && (
+        {active.length === 0 && archived.length === 0 && (
           <p className="text-sm text-muted-foreground col-span-full py-4 text-center">
             No accounts yet, add one to get started.
           </p>
         )}
       </div>
+
+      {showTotal && cards.length > 0 && (
+        <p className="text-xs text-muted-foreground">
+          The total includes {balanceMoney(cards.reduce((s, a) => s + a.balance, 0))} on {cards.length} credit {cards.length === 1 ? "card" : "cards"}. <Link href="/?tab=cards" className="text-link">Manage your credit cards</Link>
+        </p>
+      )}
 
       {archived.length > 0 && (
         <div className="space-y-3 pt-2">

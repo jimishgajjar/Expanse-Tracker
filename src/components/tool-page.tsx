@@ -10,14 +10,14 @@ import { cn } from "@/lib/utils";
  * right, which stays in view while the list scrolls. In a window everything stacks, with
  * the add form before the list as it always was.
  */
-export function ToolPage({ summary, main, aside }: { summary?: ReactNode; main: ReactNode; aside?: ReactNode }) {
+export function ToolPage({ summary, main, after, aside }: { summary?: ReactNode; main: ReactNode; after?: ReactNode; aside?: ReactNode }) {
   const page = useInPage();
-  if (!page) return <div className="space-y-4">{summary}{aside}{main}</div>;
+  if (!page) return <div className="space-y-4">{summary}{aside}{main}{after}</div>;
   return (
     <div className="space-y-6">
       {summary}
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="min-w-0 space-y-6">{main}</div>
+        <div className="min-w-0 space-y-6">{main}{after}</div>
         {aside && <aside className="min-w-0 space-y-4 xl:sticky xl:top-16">{aside}</aside>}
       </div>
     </div>

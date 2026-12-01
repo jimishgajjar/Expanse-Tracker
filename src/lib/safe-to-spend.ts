@@ -12,6 +12,8 @@ export type SafeToSpend = {
   days: number;
   available: number;
   bills: number;
+  /** Owed on credit cards: already spent, just not paid yet. */
+  cards: number;
   billCount: number;
   safe: number;
   perDay: number;
@@ -20,8 +22,8 @@ export type SafeToSpend = {
 const step = (d: Date, frequency: string) => (frequency === "weekly" ? addDays(d, 7) : frequency === "yearly" ? addYears(d, 1) : addMonths(d, 1));
 
 /**
- * What is left to spend before the next payday: everyday balances minus the scheduled bills
- * that fall due before then. `extraMonthly` lets the what-if planner add a new commitment.
+ * What is left to spend before the next payday: everyday balances minus what is owed
+ * on credit cards and the scheduled bills that fall due before then. `extraMonthly` lets the what-if planner add a new commitment.
  */
 export function safeToSpend(accounts: AccountDTO[], rules: RecurringDTO[], today: string, extraMonthly = 0): SafeToSpend {
   const now = parseISO(today);
@@ -30,6 +32,7 @@ export function safeToSpend(accounts: AccountDTO[], rules: RecurringDTO[], today
   const payday = incomes[0] ?? format(endOfMonth(now), "yyyy-MM-dd");
   const basis = incomes[0] ? "income" : "month-end";
   const available = accounts.filter((a) => !a.archived && EVERYDAY_TYPES.has(a.type)).reduce((s, a) => s + a.balance, 0);
+  const cards = accounts.filter((a) => !a.archived && a.type === "card").reduce((s, a) => s + Math.max(0, -a.balance), 0);
   let bills = 0, billCount = 0;
   for (const r of active.filter((x) => x.type === "expense")) {
     let due = parseISO(r.nextDate);
@@ -44,6 +47,6 @@ export function safeToSpend(accounts: AccountDTO[], rules: RecurringDTO[], today
   }
   const days = Math.max(1, differenceInCalendarDays(parseISO(payday), now));
   bills += extraMonthly * (days / 30);
-  const safe = available - bills;
-  return { payday, basis, days, available, bills, billCount, safe, perDay: safe / days };
+  const safe = available - bills - cards;
+  return { payday, basis, days, available, bills, cards, billCount, safe, perDay: safe / days };
 }

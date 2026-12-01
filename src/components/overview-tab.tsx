@@ -8,6 +8,7 @@ import {MerchantRulesContext, useSettings} from "./settings-provider";
 import {CustomiseOverview, useOverviewLayout, type OverviewSectionId} from "./overview-layout";
 import {OverviewDecisions} from "./overview-decisions";
 import { AccountsSection } from "./accounts-section";
+import { OverviewCards } from "./overview-cards";
 import { SafeToSpendStrip } from "./safe-to-spend";
 import { SummaryCards } from "./summary-cards";
 import { CategoryDonut } from "./category-donut";
@@ -130,7 +131,7 @@ export function OverviewTab({
         </div>
       )}
 
-      {layout.order.filter((id) => !layout.hidden.includes(id)).map((id) => <div key={id} className="min-w-0">{sections[id]}</div>)}
+      {layout.order.filter((id) => !layout.hidden.includes(id)).map((id) => <div key={id} className="min-w-0 empty:hidden">{sections[id]}</div>)}
       <div className="flex justify-end">
         <CustomiseOverview workspace={workspace} actor={actor ?? "me"} />
       </div>
@@ -168,6 +169,7 @@ function renderSections(p: {
       <SafeToSpendStrip accounts={accounts} recurring={recurring} />
       </div>
     ),
+    cards: <OverviewCards key={workspace} accounts={accounts} categories={categories} canEdit={canEdit} />,
     accounts: (
       <AccountsSection
         accounts={accounts}

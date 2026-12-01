@@ -26,7 +26,8 @@ export function SecurityPanel() {
   const [data, setData] = useState<Overview | null>(null);
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
-  const load = () => securityOverview().then((r) => (r.ok ? setData({ mfa: r.mfa, sessions: r.sessions }) : setError(r.error)));
+  const load = () => securityOverview().then((r) => (r.ok ? setData({ mfa: r.mfa, sessions: r.sessions }) : setError(r.error)))
+    .catch(() => setError("Couldn't load your sign-in security. Check your connection and reload the page."));
   useEffect(() => { void load(); }, []);
 
   return (

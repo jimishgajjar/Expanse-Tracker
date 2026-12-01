@@ -45,12 +45,11 @@ export function QuickCapture({ accounts, categories, onFill }: {
   const file = useRef<HTMLInputElement>(null);
   useEffect(() => { void receiptReadingAvailable().then(setCamera).catch(() => setCamera(false)); }, []);
 
-  function fillFromText(e?: React.FormEvent) {
-    e?.preventDefault();
+  function fillFromText() {
     if (!text.trim()) return;
     const parsed = parseQuickEntry(text, {
       today: todayISO(),
-      accounts: accounts.filter((a) => !a.archived).map((a) => ({ id: a.id, name: a.name })),
+      accounts: accounts.filter((a) => !a.archived).map((a) => ({ id: a.id, name: a.name, card: a.type === "card" })),
       categories: categories.map((c) => ({ id: c.id, name: c.name })),
     });
     // Only keep a category that matches the type the sentence describes.
@@ -74,12 +73,14 @@ export function QuickCapture({ accounts, categories, onFill }: {
 
   return (
     <div className="space-y-1.5">
-      <form onSubmit={fillFromText} className="flex gap-2">
+      {/* Not a form: this sits inside the entry form, and Enter must fill it without saving. */}
+      <div className="flex gap-2">
         <div className="relative min-w-0 flex-1">
           <Sparkles className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-brand" aria-hidden />
           <Input
             value={text}
             onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (!e.nativeEvent.isComposing) fillFromText(); } }}
             onBlur={() => text.trim() && fillFromText()}
             placeholder="Type it: 40 Costco groceries yesterday"
             aria-label="Describe the entry in a sentence"
@@ -95,7 +96,7 @@ export function QuickCapture({ accounts, categories, onFill }: {
             </Button>
           </>
         )}
-      </form>
+      </div>
       {camera && <p className="text-[11px] text-muted-foreground">Receipt photos are read by Claude and not stored.</p>}
     </div>
   );
