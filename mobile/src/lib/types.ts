@@ -12,7 +12,7 @@ export type Transaction = {
   createdByName: string | null; tags: Tag[];
 };
 export type Transfer = { id: string; amount: number; date: string; note: string; fromAccountId: string; toAccountId: string };
-export type Settings = { currencyCode: string; currency: string; locale: string };
+export type Settings = { currencyCode: string; currency: string; locale: string; country?: string | null; chosenCountry?: string | null; timezone?: string | null };
 export type Budget = { categoryId: string; name: string; icon: string; color: string; budget: number; spent: number };
 export type NetWorthPoint = { key: string; value: number };
 export type Workspace = { id: string; name: string; role: string; ownerId: string };
@@ -41,7 +41,7 @@ export type Recurring = {
   tags: Tag[];
 };
 
-export type CardLook = ReturnType<typeof import("../../../src/lib/card-look").cardLook>;
+export type CardLook = ReturnType<typeof import("../../../src/lib/card-look").cardLook> & { example?: string };
 /** A credit card as the server sends it: its details, what it works out, and how to draw it. */
 export type Card = import("../../../src/lib/cards").CardRow & {
   status: ReturnType<typeof import("../../../src/lib/cards").cardStatus>;
@@ -51,6 +51,8 @@ export type Card = import("../../../src/lib/cards").CardRow & {
 export type Bootstrap = {
   summary?: import("../../../src/lib/mobile-contract").LedgerTotals;
   finance?: import("../../../src/lib/mobile-contract").MobilePosition | null;
+  /** What is left to spend before the next payday, worked out by the server. Null without an everyday account. */
+  safe?: import("../../../src/lib/safe-to-spend").SafeToSpend | null;
   user: { id: string; email: string; name: string };
   workspaces: Workspace[];
   activeWorkspaceId: string | null;

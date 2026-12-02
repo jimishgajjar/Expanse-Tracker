@@ -342,7 +342,7 @@ function RecurringForm({
         <Input
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          placeholder="For example Netflix, Bell mobile, iPhone EMI"
+          placeholder="For example Netflix, mobile plan, phone instalment"
         />
       </Field>
 

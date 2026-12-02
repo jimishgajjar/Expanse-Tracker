@@ -5,7 +5,10 @@ import { migrate } from "drizzle-orm/pglite/migrator";
 import type { AppDb } from "../db";
 import { claimCardReminders, createCard, listCards, payCard, saveStatement, updateCard } from "../card-store";
 import { cardStatus, dueAfter, lastClose, looksLikeCardPayment } from "../cards";
-import { BANK_NAMES, GROUNDS, cardLook } from "../card-look";
+import { bankGrounds, bankNames, cardExample, cardLook, COUNTRIES, countryOfCurrency, PALETTE } from "../card-look";
+import { allCurrencies, findCurrencyByCode } from "../currencies";
+import { REGIONS, regionOf, todayIn, validTimezone, weekStartOf } from "../regions";
+import { currencyDecimals, makeFormatters } from "../format";
 import { parseQuickEntry } from "../quick-parse";
 
 let client: PGlite, db: AppDb;
@@ -145,6 +148,22 @@ describe("statements", () => {
     expect(await names("2027-02-21")).toEqual([]);
   });
 
+  it("shows the minimum payment, a month of interest and cashback, only when they are known", async () => {
+    await createCard(db, me, "c1", { ...card, apr: 20, cashbackRate: 1.5, network: "rupay" }, 0, "2026-11-01");
+    await client.exec(`INSERT INTO transactions(id,workspace_id,type,amount,date,account_id) VALUES
+      ('a','w','expense',600,'2026-11-10','c1'),('b','w','expense',200,'2026-11-25','c1')`);
+    await saveStatement(db, me, "c1", "2026-11-20", 600, "2026-12-11", 25);
+    const [c] = await listCards(db, me, today);
+    expect(c).toMatchObject({ network: "rupay", apr: 20, cashbackRate: 1.5, statementMinimum: 25 });
+    expect(cardStatus(c, today)).toMatchObject({ remaining: 600, minimum: 25, interest: 10, cashback: 3 });
+    await payCard(db, me, { id: "p", card: "c1", from: "bank", amount: 600, date: today });
+    expect(cardStatus((await listCards(db, me, today))[0], today)).toMatchObject({ remaining: 0, minimum: null, interest: null, cashback: 3 });
+    // Editing keeps the bill's figures, and a card without rates shows none of this.
+    expect(await updateCard(db, me, "c1", { ...card, apr: null, cashbackRate: null }, today)).toBe(true);
+    expect(cardStatus((await listCards(db, me, today))[0], today)).toMatchObject({ interest: null, cashback: null });
+    expect(await createCard(db, me, "bad", { ...card, network: "nonsense" }, 0, today).catch(() => "refused")).toBe("refused");
+  });
+
   it("handles short months and the year end", () => {
     expect(lastClose("2027-02-28", 31)).toBe("2027-02-28");
     expect(lastClose("2027-01-05", 20)).toBe("2026-12-20");
@@ -175,7 +194,7 @@ it("understands which card paid, without mistaking a shop for a card", () => {
 });
 
 describe("card look", () => {
-  const look = (name: string, more = {}) => cardLook({ name, bank: null, network: null, holder: null, last4: null, ...more });
+  const look = (name: string, more = {}, country: string | null = "CA") => cardLook({ name, bank: null, network: null, holder: null, last4: null, ...more }, country);
   it("reads the bank and network from the name, and lets what was entered win", () => {
     expect(look("Rogers Mastercard")).toMatchObject({ bank: "Rogers Bank", network: "Mastercard" });
     expect(look("Tims card")).toMatchObject({ bank: "Tims Financial", network: null });
@@ -185,10 +204,85 @@ describe("card look", () => {
     expect(look("Everyday")).toMatchObject({ bank: null, network: null });
     expect(look("TD Visa", { bank: "My Credit Union", network: "mastercard" })).toMatchObject({ bank: "My Credit Union", network: "Mastercard" });
   });
-  it("recognises every suggested bank, and keeps white text readable on its colour", () => {
-    BANK_NAMES.forEach((b, i) => expect(look("x", { bank: b })).toMatchObject({ bank: b, ground: GROUNDS[i] }));
+  it("only knows the banks of the tracker's own country", () => {
+    expect(countryOfCurrency("CAD")).toBe("CA");
+    expect(countryOfCurrency("INR")).toBe("IN");
+    expect(countryOfCurrency("EUR")).toBeNull();
+    expect(look("HDFC Regalia RuPay", {}, "IN")).toMatchObject({ bank: "HDFC Bank", network: "RuPay" });
+    expect(look("Chase Sapphire Visa", {}, "US")).toMatchObject({ bank: "Chase", network: "Visa" });
+    expect(look("Barclaycard Rewards", {}, "GB").bank).toBe("Barclaycard");
+    // A Canadian bank means nothing in an Indian tracker, and no country means no guesses.
+    expect(look("Rogers Mastercard", {}, "IN")).toMatchObject({ bank: null, network: "Mastercard" });
+    expect(look("Rogers Mastercard", {}, null).bank).toBeNull();
+    expect(bankNames("IN")).toContain("HDFC Bank");
+    expect(bankNames("IN")).not.toContain("Rogers Bank");
+    expect(bankNames(null)).toEqual([]);
+    expect(bankNames("JP")).toEqual([]);
+    expect(cardExample("IN")).toBe("For example, HDFC Bank Visa");
+    expect(cardExample(null)).toBe("For example, Everyday Visa");
+    // Unknown banks still get a steady colour of their own.
+    expect(look("Sparkasse Gold", {}, null).ground).toBe(look("Sparkasse Gold", {}, "CA").ground);
+    expect(PALETTE).toContain(look("Sparkasse Gold", {}, null).ground);
+  });
+  it("recognises every suggested bank, and keeps white text readable on every colour", () => {
     const light = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
       .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((t, v, i) => t + v * [0.2126, 0.7152, 0.0722][i], 0);
-    for (const g of GROUNDS) expect(1.05 / (light(g) + 0.05), g).toBeGreaterThan(4.5);
+    for (const country of COUNTRIES) {
+      const grounds = bankGrounds(country);
+      bankNames(country).forEach((b, i) => expect(look("x", { bank: b }, country), `${country} ${b}`).toMatchObject({ bank: b, ground: grounds[i] }));
+      for (const g of [...grounds, ...PALETTE]) expect(1.05 / (light(g) + 0.05), g).toBeGreaterThan(4.5);
+    }
+  });
+});
+
+it("writes currencies without cents with no decimals, and starts the week where the country does", () => {
+  expect(makeFormatters("¥", "ja-JP", "JPY").money(1234.4)).toBe("¥1,234");
+  expect(makeFormatters("₩", "ko-KR", "KRW").balanceMoney(-5000)).toBe("−₩5,000");
+  expect(makeFormatters("C$", "en-CA", "CAD").money(1234.5)).toBe("C$1,234.50");
+  expect(makeFormatters("$", "en-US").money(2)).toBe("$2.00");
+  expect(currencyDecimals("KWD")).toBe(2);
+  expect(weekStartOf("en-CA")).toBe(0);
+  expect(weekStartOf("en-GB")).toBe(1);
+  expect(weekStartOf("fr-FR")).toBe(1);
+  expect(weekStartOf(null)).toBe(1);
+});
+
+describe("regions", () => {
+  it("knows each country's currency, number format and time zone", () => {
+    expect(regionOf("ca")).toMatchObject({ code: "CA", name: "Canada", currency: "CAD", locale: "en-CA", timezone: "America/Toronto" });
+    expect(regionOf("FR")).toMatchObject({ currency: "EUR", locale: "fr-FR" });
+    expect(regionOf("ZZ")).toBeNull();
+    expect(regionOf(null)).toBeNull();
+    for (const r of REGIONS) {
+      expect(validTimezone(r.timezone), r.code).toBe(r.timezone);
+      expect(findCurrencyByCode(r.currency), r.code).toBeTruthy();
+      expect(() => new Intl.NumberFormat(r.locale), r.code).not.toThrow();
+      // Amounts stay in Latin digits whatever the country.
+      expect(new Intl.NumberFormat(r.locale).format(1234567.5), r.code).toMatch(/^[0-9.,'’\s\u00a0\u202f]+$/);
+    }
+    expect(new Set(REGIONS.map((r) => r.code)).size).toBe(REGIONS.length);
+  });
+  it("offers every currency, and refuses ones that don't exist", () => {
+    expect(findCurrencyByCode("CAD")).toMatchObject({ symbol: "C$" });
+    expect(findCurrencyByCode("MXN")).toMatchObject({ code: "MXN", label: "Mexican Peso" });
+    expect(findCurrencyByCode("NGN")).toBeTruthy();
+    expect(findCurrencyByCode("XXQ")).toBeUndefined();
+    expect(allCurrencies().length).toBeGreaterThan(100);
+  });
+  it("works out today in the tracker's own time zone", () => {
+    const now = new Date("2026-12-11T06:00:00Z"); // when the daily job runs
+    expect(todayIn("America/Toronto", now)).toBe("2026-12-11");
+    expect(todayIn("Australia/Sydney", now)).toBe("2026-12-11");
+    expect(todayIn("Pacific/Honolulu", now)).toBe("2026-12-10");
+    expect(todayIn(null, now)).toBe("2026-12-11");
+    expect(todayIn("Not/AZone", now)).toBe("2026-12-11");
+    expect(validTimezone("Not/AZone")).toBeNull();
+  });
+  it("reminds about a card on the tracker's own date", async () => {
+    await createCard(db, me, "c1", card, 100, "2026-11-01");
+    await client.exec("INSERT INTO app_settings(workspace_id, timezone) VALUES ('w','Pacific/Honolulu')");
+    // 06:00 UTC on the 8th is still the 7th in Honolulu: four days before the 11th, so not yet.
+    expect(await claimCardReminders(db, new Date("2026-12-08T06:00:00Z"))).toEqual([]);
+    expect((await claimCardReminders(db, new Date("2026-12-09T06:00:00Z"))).map((r) => r.kind)).toEqual(["due"]);
   });
 });

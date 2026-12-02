@@ -12,7 +12,8 @@ import { Loading } from "@/components/ui";
 import { colors } from "@/lib/theme";
 import type { CardLook } from "@/lib/types";
 
-const NETWORKS = [{ value: "", label: "From the name" }, { value: "visa", label: "Visa" }, { value: "mastercard", label: "Mastercard" }, { value: "amex", label: "Amex" }];
+const NETWORKS = [{ value: "", label: "From the name" }, { value: "visa", label: "Visa" }, { value: "mastercard", label: "Mastercard" }, { value: "amex", label: "Amex" },
+  { value: "rupay", label: "RuPay" }, { value: "discover", label: "Discover" }, { value: "jcb", label: "JCB" }, { value: "unionpay", label: "UnionPay" }, { value: "diners", label: "Diners Club" }];
 const optional = (text: string) => (text.trim() ? amountOf(text) : null);
 
 /** Add a card, or change its details. Editing never changes what is owed. */
@@ -41,6 +42,8 @@ function Form({ editing }: { editing?: NonNullable<ReturnType<typeof useCards>["
   const [dueDay, setDueDay] = useState(show(editing?.dueDay));
   const [limit, setLimit] = useState(show(editing?.limit));
   const [last4, setLast4] = useState(editing?.last4 ?? "");
+  const [apr, setApr] = useState(show(editing?.apr));
+  const [cashback, setCashback] = useState(show(editing?.cashbackRate));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // One id for every retry of the same new card, so it can't be added twice.
@@ -67,7 +70,7 @@ function Form({ editing }: { editing?: NonNullable<ReturnType<typeof useCards>["
     try {
       const body = {
         name: name.trim(), bank: bank.trim() || null, network: network || null, holder: holder.trim() || null, last4: last4.trim() || null,
-        limit: optional(limit), statementDay: optional(statementDay), dueDay: optional(dueDay), today: todayISO(),
+        apr: optional(apr), cashbackRate: optional(cashback), limit: optional(limit), statementDay: optional(statementDay), dueDay: optional(dueDay), today: todayISO(),
       };
       if (editing) await api(`/cards/${editing.id}`, { method: "PATCH", body });
       else {
@@ -87,7 +90,7 @@ function Form({ editing }: { editing?: NonNullable<ReturnType<typeof useCards>["
       <View style={{ alignItems: "center" }}>
         <CardFace name={name} last4={last4 || null} holder={holder || null} look={look.data} />
       </View>
-      <Field label="Card name" value={name} onChangeText={setName} placeholder="For example, Rogers Mastercard" maxLength={60} autoFocus={!editing} />
+      <Field label="Card name" value={name} onChangeText={setName} placeholder={look.data?.example ?? "For example, Everyday Visa"} maxLength={60} autoFocus={!editing} />
       {!editing ? (
         <Field label="Owed today" value={owed} onChangeText={setOwed} keyboardType="decimal-pad" placeholder="0.00"
           hint="Record purchases from today on. Anything bought earlier is already in this amount, and it lowers your total balance because it is money you owe." />
@@ -105,6 +108,10 @@ function Form({ editing }: { editing?: NonNullable<ReturnType<typeof useCards>["
       <View style={{ flexDirection: "row", gap: 12 }}>
         <Field half label="Credit limit" value={limit} onChangeText={setLimit} keyboardType="decimal-pad" placeholder="Optional" />
         <Field half label="Last 4 digits" value={last4} onChangeText={(t) => setLast4(t.replace(/\D/g, ""))} keyboardType="number-pad" placeholder="Optional" maxLength={4} />
+      </View>
+      <View style={{ flexDirection: "row", gap: 12 }}>
+        <Field half label="Interest, % a year" value={apr} onChangeText={setApr} keyboardType="decimal-pad" placeholder="Optional" />
+        <Field half label="Cashback, %" value={cashback} onChangeText={setCashback} keyboardType="decimal-pad" placeholder="Optional" />
       </View>
     </FormScreen>
   );

@@ -1,5 +1,7 @@
 "use client";
 
+import { useSettings } from "./settings-provider";
+import { weekStartOf } from "@/lib/regions";
 import { useId, useState } from "react";
 import {
   addMonths, eachDayOfInterval, endOfMonth, endOfWeek, format, isSameDay, isSameMonth, isToday, isValid,
@@ -52,8 +54,10 @@ export function DateField({
   const lo = parse(min);
   const hi = parse(max);
   const outside = (d: Date) => (lo && iso(d) < iso(lo)) || (hi && iso(d) > iso(hi));
-  const start = startOfWeek(startOfMonth(view), { weekStartsOn: 1 });
-  const days = eachDayOfInterval({ start, end: endOfWeek(endOfMonth(view), { weekStartsOn: 1 }) });
+  // Weeks start on the day the tracker's country starts them.
+  const weekStartsOn = weekStartOf(useSettings().locale);
+  const start = startOfWeek(startOfMonth(view), { weekStartsOn });
+  const days = eachDayOfInterval({ start, end: endOfWeek(endOfMonth(view), { weekStartsOn }) });
   const today = new Date();
 
   function pick(d: Date) {
@@ -89,7 +93,7 @@ export function DateField({
           </button>
         </div>
         <div className="grid grid-cols-7 gap-1 text-center text-xs text-muted-foreground" aria-hidden>
-          {["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map((d) => <span key={d}>{d}</span>)}
+          {days.slice(0, 7).map((d) => <span key={iso(d)}>{format(d, "EEEEEE")}</span>)}
         </div>
         <div className="grid grid-cols-7 gap-1">
           {days.map((d) => {

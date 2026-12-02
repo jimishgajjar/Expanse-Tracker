@@ -55,6 +55,30 @@ function EntryForm({asTab}:{asTab:boolean}) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const requestId = useRef<string | null>(null);
+  const [sentence, setSentence] = useState("");
+  const [filling, setFilling] = useState(false);
+  // The server reads the sentence, so the phone and the website understand it the same way.
+  async function fill() {
+    if (!sentence.trim() || filling) return;
+    setFilling(true);
+    setError(null);
+    try {
+      const { entry } = await api<{ entry: { type?: "income" | "expense"; amount?: string; date?: string; accountId?: string; categoryId?: string; note: string } }>(
+        "/quick-parse", { method: "POST", body: { text: sentence, today: todayISO() } });
+      if (!entry.amount) { setError("Start with the amount, like: 40 groceries yesterday."); return; }
+      if (entry.type) setType(entry.type);
+      setAmount(entry.amount);
+      if (entry.date) setDate(entry.date);
+      if (entry.accountId) setAccountId(entry.accountId);
+      setCategoryId(entry.categoryId ?? null);
+      setNote(entry.note);
+      setSentence("");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't read that. Fill the fields below instead.");
+    } finally {
+      setFilling(false);
+    }
+  }
   const submitting = useRef(false);
   const mounted=useRef(false);
   useEffect(()=>{mounted.current=true;return ()=>{mounted.current=false;};},[]);
@@ -264,6 +288,20 @@ function EntryForm({asTab}:{asTab:boolean}) {
       ) : null}
 
       <ScrollView contentContainerStyle={{ padding: 16, gap: 18 }} keyboardShouldPersistTaps="handled">
+        {!isEdit && type !== "transfer" ? (
+          <View>
+            <Text style={s.label}>Type it</Text>
+            <View style={{ flexDirection: "row", gap: 8 }}>
+              <TextInput style={[s.input, { flex: 1 }]} value={sentence} onChangeText={setSentence} onSubmitEditing={() => void fill()} returnKeyType="done"
+                placeholder="40 groceries yesterday" placeholderTextColor={colors.inkFaint} accessibilityLabel="Type the entry as a sentence" />
+              <Pressable onPress={() => void fill()} disabled={filling || !sentence.trim()} accessibilityRole="button"
+                style={{ minWidth: 60, minHeight: 44, paddingHorizontal: 14, borderRadius: radius.md, borderWidth: 1, borderColor: colors.borderStrong, alignItems: "center", justifyContent: "center", opacity: filling || !sentence.trim() ? 0.5 : 1 }}>
+                <Text style={{ fontSize: 14, fontWeight: "600", color: colors.ink }}>{filling ? "…" : "Fill"}</Text>
+              </Pressable>
+            </View>
+            <Text style={s.hint}>Fills the amount, date, account, category and note below. Check them, then save.</Text>
+          </View>
+        ) : null}
         {data?.finance?.report && <Text style={s.hint}>This records an original tracker entry. For a currency conversion, card payment, or loan booking, use More → Debt &amp; currencies on the website.</Text>}
         {type === "transfer" ? (
           <>

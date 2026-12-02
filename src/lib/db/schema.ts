@@ -160,6 +160,8 @@ export const appSettings = pgTable("app_settings", {
   currencyCode: text("currency_code").notNull().default("INR"),
   lastDigestMonth: text("last_digest_month"), // YYYY-MM of the last monthly digest sent
   digestEnabled: boolean("digest_enabled").notNull().default(true),
+  country: text("country"), // 0039: ISO country, or null when not chosen
+  timezone: text("timezone"),
 });
 
 // A shared-expense IOU between two members: debtor owes creditor `amount`.
@@ -650,6 +652,9 @@ export const cardDetails = pgTable("card_details", {
   holder: text("holder"),
   lastReminder: text("last_reminder"), // 0038
   statementDue: date("statement_due", { mode: "string" }),
+  statementMinimum: numeric("statement_minimum", { precision: 14, scale: 2 }), // 0040
+  apr: numeric("apr", { precision: 5, scale: 2 }),
+  cashbackRate: numeric("cashback_rate", { precision: 5, scale: 2 }),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 }, (t) => [index("card_details_ws_idx").on(t.workspaceId)]);
 

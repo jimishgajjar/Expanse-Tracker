@@ -1,11 +1,14 @@
+"use client";
+
 import { Nfc } from "lucide-react";
 import { Guilloche } from "./guilloche";
 import { cn } from "@/lib/utils";
+import { useSettings } from "./settings-provider";
 import { cardLook, type CardFace as Face } from "@/lib/card-look";
 
 /** A credit card drawn like the one in your wallet. Never holds more than the last 4 digits. */
 export function CardFace({ card, small = false }: { card: Face; small?: boolean }) {
-  const { bank, ground, network } = cardLook(card);
+  const { bank, ground, network } = cardLook(card, useSettings().country);
   const title = bank ?? (card.name || "Your bank");
   const product = card.name && card.name !== title ? card.name : null;
   return (

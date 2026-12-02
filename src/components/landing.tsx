@@ -24,7 +24,7 @@ export async function Landing() {
     { day: "Nov 1", entry: "Rent", who: "Shared", amount: minus(rent), kind: "out" },
     { day: "Nov 3", entry: "To savings", who: "Sam", amount: format(saved), kind: "move" },
     { day: "Nov 6", entry: "Groceries", who: "Priya", amount: minus(groceries), kind: "out" },
-    { day: "Nov 12", entry: "Hydro and internet", who: "Shared", amount: minus(utilities), kind: "out" },
+    { day: "Nov 12", entry: "Electricity and internet", who: "Shared", amount: minus(utilities), kind: "out" },
   ];
 
   const points = [

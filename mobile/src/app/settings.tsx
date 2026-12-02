@@ -10,17 +10,9 @@ import { useAuth } from "@/lib/auth";
 import { bindApi } from "@/lib/api";
 import { registerForPush } from "@/lib/push";
 import { Card, Loading } from "@/components/ui";
+import { RegionSettings } from "@/components/region-settings";
 import { colors } from "@/lib/theme";
 
-const CURRENCIES = [
-  { code: "CAD", symbol: "C$" },
-  { code: "USD", symbol: "$" },
-  { code: "EUR", symbol: "€" },
-  { code: "GBP", symbol: "£" },
-  { code: "INR", symbol: "₹" },
-  { code: "AUD", symbol: "A$" },
-  { code: "JPY", symbol: "¥" },
-];
 
 export default function Settings() {
   const api = bindApi();
@@ -35,20 +27,6 @@ export default function Settings() {
   const [notif, setNotif] = useState<string | null>(null);
 
   if (!data) return <Loading />;
-  const active = data.settings.currencyCode;
-
-  async function setCurrency(code: string) {
-    if (busy || code === active) return;
-    setBusy(true);
-    try {
-      await api("/settings", { method: "PATCH", body: { currencyCode: code } });
-      await reload();
-    } catch {
-      /* ignore */
-    } finally {
-      setBusy(false);
-    }
-  }
   async function switchTo(workspaceId: string) {
     if (busy || workspaceId === data?.activeWorkspaceId) return;
     setBusy(true);
@@ -109,16 +87,8 @@ export default function Settings() {
           </>
         ) : null}
 
-        <Text style={s.section}>Currency</Text>
-        <Card style={{ padding: 0, marginBottom: 18 }}>
-          {CURRENCIES.map((c, i) => (
-            <Pressable key={c.code} onPress={() => setCurrency(c.code)} style={[s.row, i > 0 && s.divider]}>
-              <Text style={s.symbol}>{c.symbol}</Text>
-              <Text style={s.rowText}>{c.code}</Text>
-              {active === c.code ? <Feather name="check" size={18} color={colors.green} /> : null}
-            </Pressable>
-          ))}
-        </Card>
+        <Text style={s.section}>Country, currency and time zone</Text>
+        <RegionSettings key={data.activeWorkspaceId ?? "none"} />
 
         <Text style={s.section}>Security</Text>
         <Card style={{ padding: 0, marginBottom: 18 }}>

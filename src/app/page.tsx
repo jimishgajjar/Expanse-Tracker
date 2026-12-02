@@ -130,6 +130,9 @@ async function DashboardData({
       currency={settings.currency}
       locale={settings.locale}
       currencyCode={settings.currencyCode}
+      country={settings.country}
+      chosenCountry={settings.chosenCountry}
+      timezone={settings.timezone}
       finance={finance}
       budgetProgress={budgetProgress}
       comparison={comparison}

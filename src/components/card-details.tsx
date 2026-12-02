@@ -23,6 +23,19 @@ export function CardDue({ card: c, status: s }: { card: CardRow; status: Status 
   );
 }
 
+/** The bill's minimum payment, what carrying the balance would cost, and cashback earned. Each shows only when known. */
+export function CardExtras({ card: c, status: s }: { card: CardRow; status: Status }) {
+  const { money } = useFormat();
+  if (s.minimum === null && s.interest === null && !s.cashback) return null;
+  return (
+    <ul className="space-y-0.5 text-xs text-muted-foreground">
+      {s.minimum !== null && <li>Minimum payment {money(s.minimum)}. Paying only this leaves the rest to build interest.</li>}
+      {s.interest !== null && <li>Not paying the full amount by the due date costs about {money(s.interest)} a month in interest at {c.apr}%.</li>}
+      {!!s.cashback && <li>About {money(s.cashback)} cashback on purchases since the last statement.</li>}
+    </ul>
+  );
+}
+
 export function CardLimit({ card: c, status: s }: { card: CardRow; status: Status }) {
   const { money } = useFormat();
   if (s.used === null) return null;

@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { getSession } from "@/lib/session";
 import { addCard, loadCards } from "@/lib/card-actions";
 import { cardStatus } from "@/lib/cards";
-import { BANK_NAMES, cardLook } from "@/lib/card-look";
+import { bankNames, cardLook } from "@/lib/card-look";
+import { getSettings } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
 
@@ -13,9 +14,10 @@ export async function GET(req: Request) {
   const today = new URL(req.url).searchParams.get("today") ?? "";
   const res = await loadCards(today);
   if (!res.ok) return NextResponse.json({ error: res.error }, { status: 400 });
+  const { country } = await getSettings();
   return NextResponse.json({
-    cards: res.cards.map((c) => ({ ...c, status: cardStatus(c, today), look: cardLook(c) })),
-    banks: BANK_NAMES,
+    cards: res.cards.map((c) => ({ ...c, status: cardStatus(c, today), look: cardLook(c, country) })),
+    banks: bankNames(country),
   }, { headers: { "Cache-Control": "private, no-store" } });
 }
 

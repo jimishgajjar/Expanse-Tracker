@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { DateField } from "@/components/date-field";
-import { CardDue, CardLimit, owedWord } from "./card-details";
+import { CardDue, CardExtras, CardLimit, owedWord } from "./card-details";
 import { CardFace } from "./card-face";
 import { MoreActions } from "./more-actions";
 import { DropdownMenuItem, DropdownMenuSeparator } from "./ui/dropdown-menu";
@@ -18,11 +18,11 @@ import { FormError } from "./form-error";
 import { ManagerPage, PanelCreate } from "./manager-panel";
 import { ToolEmpty, ToolPage, ToolSection, ToolSummary } from "./tool-page";
 import { TransactionDialog } from "./transaction-dialog";
-import { useFormat } from "./settings-provider";
+import { useFormat, useSettings } from "./settings-provider";
 import { addCard, editCard, enterStatement, loadCards, recordCardPayment } from "@/lib/card-actions";
 import { deleteAccount, setAccountArchived } from "@/lib/actions";
 import { cardStatus, type CardRow } from "@/lib/cards";
-import { BANK_NAMES, NETWORKS } from "@/lib/card-look";
+import { bankNames, cardExample, NETWORKS } from "@/lib/card-look";
 import { todayISO } from "@/lib/dates";
 import type { AccountDTO, CategoryDTO } from "@/lib/queries";
 
@@ -169,6 +169,7 @@ function Card({ card: c, today, canEdit, from, accounts, categories, onChange }:
           {s.difference > 0 ? "Some purchases, interest or fees may be missing." : "A purchase may be recorded twice, or a payment or refund is missing."}
         </p>
       )}
+      <CardExtras card={c} status={s} />
       {s.difference === 0 && <p className="text-xs text-positive">Matches your {day(s.close!)} statement.</p>}
       {canEdit && (
         <div className="flex flex-wrap items-center gap-2 [&_button]:!h-11 sm:[&_button]:!h-9">
@@ -257,13 +258,17 @@ function Statement({ card, close, due: usual, onDone }: { card: CardRow; close: 
   const { error, pending, save } = useSave();
   const [amount, setAmount] = useState(card.statementDate === close && card.statementAmount !== null ? String(card.statementAmount) : "");
   const [due, setDue] = useState(usual ?? "");
+  const [minimum, setMinimum] = useState(card.statementDate === close && card.statementMinimum !== null ? String(card.statementMinimum) : "");
   return (
-    <form onSubmit={(e) => { e.preventDefault(); save(() => enterStatement({ id: card.id, date: close, amount: Number(amount), due: due || null }), "Bill saved", onDone); }} className="space-y-3 rounded-xl border border-border p-3">
-      <div className="grid gap-3 sm:grid-cols-2">
+    <form onSubmit={(e) => { e.preventDefault(); save(() => enterStatement({ id: card.id, date: close, amount: Number(amount), due: due || null, minimum: optional(minimum) }), "Bill saved", onDone); }} className="space-y-3 rounded-xl border border-border p-3">
+      <div className="grid gap-3 sm:grid-cols-3">
         <label className="grid content-start gap-1.5 text-xs font-medium">Total on the {day(close)} bill
           <Input type="number" inputMode="decimal" step="0.01" required value={amount} onChange={(e) => setAmount(e.target.value)} />
         </label>
         <div className="grid content-start gap-1.5 text-xs font-medium">Due date on the bill<DateField value={due} onChange={setDue} aria-label="Due date on the bill" /></div>
+        <label className="grid content-start gap-1.5 text-xs font-medium">Minimum payment
+          <Input type="number" inputMode="decimal" min="0" step="0.01" placeholder="Optional" value={minimum} onChange={(e) => setMinimum(e.target.value)} />
+        </label>
       </div>
       <p className="text-xs text-muted-foreground">You&apos;re reminded before this due date. The total is compared with what is recorded here; no entry or balance changes.</p>
       <FormError>{error}</FormError>
@@ -272,23 +277,24 @@ function Statement({ card, close, due: usual, onDone }: { card: CardRow; close: 
   );
 }
 
-const blank = { bank: "", network: "", holder: "", name: "", last4: "", limit: "", statementDay: "", dueDay: "" };
+const blank = { apr: "", cashbackRate: "", bank: "", network: "", holder: "", name: "", last4: "", limit: "", statementDay: "", dueDay: "" };
 type Fields = typeof blank;
-const payload = (f: Fields) => ({ name: f.name, bank: f.bank.trim() || null, network: f.network || null, holder: f.holder.trim() || null, last4: f.last4.trim() || null, limit: optional(f.limit), statementDay: optional(f.statementDay), dueDay: optional(f.dueDay), today: todayISO() });
+const payload = (f: Fields) => ({ name: f.name, bank: f.bank.trim() || null, network: f.network || null, holder: f.holder.trim() || null, apr: optional(f.apr), cashbackRate: optional(f.cashbackRate), last4: f.last4.trim() || null, limit: optional(f.limit), statementDay: optional(f.statementDay), dueDay: optional(f.dueDay), today: todayISO() });
 
 function CardFields({ f, set, children }: { f: Fields; set: (patch: Partial<Fields>) => void; children?: ReactNode }) {
   const banks = useId();
+  const { country } = useSettings();
   return (
     <>
       <CardFace card={{ ...f, last4: f.last4 || null }} />
       <label className="grid gap-1.5 text-xs font-medium">Card name
-        <Input value={f.name} maxLength={60} required placeholder="For example, Rogers Mastercard" onChange={(e) => set({ name: e.target.value })} />
+        <Input value={f.name} maxLength={60} required placeholder={cardExample(country)} onChange={(e) => set({ name: e.target.value })} />
       </label>
       {children}
       <div className="grid grid-cols-2 gap-3">
         <label className="grid content-start gap-1.5 text-xs font-medium">Bank
           <Input value={f.bank} maxLength={40} list={banks} autoComplete="off" placeholder="From the name" onChange={(e) => set({ bank: e.target.value })} />
-          <datalist id={banks}>{BANK_NAMES.map((b) => <option key={b} value={b} />)}</datalist>
+          <datalist id={banks}>{bankNames(country).map((b) => <option key={b} value={b} />)}</datalist>
         </label>
         <label className="grid content-start gap-1.5 text-xs font-medium">Network
           <select value={f.network} onChange={(e) => set({ network: e.target.value })} className="h-10 min-w-0 rounded-lg border border-input bg-background px-2.5 text-sm">
@@ -310,6 +316,12 @@ function CardFields({ f, set, children }: { f: Fields; set: (patch: Partial<Fiel
         </label>
         <label className="grid content-start gap-1.5 text-xs font-medium">Last 4 digits
           <Input inputMode="numeric" autoComplete="off" maxLength={4} placeholder="Optional" value={f.last4} onChange={(e) => set({ last4: e.target.value.replace(/\D/g, "") })} />
+        </label>
+        <label className="grid content-start gap-1.5 text-xs font-medium">Interest rate, % a year
+          <Input type="number" inputMode="decimal" min="0" max="100" step="0.01" placeholder="Optional" value={f.apr} onChange={(e) => set({ apr: e.target.value })} />
+        </label>
+        <label className="grid content-start gap-1.5 text-xs font-medium">Cashback, %
+          <Input type="number" inputMode="decimal" min="0" max="100" step="0.01" placeholder="Optional" value={f.cashbackRate} onChange={(e) => set({ cashbackRate: e.target.value })} />
         </label>
       </div>
     </>
@@ -346,7 +358,7 @@ function AddCard({ onDone }: { onDone: () => void }) {
 function EditCard({ card, onDone }: { card: CardRow; onDone: () => void }) {
   const { error, pending, save } = useSave();
   const show = (n: number | null) => (n === null ? "" : String(n));
-  const [f, setF] = useState<Fields>({ bank: card.bank ?? "", network: card.network ?? "", holder: card.holder ?? "", name: card.name, last4: card.last4 ?? "", limit: show(card.limit), statementDay: show(card.statementDay), dueDay: show(card.dueDay) });
+  const [f, setF] = useState<Fields>({ apr: show(card.apr), cashbackRate: show(card.cashbackRate), bank: card.bank ?? "", network: card.network ?? "", holder: card.holder ?? "", name: card.name, last4: card.last4 ?? "", limit: show(card.limit), statementDay: show(card.statementDay), dueDay: show(card.dueDay) });
   return (
     <form onSubmit={(e) => { e.preventDefault(); save(() => editCard(card.id, payload(f)), "Card updated", onDone); }} className="space-y-4 rounded-xl border border-border p-3">
       <CardFields f={f} set={(p) => setF((s) => ({ ...s, ...p }))} />

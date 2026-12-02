@@ -6,6 +6,7 @@ import { useAuth } from "./auth";
 import { usePeriod } from "./period";
 import { bindApi } from "./api";
 import { makeMoney } from "./format";
+import { format } from "date-fns";
 import type { Bootstrap } from "./types";
 
 /** Providers + session hydration. Wrap the whole app. */
@@ -44,14 +45,14 @@ export function useApp() {
 
   const q = useQuery({
     queryKey: qk.bootstrap(range, anchor),
-    queryFn: () => api<Bootstrap>(`/bootstrap?range=${range}&date=${anchor}`),
+    queryFn: () => api<Bootstrap>(`/bootstrap?range=${range}&date=${anchor}&today=${format(new Date(), "yyyy-MM-dd")}`),
     enabled: !!viewKey && !!workspace,
   });
 
   const data = viewKey && workspace ? q.data ?? null : null;
   const money = useMemo(
-    () => makeMoney(data?.settings?.currency ?? "C$", data?.settings?.locale ?? "en-CA"),
-    [data?.settings?.currency, data?.settings?.locale],
+    () => makeMoney(data?.settings?.currency ?? "", data?.settings?.locale ?? "en", data?.settings?.currencyCode),
+    [data?.settings?.currency, data?.settings?.locale, data?.settings?.currencyCode],
   );
 
   return {

@@ -156,7 +156,7 @@ export async function sendCardReminders(now = new Date()): Promise<number> {
   const db = await getDb();
   const symCache = new Map<string, string>();
   let sent = 0;
-  for (const r of await claimCardReminders(db, format(now, "yyyy-MM-dd"))) {
+  for (const r of await claimCardReminders(db, now)) {
     if (isPersonalLedger(r.workspace)) continue;
     if (r.kind === "bill") {
       const closed = format(parseISO(r.close), "MMM d");

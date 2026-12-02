@@ -48,6 +48,7 @@ import { PeriodBar } from "@/components/period-bar";
 import { OverviewTab } from "@/components/overview-tab";
 import { PositionSummary } from "./position-summary";
 import { CardsPage } from "./cards-manager";
+import { AdoptTimezone } from "./region-settings";
 import { CardBillAdvice } from "./card-bill-advice";
 import { OfflineOutbox } from "./offline-outbox";
 import { InstallAppButton } from "./install-app-button";
@@ -147,6 +148,9 @@ export function Dashboard({
   currency,
   locale,
   currencyCode,
+  country,
+  chosenCountry,
+  timezone,
   budgetProgress,
   comparison,
   recurring,
@@ -179,6 +183,9 @@ export function Dashboard({
   currency: string;
   locale: string;
   currencyCode: string;
+  country: string | null;
+  chosenCountry: string | null;
+  timezone: string | null;
   budgetProgress: BudgetProgressDTO[];
   comparison: Comparison;
   recurring: RecurringDTO[];
@@ -270,7 +277,8 @@ export function Dashboard({
   );
 
   return (
-    <SettingsProvider workspace={activeWorkspaceId} actor={currentUserId} currency={currency} locale={locale}>
+    <SettingsProvider workspace={activeWorkspaceId} actor={currentUserId} currency={currency} locale={locale} currencyCode={currencyCode} country={country}>
+      {canEdit && !timezone && <AdoptTimezone key={activeWorkspaceId} />}
       <div key={activeWorkspaceId} className="app-shell min-h-dvh">
         <a
           href="#main-content"
@@ -611,6 +619,8 @@ export function Dashboard({
                 <SettingsTab
                   pilot={pilot}
                   currencyCode={currencyCode}
+                  country={chosenCountry}
+                  timezone={timezone}
                   userEmail={userEmail}
                   workspaceName={workspaceName}
                   canEdit={canEdit}

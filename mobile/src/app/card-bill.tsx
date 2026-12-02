@@ -27,6 +27,7 @@ function Form({ card, close }: { card: Card; close: string }) {
   const router = useRouter();
   const [amount, setAmount] = useState(card.statementDate === close && card.statementAmount !== null ? String(card.statementAmount) : "");
   const [due, setDue] = useState(card.status.due ?? "");
+  const [minimum, setMinimum] = useState(card.statementDate === close && card.statementMinimum !== null ? String(card.statementMinimum) : "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -38,7 +39,7 @@ function Form({ card, close }: { card: Card; close: string }) {
     setBusy(true);
     setError(null);
     try {
-      await api(`/cards/${card.id}/bill`, { method: "POST", body: { date: close, amount: value, due: due || null } });
+      await api(`/cards/${card.id}/bill`, { method: "POST", body: { date: close, amount: value, due: due || null, minimum: minimum.trim() ? amountOf(minimum) : null } });
       await Promise.all([reload(), refreshCards()]);
       dismiss();
     } catch (e) {
@@ -51,6 +52,7 @@ function Form({ card, close }: { card: Card; close: string }) {
     <FormScreen title={`${card.name} bill`} onCancel={dismiss} onSave={save} saveLabel="Save bill" busy={busy} error={error}>
       <Field label={`Total on the ${shortDay(close)} bill`} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="0.00" autoFocus={!amount} />
       <DateField label="Due date on the bill" value={due} onChange={setDue} />
+      <Field label="Minimum payment" value={minimum} onChangeText={setMinimum} keyboardType="decimal-pad" placeholder="Optional" />
       <Text style={{ fontSize: 12, color: colors.inkSoft, lineHeight: 17 }}>
         You&apos;re reminded before this due date. The total is compared with what is recorded here; no entry or balance changes.
       </Text>

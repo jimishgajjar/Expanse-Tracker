@@ -135,7 +135,7 @@ The five tool pages share `components/tool-page.tsx`. Under the title sits a tot
 ## Credit cards
 
 - A card is an account of type `card`; what is owed is its negative balance. `card_details` (0036) holds only optional details: last 4 digits, limit, statement and due day, and the last statement total to compare. Never a full card number.
-- Each card is drawn as a card (`components/card-face.tsx`): bank, card name, last 4, name on card and network. `lib/card-look.ts` reads the bank and network from the card's name unless they were entered (`card_details`, 0037), and picks a ground dark enough for white text. Names are set in our own type; never copy a bank or network logo.
+- Each card is drawn as a card (`components/card-face.tsx`): bank, card name, last 4, name on card and network. `lib/card-look.ts` reads the bank and network from the card's name unless they were entered (`card_details`, 0037), and picks a ground dark enough for white text. It only knows the banks of the tracker's own country, taken from its currency (`countryOfCurrency`); other countries get no suggestions and a steady colour from the name. Names are set in our own type; never copy a bank or network logo.
 - Overview shows every card, small, after the accounts (`overview-cards.tsx`, section `cards` in Customise): a sideways strip on phones, a grid on wider screens, nothing when there are no cards.
 - Cards are listed and managed only in Credit cards: adding, paying, editing, history, archive, restore and delete. `AccountsSection` leaves them out of its list but keeps them in its total, and New account has no card type. Paying always asks which account it came from.
 - Due reminders use the existing "upcoming" notification topic from the daily job: enter a new bill (the day after the statement day), then pay it 3 days before, on the day, once when late. `card_details.last_reminder` (0038) makes each go out once. Enter bill takes the total and the due date printed on the bill (`statement_due`), which wins over the usual due day.
@@ -143,3 +143,9 @@ The five tool pages share `components/tool-page.tsx`. Under the title sits a tot
 - Adding a card asks what is owed today. Earlier entries are never rewritten.
 - The entry form shows every account as a one-tap "Paid with" choice, most recent first. In a typed sentence a single word only means a card after "on", "with", "using" or "via".
 - Nothing inside the entry form may be its own `<form>`.
+
+## Every country
+
+The product is for any country. Never ship one country's banks, shops, taxes, account types or wording as a default for everyone. Anything local comes from the tracker's country, chosen in Settings (`app_settings.country`, 0039; `lib/regions.ts` lists each country's currency, number format and time zone). `useSettings().country` falls back to the currency's country only when none is chosen; when the country is unknown or has no list yet, show nothing local and let people type their own. A new tracker starts in the currency of the place it is opened from (`visitorCurrencyCode`). Placeholders and examples use plain words ("groceries", "mobile plan"), not brand names.
+
+Settings has one region card: country, currency (every ISO currency) and time zone. Numbers follow the country's format; the currency sets only the symbol. "Today" for scheduled work (recurring entries, card reminders) is the date in the tracker's time zone (`todayIn`); a tracker with none takes the device's on first load (`adoptTimezone`).

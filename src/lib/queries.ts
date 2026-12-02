@@ -13,6 +13,8 @@ import { getDb } from "./db";
 import { accounts, appSettings, budgets, categories, goals, invitations, recurring, splits, tags, transactionTags, transactions, transfers, users, workspaceMembers, workspaces } from "./db/schema";
 import { CURRENCIES, DEFAULT_CURRENCY_CODE, findCurrencyByCode } from "./currencies";
 import { todayISO } from "./dates";
+import { countryOfCurrency } from "./card-look";
+import { regionOf, todayIn, validTimezone } from "./regions";
 import { getActiveWorkspaceId } from "./workspace";
 import { householdRoles, isPersonalLedger } from "./household-access";
 import { cache } from "react";
@@ -45,7 +47,8 @@ export type RecurringDTO = {
   priceHistory: { amount: number; at: string }[];
   tags?: TagRef[];
 };
-export type SettingsDTO = { currencyCode: string; currency: string; locale: string };
+/** `country` is the chosen one, or the currency's when none is chosen; `chosenCountry` is only what was chosen. */
+export type SettingsDTO = { currencyCode: string; currency: string; locale: string; country: string | null; chosenCountry: string | null; timezone: string | null };
 export type BudgetProgressDTO = { categoryId: string; name: string; icon: string; color: string; budget: number; spent: number };
 export type NetWorthPoint = { key: string; value: number };
 export type MemberDTO = { id: string; email: string; name: string; role: string };
@@ -161,12 +164,17 @@ async function materialize(rules: RecurringRow[]): Promise<{ created: number; no
   const notices: PendingNotice[] = [];
   if (!rules.length) return { created: 0, notices };
   const db = await getDb();
-  const today = todayISO();
+  // "Today" is the tracker's own date, so a bill posts on the right day wherever it is used.
+  const zones = new Map((await db.select({ id: appSettings.workspaceId, zone: appSettings.timezone }).from(appSettings)
+    .where(inArray(appSettings.workspaceId, [...new Set(rules.map((r) => r.workspaceId))]))).map((z) => [z.id, z.zone]));
+  const fallback = todayISO();
   const symCache = new Map<string, string>();
   const nameCache = new Map<string, string>();
   let created = 0;
 
   for (const r of rules) {
+    const zone = zones.get(r.workspaceId);
+    const today = zone ? todayIn(zone) : fallback;
     // 1) Catch up on everything due, stopping at the end date or max repetitions.
     let next = r.nextDate;
     let count = r.occurrenceCount;
@@ -457,15 +465,26 @@ export async function getInvites(): Promise<string[]> {
 export async function getSettings(): Promise<SettingsDTO> {
   const fallback = () => {
     const c = findCurrencyByCode(DEFAULT_CURRENCY_CODE) ?? CURRENCIES[0];
-    return { currencyCode: c.code, currency: c.symbol, locale: c.locale };
+    return { currencyCode: c.code, currency: c.symbol, locale: c.locale, country: countryOfCurrency(c.code), chosenCountry: null, timezone: null };
   };
   const wid = await getActiveWorkspaceId();
   if (!wid) return fallback();
   const db = await getDb();
   let rows = await db.select().from(appSettings).where(eq(appSettings.workspaceId, wid));
-  if (!rows.length) rows = await db.insert(appSettings).values({ workspaceId: wid }).returning();
+  if (!rows.length) {
+    // A new tracker starts in the currency of where it is opened; it can be changed in Settings.
+    const { visitorRegion } = await import("./visitor-currency");
+    const local = await visitorRegion();
+    await db.insert(appSettings).values({ workspaceId: wid, ...(local ? { currencyCode: local.currency, country: local.code, timezone: local.timezone } : {}) }).onConflictDoNothing();
+    rows = await db.select().from(appSettings).where(eq(appSettings.workspaceId, wid));
+  }
   const cur = findCurrencyByCode(rows[0]?.currencyCode ?? DEFAULT_CURRENCY_CODE) ?? CURRENCIES[0];
-  return { currencyCode: cur.code, currency: cur.symbol, locale: cur.locale };
+  // Numbers are written the way the tracker's country writes them; the currency decides only the symbol.
+  const region = regionOf(rows[0]?.country);
+  return {
+    currencyCode: cur.code, currency: cur.symbol, locale: region?.locale ?? cur.locale,
+    country: region?.code ?? countryOfCurrency(cur.code), chosenCountry: region?.code ?? null, timezone: validTimezone(rows[0]?.timezone),
+  };
 }
 
 export async function getBudgetProgress(): Promise<BudgetProgressDTO[]> {

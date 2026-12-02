@@ -53,7 +53,7 @@ export async function monthlyLetter(month: string): Promise<{ ok: true; text: st
   const data = await loadMoneyDate(month);
   if (!data) return { ok: false, error: "You're not signed in." };
   const settings = await getSettings();
-  const fmt = new Intl.NumberFormat(settings.locale || "en-CA", { style: "currency", currency: settings.currencyCode || "CAD" });
+  const fmt = new Intl.NumberFormat(settings.locale || "en", { style: "currency", currency: settings.currencyCode || "USD" });
   const plain = draftLetter(data, (n) => fmt.format(n));
   if (!aiAvailable()) return { ok: true, text: plain.text, byAi: false };
   const user = await getCurrentUser();

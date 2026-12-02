@@ -12,6 +12,7 @@ import { PeriodBar } from "@/components/period-bar";
 import { DonutChart } from "@/components/donut-chart";
 import { colors, radius } from "@/lib/theme";
 import { HomeCards } from "@/components/home-cards";
+import { shortDay } from "@/lib/cards";
 import { FinancialPosition } from "@/components/financial-position";
 
 export default function Home() {
@@ -130,6 +131,21 @@ export default function Home() {
           </View>
         </Card>
 
+        {data.safe ? (
+          <Card style={{ marginTop: 8, gap: 3 }}>
+            <Text style={s.summaryLabel}>Safe to spend until {data.safe.basis === "income" ? `payday, ${shortDay(data.safe.payday)}` : "the end of the month"}</Text>
+            <Text style={[s.safeValue, data.safe.safe < 0 && { color: colors.red }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+              {money.balance(data.safe.safe)}
+              {data.safe.safe >= 0 ? <Text style={s.safeDay}>  about {money.money(data.safe.perDay)} a day for {data.safe.days} {data.safe.days === 1 ? "day" : "days"}</Text> : null}
+            </Text>
+            <Text style={s.summaryHint}>
+              {money.balance(data.safe.available)} in your everyday accounts, minus {money.money(data.safe.bills)} for {data.safe.billCount} {data.safe.billCount === 1 ? "bill" : "bills"} due before then
+              {data.safe.cards > 0 ? ` and ${money.money(data.safe.cards)} owed on credit cards` : ""}.
+              {data.safe.safe < 0 ? " That's more than you have: move money in or hold off on spending." : ""}
+            </Text>
+          </Card>
+        ) : null}
+
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 24, marginBottom: 10 }}>
           <Text style={[s.section, { marginTop: 0, marginBottom: 0 }]}>Accounts</Text>
           <Pressable onPress={() => router.push("/account-form")} hitSlop={8} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
@@ -244,6 +260,8 @@ const s = StyleSheet.create({
   stripDivider: { borderLeftWidth: 1, borderLeftColor: colors.border },
   stripValue: { fontSize: 14, fontWeight: "700", letterSpacing: -0.3, fontVariant: ["tabular-nums"] },
   summaryLabel: { fontSize: 12, color: colors.inkSoft },
+  safeValue: { fontSize: 22, fontWeight: "700", color: colors.ink, letterSpacing: -0.4, fontVariant: ["tabular-nums"] },
+  safeDay: { fontSize: 12, fontWeight: "400", color: colors.inkSoft, letterSpacing: 0 },
   summaryHint: { fontSize: 11, color: colors.inkFaint },
   section: { fontSize: 12, fontWeight: "700", color: colors.inkSoft, textTransform: "uppercase", letterSpacing: 0.6, marginTop: 18, marginBottom: 8 },
   cardTitle: { fontSize: 15, fontWeight: "700", color: colors.ink },
