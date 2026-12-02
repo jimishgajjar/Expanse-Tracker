@@ -31,7 +31,7 @@ export function BudgetsSection({
   if (!b.items.length) {
     return (
       <Card className="gap-3">
-        <CardHeader>
+        <CardHeader className="flex flex-row items-center justify-between gap-3">
           <CardTitle>Budgets</CardTitle>
           {canEdit && <BudgetManager
             budgets={budgets}

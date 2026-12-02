@@ -97,13 +97,13 @@ export function SummaryCards({
 
   const tiles = [
     { label: "Income", value: money(income), icon: ArrowDownLeft, tone: "text-positive", chip: "bg-positive/10 text-positive",
-      change: incomeDelta, good: (d: number) => d >= 0, bars: data?.income, bar: () => "bg-positive/70" },
+      change: incomeDelta, good: (d: number) => d >= 0, bars: data?.income, bar: () => "bg-flow-in" },
     { label: "Expenses", value: money(expense), icon: ArrowUpRight, tone: "text-foreground", chip: "bg-negative/10 text-negative",
-      change: expenseDelta, good: (d: number) => d <= 0, bars: data?.expense, bar: () => "bg-negative/60" },
+      change: expenseDelta, good: (d: number) => d <= 0, bars: data?.expense, bar: () => "bg-flow-out" },
     { label: "Net cash flow", value: signedMoney(net), icon: Scale, tone: net < 0 ? "text-negative" : "text-positive",
       chip: net < 0 ? "bg-negative/10 text-negative" : "bg-positive/10 text-positive",
       change: netDelta, good: (d: number) => d >= 0, bars: data ? data.income.map((v, i) => v - data.expense[i]) : undefined,
-      bar: (v: number) => (v < 0 ? "bg-negative/60" : "bg-positive/70") },
+      bar: (v: number) => (v < 0 ? "bg-flow-out" : "bg-flow-in") },
   ];
 
   return (
@@ -157,7 +157,7 @@ export function SummaryCards({
           <div className="min-w-32">
             <p className="text-xs font-medium text-muted-foreground">Savings rate</p>
             <p className={cn("amount text-xl font-bold tracking-tight", retained !== null && retained < 0 ? "text-negative" : "text-foreground")}>
-              {retained === null ? "—" : `${retained}%`}
+              {retained === null ? "—" : `${retained < 0 ? "−" : ""}${Math.abs(retained)}%`}
             </p>
           </div>
           <div className="min-w-40 flex-1">

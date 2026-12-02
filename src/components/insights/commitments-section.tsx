@@ -117,7 +117,7 @@ export function CommitmentsSection({
       </div>
 
       <Card className="gap-3">
-        <CardHeader>
+        <CardHeader className="flex flex-row items-center justify-between gap-3">
           <CardTitle>Where the commitment sits</CardTitle>
           {manage("Manage")}
         </CardHeader>

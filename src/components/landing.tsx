@@ -56,6 +56,7 @@ export async function Landing() {
             <div className="flex items-center gap-1 sm:gap-2">
               <a href="#how" className={cn("hidden rounded-md px-3 py-2 text-sm opacity-85 hover:opacity-100 md:inline-block", focus)}>How it works</a>
               <a href="#privacy" className={cn("hidden rounded-md px-3 py-2 text-sm opacity-85 hover:opacity-100 md:inline-block", focus)}>Privacy</a>
+              <a href="#questions" className={cn("hidden rounded-md px-3 py-2 text-sm opacity-85 hover:opacity-100 md:inline-block", focus)}>Questions</a>
               <ThemeToggle />
               <Link href="/login" className={cn("rounded-md px-3 py-2 text-sm font-medium hover:bg-white/10", focus)}>Sign in</Link>
             </div>
@@ -244,6 +245,52 @@ export async function Landing() {
             <li><strong className="font-semibold text-foreground">Only the people you invite.</strong> Shared trackers are open to the members you add, and private trackers only to you.</li>
             <li><strong className="font-semibold text-foreground">Yours to keep.</strong> Export everything to Excel at any time, or delete your account and its data.</li>
           </ul>
+        </div>
+      </section>
+
+      {/* A real sequence, so it is numbered. */}
+      <section aria-labelledby="steps-title" className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-24">
+        <h2 id="steps-title" className="font-display max-w-2xl text-[clamp(1.9rem,3.5vw,2.75rem)] leading-tight font-semibold tracking-[-0.02em] text-balance">
+          Your first month, in three steps
+        </h2>
+        <ol className="mt-12 grid gap-10 md:grid-cols-3 md:gap-12">
+          {[
+            ["Add your accounts", "Bank, cash, savings and credit cards, each with what is in it or owed on it today. No bank login, and nothing is connected."],
+            ["Write things down as they happen", "Type an entry, or a sentence such as “40 groceries yesterday”. Import a statement file when you would sooner not type."],
+            ["Read the month", "See what came in, what went out, what is safe to spend before payday, and which card bill is due next."],
+          ].map(([title, body], i) => (
+            <li key={title} className="border-t border-foreground/15 pt-5">
+              <p className="display-figure text-3xl text-brand" aria-hidden>{i + 1}</p>
+              <h3 className="mt-3 text-lg font-semibold">{title}</h3>
+              <p className="mt-2 max-w-[44ch] leading-relaxed text-muted-foreground">{body}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section id="questions" aria-labelledby="questions-title" className="scroll-mt-4 border-t border-border bg-card">
+        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-20 sm:px-6 sm:py-24 lg:grid-cols-[1fr_1.4fr] lg:gap-20">
+          <h2 id="questions-title" className="font-display text-[clamp(1.75rem,3vw,2.5rem)] leading-tight font-semibold tracking-[-0.02em] text-balance">
+            Questions people ask before they start
+          </h2>
+          <div className="divide-y divide-border border-y border-border">
+            {[
+              ["Does it connect to my bank?", "No. You type entries in or import a statement file you downloaded yourself. There is no bank password to give us."],
+              ["Can my partner use it with me?", "Yes. Invite them to the household tracker and you both see the same book. Each of you can also keep a private tracker."],
+              ["Which countries and currencies does it work in?", "Any. Choose your country, currency and time zone in Settings. Bank suggestions are available for Canada, the United States, India, the United Kingdom and Australia so far; everywhere else you type your bank's name."],
+              ["How are credit cards handled?", "A purchase counts as spending on the day you make it. Paying the bill is recorded as a transfer, so the same money is never counted twice."],
+              ["Can I get my records out?", "Yes. Export everything to an Excel workbook whenever you like, and delete your account and its data from Settings."],
+              ["Is there a phone app?", "The website works on a phone and can be installed to your home screen. A separate phone app is in development."],
+            ].map(([q, a]) => (
+              <details key={q} className="group py-1">
+                <summary className={cn("flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 rounded-sm py-3 text-[15px] font-semibold [&::-webkit-details-marker]:hidden", focus)}>
+                  {q}
+                  <span aria-hidden className="grid size-6 shrink-0 place-items-center text-xl leading-none font-normal text-muted-foreground transition-transform duration-150 group-open:rotate-45 motion-reduce:transition-none">+</span>
+                </summary>
+                <p className="max-w-[62ch] pb-4 leading-relaxed text-muted-foreground">{a}</p>
+              </details>
+            ))}
+          </div>
         </div>
       </section>
 
