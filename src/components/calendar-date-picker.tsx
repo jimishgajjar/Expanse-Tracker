@@ -1,5 +1,7 @@
 "use client";
 
+import { useSettings } from "./settings-provider";
+import { weekStartOf } from "@/lib/regions";
 import { useId, useState } from "react";
 import {
   format,
@@ -101,14 +103,17 @@ export function CalendarDatePicker({
   // Generate calendar days grid
   const monthStart = startOfMonth(viewMonth);
   const monthEnd = endOfMonth(monthStart);
-  const calendarStart = startOfWeek(monthStart, { weekStartsOn: 0 }); // Sunday start
-  const calendarEnd = endOfWeek(monthEnd, { weekStartsOn: 0 });
+  // Weeks start on the day the tracker's country starts them.
+  const weekStartsOn = weekStartOf(useSettings().locale);
+  const calendarStart = startOfWeek(monthStart, { weekStartsOn });
+  const calendarEnd = endOfWeek(monthEnd, { weekStartsOn });
   const calendarDays = eachDayOfInterval({
     start: calendarStart,
     end: calendarEnd,
   });
 
-  const weekDayLabels = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+  const names = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+  const weekDayLabels = names.map((_, i) => names[(i + weekStartsOn) % 7]);
 
   return (
     <Popover

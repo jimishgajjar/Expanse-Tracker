@@ -9,6 +9,7 @@ import { canEditSharedLedger } from "./household-access";
 import { fileImportsEnabled } from "./file-import-model";
 import { createCard, listCards, payCard, saveStatement, updateCard, type Scope } from "./card-store";
 import type { CardRow } from "./cards";
+import { NETWORKS } from "./card-look";
 
 type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 const day = z.iso.date("Pick a valid date.");
@@ -23,8 +24,10 @@ const details = z.object({
   statementDay: monthDay,
   dueDay: monthDay,
   bank: z.string().trim().max(40, "Use at most 40 characters for the bank.").nullable(),
-  network: z.enum(["visa", "mastercard", "amex"], "Choose a card network.").nullable(),
+  network: z.enum(Object.keys(NETWORKS) as [string, ...string[]], "Choose a card network.").nullable(),
   holder: z.string().trim().max(40, "Use at most 40 characters for the name on the card.").nullable(),
+  apr: z.number("Enter the interest rate as a number.").min(0, "The interest rate can't be below zero.").max(100, "Enter the yearly interest rate, such as 19.99.").nullable().optional(),
+  cashbackRate: z.number("Enter the cashback rate as a number.").min(0, "The cashback rate can't be below zero.").max(100, "Enter the cashback rate as a percentage, such as 1.5.").nullable().optional(),
   today: day,
 });
 
@@ -72,8 +75,8 @@ export async function editCard(id: string, input: unknown): Promise<Result> {
 
 export async function enterStatement(input: unknown): Promise<Result> {
   return change(async (s) => {
-    const d = z.object({ id: ref, date: day, amount, due: day.nullable() }).refine((v) => !v.due || v.due > v.date, "The due date must be after the statement date.").parse(input);
-    return saveStatement(await getDb(), s, d.id, d.date, d.amount, d.due);
+    const d = z.object({ id: ref, date: day, amount, due: day.nullable(), minimum: amount.refine((n) => n >= 0, "The minimum payment can't be below zero.").nullable().optional() }).refine((v) => !v.due || v.due > v.date, "The due date must be after the statement date.").parse(input);
+    return saveStatement(await getDb(), s, d.id, d.date, d.amount, d.due, d.minimum ?? null);
   }, "Save the card's statement day first.");
 }
 

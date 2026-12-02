@@ -113,6 +113,9 @@ export default function Cards() {
                         {st.difference > 0 ? "Some purchases, interest or fees may be missing." : "A purchase may be recorded twice, or a payment or refund is missing."}
                       </Text>
                     ) : null}
+                    {st.minimum !== null ? <Text style={s.soft}>Minimum payment {money.money(st.minimum)}. Paying only this leaves the rest to build interest.</Text> : null}
+                    {st.interest !== null ? <Text style={s.soft}>Not paying the full amount by the due date costs about {money.money(st.interest)} a month in interest at {c.apr}%.</Text> : null}
+                    {st.cashback ? <Text style={s.soft}>About {money.money(st.cashback)} cashback on purchases since the last statement.</Text> : null}
                     {st.difference === 0 ? <Text style={[s.soft, { color: colors.green }]}>Matches your {shortDay(st.close!)} bill.</Text> : null}
                     {canEdit ? (
                       <>

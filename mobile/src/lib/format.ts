@@ -1,12 +1,15 @@
 // Exact 2-decimal money, matching the web app's formatter.
 const round2 = (n: number) => Math.round(((n || 0) + Number.EPSILON) * 100) / 100;
 
-export function makeMoney(currency: string, locale: string) {
+export function makeMoney(currency: string, locale: string, code?: string | null) {
+  // Yen, won and other currencies without cents are written with no decimals.
+  let digits = 2;
+  try { if (code) digits = Math.min(2, new Intl.NumberFormat("en", { style: "currency", currency: code }).resolvedOptions().maximumFractionDigits ?? 2); } catch { /* keep 2 */ }
   let fmt: Intl.NumberFormat;
   try {
-    fmt = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    fmt = new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
   } catch {
-    fmt = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    fmt = new Intl.NumberFormat("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
   }
   const money = (n: number) => `${currency}${fmt.format(Math.abs(round2(n)))}`;
   return {

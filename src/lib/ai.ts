@@ -24,12 +24,12 @@ function anthropic(): Anthropic {
 const FALLBACK = { betas: ["server-side-fallback-2026-07-01" as const], fallbacks: "default" as const };
 
 const ReceiptSchema = z.object({
-  merchant: z.string().describe("Store or company name as printed, e.g. Costco. Empty string if unreadable."),
+  merchant: z.string().describe("Store or company name as printed, e.g. a supermarket's name. Empty string if unreadable."),
   total: z.number().nullable().describe("The final amount paid including tax and tip, as a plain number. null if unreadable."),
-  currency: z.string().nullable().describe("ISO 4217 code if shown or obvious from the receipt, e.g. CAD. null if unknown."),
+  currency: z.string().nullable().describe("ISO 4217 code if shown or obvious from the receipt, e.g. USD or INR. null if unknown."),
   date: z.string().nullable().describe("Purchase date as YYYY-MM-DD. null if not printed."),
   category: z.string().nullable().describe("Exactly one name from the provided category list that best fits, or null if none fits."),
-  note: z.string().describe("A short description for a ledger entry, at most 60 characters, e.g. 'Costco groceries'."),
+  note: z.string().describe("A short description for a ledger entry, at most 60 characters, e.g. 'Supermarket groceries'."),
 });
 export type ReceiptReading = z.infer<typeof ReceiptSchema>;
 

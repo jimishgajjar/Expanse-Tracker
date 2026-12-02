@@ -10,6 +10,7 @@ import { getDb } from "./db";
 import { accounts, appSettings, budgets, categories, goals, recurring, splits, tags, transactions, transfers, workspaceMembers } from "./db/schema";
 import { assertWorkspaceReferences } from "./workspace-references";
 import { findCurrencyByCode } from "./currencies";
+import { regionOf, validTimezone } from "./regions";
 import { getActiveRole, getActiveWorkspaceId, getUserWorkspaces } from "./workspace";
 import { getCurrentUser, setActiveWorkspace } from "./session";
 import { categoriesForNote } from "./category-history";
@@ -230,19 +231,47 @@ export async function deleteTransaction(id: string, expectedRevision?: string): 
 }
 
 // ── settings ─────────────────────────────────────────────
-const settingsSchema = z.object({ currencyCode: z.string().min(1) });
+// Only what is sent changes: the phone app sends the currency alone.
+const settingsSchema = z.object({
+  currencyCode: z.string().min(1).optional(),
+  country: z.string().nullable().optional(),
+  timezone: z.string().nullable().optional(),
+});
 
 export async function updateSettings(input: unknown): Promise<Result> {
   try {
     const d = settingsSchema.parse(input);
-    if (!findCurrencyByCode(d.currencyCode)) throw new Error("Unknown currency");
+    const set: { currencyCode?: string; country?: string | null; timezone?: string | null } = {};
+    if (d.currencyCode !== undefined) {
+      if (!findCurrencyByCode(d.currencyCode)) throw new Error("Unknown currency");
+      set.currencyCode = d.currencyCode;
+    }
+    if (d.country !== undefined) {
+      if (d.country && !regionOf(d.country)) throw new Error("Choose a country from the list.");
+      set.country = d.country ? regionOf(d.country)!.code : null;
+    }
+    if (d.timezone !== undefined) {
+      if (d.timezone && !validTimezone(d.timezone)) throw new Error("Choose a time zone from the list.");
+      set.timezone = validTimezone(d.timezone);
+    }
+    if (!Object.keys(set).length) return { ok: true };
     const w = await wid();
     const db = await getDb();
-    await db
-      .insert(appSettings)
-      .values({ workspaceId: w, currencyCode: d.currencyCode })
-      .onConflictDoUpdate({ target: appSettings.workspaceId, set: { currencyCode: d.currencyCode } });
+    await db.insert(appSettings).values({ workspaceId: w, ...set }).onConflictDoUpdate({ target: appSettings.workspaceId, set });
     revalidatePath("/");
+    return { ok: true };
+  } catch (e) { return fail(e); }
+}
+
+/** The first time a tracker is opened without a time zone, it takes the device's. Never overwrites one. */
+export async function adoptTimezone(zone: string): Promise<Result> {
+  try {
+    const timezone = validTimezone(zone);
+    if (!timezone) return { ok: true };
+    const w = await wid();
+    const db = await getDb();
+    await db.insert(appSettings).values({ workspaceId: w, timezone })
+      .onConflictDoUpdate({ target: appSettings.workspaceId, set: { timezone }, setWhere: sql`${appSettings.timezone} IS NULL` });
     return { ok: true };
   } catch (e) { return fail(e); }
 }

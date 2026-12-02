@@ -190,7 +190,7 @@ function AddForm({
     <form onSubmit={add} className="space-y-4 rounded-xl border bg-card p-4">
       <label className="grid gap-1.5 text-xs font-medium">
         What was it for?
-        <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="For example, groceries at Costco" />
+        <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="For example, groceries" />
       </label>
       <div className="grid grid-cols-2 gap-2">
         <label className="grid gap-1.5 text-xs font-medium">

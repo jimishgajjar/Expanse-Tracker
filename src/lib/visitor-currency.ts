@@ -7,6 +7,7 @@
 
 import { headers } from "next/headers";
 import { CURRENCIES, findCurrencyByCode, type Currency } from "./currencies";
+import { regionOf, type Region } from "./regions";
 
 /** Neutral fallback when we can't tell where the request came from. */
 const FALLBACK = "USD";
@@ -74,6 +75,14 @@ function regionFromAcceptLanguage(header: string | null): string | null {
     if (m) return m[1].toUpperCase();
   }
   return null;
+}
+
+/** The country a request comes from, or null when it can't be told or isn't one we know. */
+export async function visitorRegion(): Promise<Region | null> {
+  try {
+    const h = await headers();
+    return regionOf(h.get("x-vercel-ip-country")) ?? regionOf(regionFromAcceptLanguage(h.get("accept-language")));
+  } catch { return null; } // No request, for example a scheduled job.
 }
 
 export type VisitorMoney = {

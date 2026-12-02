@@ -14,7 +14,7 @@ export function Preferences({workspace,data}:{workspace:string;data:State}) {
   const [result,submit,pending]=useActionState(pilotAction.bind(null,workspace),null);
   return <form action={submit} className="grid gap-3"><input type="hidden" name="action" value="preferences"/>
     <div className="grid gap-3 sm:grid-cols-2"><Field label="Display currency"><select name="currency" defaultValue={data.currency} className={field}>{CURRENCIES.map(c=><option key={c.code} value={c.code}>{c.code} · {c.label}</option>)}</select></Field>
-    <Field label="Household time zone"><input name="timezone" defaultValue={data.timezone??"UTC"} placeholder="America/Toronto" required className={field}/></Field></div>
+    <Field label="Household time zone"><input name="timezone" defaultValue={data.timezone??"UTC"} placeholder="For example, Europe/London" required className={field}/></Field></div>
     <p className="text-xs text-muted-foreground">Currency sets the display format. The time zone sets today’s date on Overview.</p>
     <label className="flex min-h-11 items-center gap-2"><input type="checkbox" name="bills" defaultChecked={data.bills_skipped}/>Skip recurring bills for now</label>
     <label className="flex min-h-11 items-center gap-2"><input type="checkbox" name="invite" defaultChecked={data.invite_skipped}/>Set up without a partner</label>

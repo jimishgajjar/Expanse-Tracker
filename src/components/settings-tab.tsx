@@ -1,12 +1,8 @@
 "use client";
 
-import { useId, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { toast } from "sonner";
 import {
   Bell,
-  Coins,
   Database,
   Download,
   FileSpreadsheet,
@@ -17,22 +13,12 @@ import {
   User,
   Wallet,
 } from "lucide-react";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { FormError } from "@/components/form-error";
 import { ImportForm } from "@/components/import-form";
 import { ChangePasswordForm } from "@/components/change-password-form";
 import { DeleteAccountForm } from "@/components/delete-account-form";
 import { HouseholdNotifications } from "./household-notifications";
-import { CURRENCIES, findCurrencyByCode } from "@/lib/currencies";
-import { updateSettings } from "@/lib/actions";
+import { RegionSettings } from "./region-settings";
 import { BackupStatus } from "./backup-status";
 import { SecurityPanel } from "./security-panel";
 import { DensityControl } from "./display-density";
@@ -42,6 +28,8 @@ import { useExportHref } from "./settings-provider";
 
 interface SettingsTabProps {
   currencyCode: string;
+  country: string | null;
+  timezone: string | null;
   userEmail: string;
   workspaceName: string;
   canEdit?: boolean;
@@ -50,33 +38,14 @@ interface SettingsTabProps {
 
 export function SettingsTab({
   currencyCode,
+  country,
+  timezone,
   userEmail,
   workspaceName,
   canEdit = true,
   pilot = false,
 }: SettingsTabProps) {
-  const id = useId();
   const exportHref = useExportHref();
-  const router = useRouter();
-  const [code, setCode] = useState(currencyCode);
-  const [error, setError] = useState("");
-  const [pending, start] = useTransition();
-
-  const activeCurrency = findCurrencyByCode(code) ?? CURRENCIES[0];
-
-  function handleSaveCurrency() {
-    setError("");
-    start(async () => {
-      const res = await updateSettings({ currencyCode: code });
-      if (res.ok) {
-        toast.success("Display currency saved");
-        router.refresh();
-      } else {
-        setError(res.error);
-        toast.error(res.error || "Failed to update currency");
-      }
-    });
-  }
 
   return (
     <div className="space-y-6">
@@ -90,78 +59,7 @@ export function SettingsTab({
       <BackupStatus />
       {/* Grid of Settings Cards */}
       <div className="grid gap-6 lg:grid-cols-2">
-        {/* CARD 1: DISPLAY & CURRENCY */}
-        <div className="dashboard-panel p-4 sm:p-5 flex flex-col justify-between space-y-5">
-          <div className="space-y-4">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <div className="flex items-center gap-2.5">
-                  <span className="grid size-8 place-items-center rounded-lg bg-brand/10 text-brand">
-                    <Coins className="size-4" />
-                  </span>
-                  <h2 className="text-base font-semibold text-foreground">
-                    Display Currency
-                  </h2>
-                </div>
-                <p className="mt-1.5 text-xs text-muted-foreground leading-relaxed">
-                  Choose the currency symbol and format applied across accounts and ledgers.
-                </p>
-              </div>
-
-              <span className="shrink-0 rounded-full border border-border/80 bg-muted/40 px-2.5 py-1 font-mono text-xs font-semibold text-foreground">
-                {activeCurrency.symbol} {activeCurrency.code}
-              </span>
-            </div>
-
-            <div className="space-y-2 pt-1">
-              <Label htmlFor={id} className="text-xs font-medium text-foreground">
-                Select Currency
-              </Label>
-              <Select
-                disabled={!canEdit}
-                value={code}
-                onValueChange={(v) => setCode(v as string)}
-              >
-                <SelectTrigger
-                  id={id}
-                  className="h-10 w-full rounded-xl border-border/80 bg-background text-sm font-medium"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="max-h-64">
-                  {CURRENCIES.map((c) => (
-                    <SelectItem key={c.code} value={c.code}>
-                      <span className="inline-block w-8 font-mono font-bold text-brand">
-                        {c.symbol}
-                      </span>
-                      <span className="font-medium">{c.label}</span>
-                      <span className="text-muted-foreground text-xs">
-                        {" "}· {c.code}
-                      </span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <p className="text-[11px] text-muted-foreground">
-                Changes formatting only. Existing transaction numbers are preserved without conversions.
-              </p>
-            </div>
-          </div>
-
-          {canEdit && (
-            <div className="pt-2">
-              <Button
-                onClick={handleSaveCurrency}
-                disabled={pending || code === currencyCode}
-                className="rounded-xl px-4 py-2 text-xs font-semibold bg-brand text-brand-foreground shadow-xs hover:bg-brand/90"
-              >
-                {pending ? "Saving…" : "Save Currency Preference"}
-              </Button>
-            </div>
-          )}
-
-          <FormError>{error}</FormError>
-        </div>
+        <RegionSettings key={`${currencyCode}:${country}:${timezone}`} currencyCode={currencyCode} country={country} timezone={timezone} canEdit={canEdit} />
 
         {/* CARD 2: ACTIVE WORKSPACE & NOTIFICATIONS */}
         <div className="space-y-6">

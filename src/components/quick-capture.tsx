@@ -82,7 +82,7 @@ export function QuickCapture({ accounts, categories, onFill }: {
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (!e.nativeEvent.isComposing) fillFromText(); } }}
             onBlur={() => text.trim() && fillFromText()}
-            placeholder="Type it: 40 Costco groceries yesterday"
+            placeholder="Type it: 40 groceries yesterday"
             aria-label="Describe the entry in a sentence"
             className="pl-9"
           />

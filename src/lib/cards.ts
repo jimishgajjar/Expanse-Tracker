@@ -9,6 +9,8 @@ export type CardRow = {
   openedOn: string | null; statementDate: string | null; statementAmount: number | null;
   /** The due date typed in from the bill, for the statement above. */
   statementDue: string | null;
+  /** The minimum payment typed in from the bill, the yearly interest rate and the cashback rate, each optional. */
+  statementMinimum: number | null; apr: number | null; cashbackRate: number | null;
   /** Owed at the end of the last statement date, and payments or refunds since. Null without a statement day. */
   owedAtClose: number | null; creditsSince: number | null;
 };
@@ -52,6 +54,12 @@ export function cardStatus(c: CardRow, today: string) {
     available: c.limit === null ? null : round(c.limit - c.owed),
     used: c.limit === null ? null : Math.max(0, Math.round((c.owed / c.limit) * 100)),
     overdue: !!due && due < today && (remaining ?? 0) > 0,
+    /** The least the bank will accept this month, while something is still due. */
+    minimum: entered && c.statementMinimum !== null && (remaining ?? 0) > 0 ? round(Math.min(c.statementMinimum, remaining!)) : null,
+    /** About one month of interest if what is left is not paid by the due date. An estimate: banks work it out daily. */
+    interest: c.apr && (remaining ?? 0) > 0 ? round((remaining! * c.apr) / 100 / 12) : null,
+    /** About what the purchases since the last statement earn back. */
+    cashback: c.cashbackRate && c.owedAtClose !== null ? round((Math.max(0, c.owed - c.owedAtClose + (c.creditsSince ?? 0)) * c.cashbackRate) / 100) : null,
   };
 }
 
