@@ -174,7 +174,7 @@ export function IconPicker({
                         color={isSelected ? color : undefined}
                       />
                       {isSelected && (
-                        <span className="absolute -top-0.5 -right-0.5 grid size-3 place-items-center rounded-full bg-brand text-white">
+                        <span className="absolute -top-0.5 -right-0.5 grid size-3 place-items-center rounded-full bg-brand text-brand-foreground">
                           <Check className="size-2" />
                         </span>
                       )}

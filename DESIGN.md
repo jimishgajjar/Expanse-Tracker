@@ -149,3 +149,17 @@ The five tool pages share `components/tool-page.tsx`. Under the title sits a tot
 The product is for any country. Never ship one country's banks, shops, taxes, account types or wording as a default for everyone. Anything local comes from the tracker's country, chosen in Settings (`app_settings.country`, 0039; `lib/regions.ts` lists each country's currency, number format and time zone). `useSettings().country` falls back to the currency's country only when none is chosen; when the country is unknown or has no list yet, show nothing local and let people type their own. A new tracker starts in the currency of the place it is opened from (`visitorCurrencyCode`). Placeholders and examples use plain words ("groceries", "mobile plan"), not brand names.
 
 Settings has one region card: country, currency (every ISO currency) and time zone. Numbers follow the country's format; the currency sets only the symbol. "Today" for scheduled work (recurring entries, card reminders) is the date in the tracker's time zone (`todayIn`); a tracker with none takes the device's on first load (`adoptTimezone`).
+
+## Charts
+
+Chart colours are not picked by eye. `lib/chart-colors.ts` and the `--series-*`, `--flow-in` and `--flow-out` tokens in `globals.css` hold values that passed the data-viz palette validator on the card surface in both themes, for colour-blind and full-colour readers. Re-run the validator before changing any of them.
+
+- Income and money in use `--flow-in`; spending and money out use `--flow-out`. The old positive and negative inks stay for text only: as chart marks they were too close for red-green colour blindness.
+- Several categories in one chart (spending mix, donut) take `seriesColors()`: six validated colours handed out by name, never by rank, and "Other" in neutral grey. A category's own colour stays on its icon.
+- One measure across categories (ranked bars) is one colour for every bar. Sparklines are muted ink.
+- Gridlines are solid hairlines, never dashed. Axis ticks use `axisMoney` (no decimals, compact when large). Stacked segments are separated by a 2px gap, not a border.
+- Figures and headings use plain words in sentence case: "Income", "Spending", "Left over", not "Total Inflow" or "Net Retained".
+
+## Landing page
+
+After the hero, each claim sits beside the real object from the product: a transfer between two accounts, a card face with its bill, the safe-to-spend sum, and one amount written the way four countries write it. No icons, no illustration, and only claims the product supports.

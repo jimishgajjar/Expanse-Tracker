@@ -16,6 +16,8 @@ type Audience =
   | {topic:"mention"; comment:string};
 
 export type Notice = Audience & {
+  /** Send to this member alone, for a test they asked for. They must still have the topic turned on. */
+  only?: string;
   title: string; body: string; url?: string; tag?: string;
   heading?: string; intro?: string; detail?: EmailDetail; ctaLabel?: string; emailHtml?: string;
 };
@@ -36,7 +38,7 @@ export async function notifyWorkspace(workspace: string, notice: Notice): Promis
         exists(db.select({one:sql`1`}).from(invitationPreferences).where(and(eq(invitationPreferences.userId,members.userId),eq(invitationPreferences.channel,channel)))));
       const optedIn = exists(db.select({one:sql`1`}).from(prefs).where(and(eq(prefs.workspaceId,workspace),
         eq(prefs.userId,members.userId),eq(prefs.topic,notice.topic),eq(prefs.channel,channel))));
-      if (notice.topic !== "mention") return and(membership,optedIn);
+      if (notice.topic !== "mention") return and(membership,optedIn,notice.only ? eq(members.userId,notice.only) : undefined);
       const mentioned = exists(db.select({one:sql`1`}).from(commentMentions)
         .innerJoin(transactionComments,eq(transactionComments.id,commentMentions.commentId))
         .innerJoin(transactions,eq(transactions.id,transactionComments.transactionId))

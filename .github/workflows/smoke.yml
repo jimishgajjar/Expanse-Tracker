@@ -1,0 +1,44 @@
+# Opens every main screen in a real browser after each push, so a broken page is caught
+# without anyone clicking through the app. Uses the built-in demo data only: no secrets,
+# no real database.
+name: Screen check
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  screens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Start the demo
+        run: npm run dev:preview > demo.log 2>&1 &
+      - name: Wait for the demo
+        run: |
+          for i in $(seq 1 90); do
+            if curl -sf -o /dev/null http://127.0.0.1:3107/login; then exit 0; fi
+            sleep 4
+          done
+          cat demo.log; exit 1
+      - name: Check every screen, signed in and signed out
+        run: |
+          node scripts/smoke.mjs --shots shots
+          node scripts/smoke.mjs --public http://127.0.0.1:3107
+      - if: failure()
+        run: tail -n 80 demo.log
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens
+          path: shots
+          if-no-files-found: ignore
+          retention-days: 7

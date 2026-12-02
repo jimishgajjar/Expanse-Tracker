@@ -1,5 +1,6 @@
 "use client";
 
+import { SERIES_OTHER, seriesColors } from "@/lib/chart-colors";
 import { useMemo, useState } from "react";
 import { format, parseISO } from "date-fns";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -348,11 +349,11 @@ function MonthlyRhythm({ monthly }: { monthly: AnalyticsData["monthly"] }) {
           </p>
         </div>
         <div className="flex items-center gap-3 text-xs text-muted-foreground">
-          <span className="flex items-center gap-1.5 font-semibold text-positive">
-            <span className="size-2 rounded-full bg-positive" /> Surplus
+          <span className="flex items-center gap-1.5 text-muted-foreground">
+            <span className="size-2 rounded-full bg-flow-in" /> Surplus
           </span>
-          <span className="flex items-center gap-1.5 font-semibold text-negative">
-            <span className="size-2 rounded-full bg-negative" /> Deficit
+          <span className="flex items-center gap-1.5 text-muted-foreground">
+            <span className="size-2 rounded-full bg-flow-out" /> Deficit
           </span>
         </div>
       </CardHeader>
@@ -407,7 +408,7 @@ function MonthlyRhythm({ monthly }: { monthly: AnalyticsData["monthly"] }) {
                   {positive && (
                     <div
                       className={cn(
-                        "w-full max-w-[26px] rounded-t-[3px] bg-positive transition-opacity duration-150 motion-reduce:transition-none",
+                        "w-full max-w-6 rounded-t-[4px] bg-flow-in transition-opacity duration-150 motion-reduce:transition-none",
                         m.net > 0 && "min-h-[2px]",
                         isHovered ? "opacity-100 brightness-110" : "group-hover:opacity-85",
                       )}
@@ -420,7 +421,7 @@ function MonthlyRhythm({ monthly }: { monthly: AnalyticsData["monthly"] }) {
                   {!positive && (
                     <div
                       className={cn(
-                        "w-full max-w-[26px] min-h-[2px] rounded-b-[3px] bg-negative transition-opacity duration-150 motion-reduce:transition-none",
+                        "w-full max-w-6 min-h-[2px] rounded-b-[4px] bg-flow-out transition-opacity duration-150 motion-reduce:transition-none",
                         isHovered ? "opacity-100 brightness-110" : "group-hover:opacity-85",
                       )}
                       style={{ height: `${h * 2}%` }}
@@ -496,7 +497,7 @@ function MovementTable({
             </div>
             {spark && spark.some((v) => v > 0) && (
               <div className="hidden w-20 shrink-0 sm:block">
-                <Sparkline values={spark} color={r.color} />
+                <Sparkline values={spark} color="var(--muted-foreground)" />
               </div>
             )}
             <div className="w-28 shrink-0 text-right">
@@ -533,15 +534,18 @@ function CategoryMix({
   const bands = useMemo(() => {
     const top = data.series.slice(0, MIX_BANDS);
     const rest = data.series.slice(MIX_BANDS);
+    // Validated chart colours that follow the category's name, not its own colour or its rank:
+    // two categories people gave similar colours to would otherwise be impossible to tell apart.
+    const colors = seriesColors(top.map((s) => s.name));
     const out = top.map((s) => ({
       name: s.name,
-      color: s.color,
+      color: colors.get(s.name)!,
       values: s.values,
     }));
     if (rest.length) {
       out.push({
         name: `Other (${rest.length})`,
-        color: "var(--muted-foreground)",
+        color: SERIES_OTHER,
         values: data.months.map((_, i) =>
           rest.reduce((s, r) => s + r.values[i], 0),
         ),
@@ -605,7 +609,7 @@ function CategoryMix({
                     {total === 0 ? (
                       <div className="h-0.5 w-full rounded-full bg-muted" />
                     ) : (
-                      <div className="flex h-full w-full flex-col-reverse overflow-hidden rounded-[3px]">
+                      <div className="flex h-full w-full flex-col-reverse gap-0.5">
                         {bands.map((b) => {
                           const share = (b.values[i] / total) * 100;
                           if (share <= 0) return null;
@@ -617,7 +621,7 @@ function CategoryMix({
                                 backgroundColor: b.color,
                               }}
                               className={cn(
-                                "transition-opacity duration-150 motion-reduce:transition-none",
+                                "min-h-px rounded-[2px] transition-opacity duration-150 motion-reduce:transition-none",
                                 isHovered ? "opacity-100" : "opacity-90",
                               )}
                             />

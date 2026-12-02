@@ -26,6 +26,8 @@
   --color-chart-3: var(--chart-3);
   --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
+  --color-flow-in: var(--flow-in);
+  --color-flow-out: var(--flow-out);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -96,6 +98,16 @@
   --border: #dbe3de;
   --input: #ccd6d0;
   --ring: #0d6e55;
+  /* Chart colours, validated for colour-blind readers on the card surface (lib/chart-colors.ts). */
+  --flow-in: #16a374;
+  --flow-out: #a8322a;
+  --series-1: #1baf7a;
+  --series-2: #eb6834;
+  --series-3: #2a78d6;
+  --series-4: #eda100;
+  --series-5: #6250d6;
+  --series-6: #e87ba4;
+  --series-other: #98a39d;
   --chart-1: #0d6e55;
   --chart-2: #2f6f9e;
   --chart-3: #a87a2f;
@@ -143,6 +155,15 @@
   --border: #22352d;
   --input: #2c4338;
   --ring: #4fbf98;
+  --flow-in: #1ea97b;
+  --flow-out: #b5423a;
+  --series-1: #199e70;
+  --series-2: #d95926;
+  --series-3: #3987e5;
+  --series-4: #c98500;
+  --series-5: #9085e9;
+  --series-6: #d55181;
+  --series-other: #6f7d76;
   --chart-1: #4fbf98;
   --chart-2: #6fa8d6;
   --chart-3: #d6a95e;

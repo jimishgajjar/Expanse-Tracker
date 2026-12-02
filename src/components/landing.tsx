@@ -7,6 +7,8 @@ import { getVisitorMoney } from "@/lib/visitor-currency";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Guilloche } from "@/components/guilloche";
 import { BrandMark } from "@/components/brand-mark";
+import { CardFace } from "@/components/card-face";
+import { makeFormatters } from "@/lib/format";
 
 const focus = "focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ring";
 
@@ -27,28 +29,14 @@ export async function Landing() {
     { day: "Nov 12", entry: "Electricity and internet", who: "Shared", amount: minus(utilities), kind: "out" },
   ];
 
-  const points = [
-    {
-      title: "Moving money isn't spending",
-      body: "Put money into savings or pay a card from chequing and it shows as a transfer. Both balances update. Your spending and income don't.",
-      example: <>Chequing to Savings <span className="text-foreground">{format(saved)}</span>, spending unchanged</>,
-    },
-    {
-      title: "Shared, and private when you want",
-      body: "Keep one tracker for the household and invite your partner. Each of you can also keep a private tracker that only you can open.",
-      example: <>Household tracker for two, plus one private tracker each</>,
-    },
-    {
-      title: "See the month before it happens",
-      body: "Budgets warn you before a category runs over. Bills and subscriptions show up with their due dates, and goals show what is left to save.",
-      example: <>Groceries <span className="text-foreground">{format(groceries)}</span> of {format(Math.round(groceries * 1.25))} with 9 days to go</>,
-    },
-    {
-      title: "Take your records with you",
-      body: "Export every entry, account and category to an Excel workbook whenever you like. Import a bank statement file to fill in a month quickly.",
-      example: <>Excel export and statement import, both in Settings</>,
-    },
-  ];
+  // Figures for the specimens below, in the visitor's own currency.
+  const cardOwed = groceries + utilities;
+  const cardLimit = Math.round((salary * 0.8) / 100) * 100;
+  const everyday = Math.round(salary * 0.42);
+  const safe = everyday - utilities - cardOwed;
+  // One amount, written the way four countries write money.
+  const written = ([["India", "₹", "en-IN", "INR"], ["France", "€", "fr-FR", "EUR"], ["Canada", "C$", "en-CA", "CAD"], ["Japan", "¥", "ja-JP", "JPY"]] as const)
+    .map(([country, symbol, locale, code]) => ({ country, text: makeFormatters(symbol, locale, code).money(1234567.89) }));
 
   return (
     <div className="min-h-dvh overflow-x-clip bg-background text-foreground">
@@ -133,18 +121,116 @@ export async function Landing() {
         </main>
       </div>
 
+      {/* Each claim sits beside the real thing from the book, not a picture of it. */}
       <section id="how" aria-labelledby="how-title" className="scroll-mt-4 mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
         <h2 id="how-title" className="font-display max-w-2xl text-[clamp(1.9rem,3.5vw,2.75rem)] leading-tight font-semibold tracking-[-0.02em] text-balance">
           Built around how a household actually handles money
         </h2>
-        <div className="mt-14 grid gap-x-16 gap-y-12 md:grid-cols-2">
-          {points.map((p) => (
-            <article key={p.title} className="border-t border-foreground/15 pt-6">
-              <h3 className="text-lg font-semibold">{p.title}</h3>
-              <p className="mt-2 max-w-[60ch] leading-relaxed text-muted-foreground">{p.body}</p>
-              <p className="amount mt-4 text-sm text-muted-foreground">{p.example}</p>
-            </article>
-          ))}
+
+        <div className="mt-14 grid gap-y-16 sm:gap-y-20">
+          <article className="grid items-center gap-8 md:grid-cols-12 md:gap-12">
+            <div className="md:col-span-5">
+              <h3 className="font-display text-2xl font-semibold tracking-[-0.01em]">Moving money isn&apos;t spending</h3>
+              <p className="mt-3 max-w-[52ch] leading-relaxed text-muted-foreground">
+                Put money into savings and it shows as a transfer. Both balances change. Your spending and income for the month don&apos;t.
+              </p>
+            </div>
+            <div className="md:col-span-7">
+              <dl className="rounded-lg border border-border bg-card text-sm">
+                <div className="flex items-baseline justify-between gap-4 px-5 py-3.5">
+                  <dt className="font-medium">Bank account</dt>
+                  <dd className="amount text-muted-foreground">{minus(saved)}</dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-4 border-t border-border/70 px-5 py-3.5">
+                  <dt className="font-medium">Savings</dt>
+                  <dd className="amount text-muted-foreground">+{format(saved)}</dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-4 rounded-b-lg border-t-2 border-double border-border bg-muted/50 px-5 py-3.5">
+                  <dt className="text-muted-foreground">Spending this month</dt>
+                  <dd className="font-medium">Unchanged</dd>
+                </div>
+              </dl>
+            </div>
+          </article>
+
+          <article className="grid items-center gap-8 md:grid-cols-12 md:gap-12">
+            <div className="md:order-2 md:col-span-5">
+              <h3 className="font-display text-2xl font-semibold tracking-[-0.01em]">Credit cards counted once</h3>
+              <p className="mt-3 max-w-[52ch] leading-relaxed text-muted-foreground">
+                A purchase counts on the day you make it. Paying the bill is a transfer from the account you choose, so it is never counted as spending twice. You are reminded when a bill arrives and before it is due.
+              </p>
+            </div>
+            <div className="flex flex-col gap-5 sm:flex-row sm:items-center md:order-1 md:col-span-7">
+              <div className="w-full max-w-72 shrink-0">
+                <CardFace card={{ name: "Everyday Visa", bank: null, network: "visa", holder: "Sam Rivera", last4: "4821" }} />
+              </div>
+              <dl className="grid min-w-0 flex-1 gap-2.5 text-sm">
+                <div className="flex items-baseline justify-between gap-4">
+                  <dt className="text-muted-foreground">Owed</dt>
+                  <dd className="amount font-semibold">{format(cardOwed)}</dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-4 border-t border-border/70 pt-2.5">
+                  <dt className="text-muted-foreground">Due 30 Nov</dt>
+                  <dd className="amount font-semibold">{format(groceries)}</dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-4 border-t border-border/70 pt-2.5">
+                  <dt className="text-muted-foreground">Available</dt>
+                  <dd className="amount font-semibold">{format(cardLimit - cardOwed)}</dd>
+                </div>
+              </dl>
+            </div>
+          </article>
+
+          <article className="grid items-center gap-8 md:grid-cols-12 md:gap-12">
+            <div className="md:col-span-5">
+              <h3 className="font-display text-2xl font-semibold tracking-[-0.01em]">What is safe to spend</h3>
+              <p className="mt-3 max-w-[52ch] leading-relaxed text-muted-foreground">
+                One figure for the days until payday: what is in your everyday accounts, less the bills due before then and what you already owe on cards.
+              </p>
+            </div>
+            <div className="md:col-span-7">
+              <dl className="rounded-lg border border-border bg-card text-sm">
+                <div className="flex items-baseline justify-between gap-4 px-5 py-3.5">
+                  <dt>In everyday accounts</dt>
+                  <dd className="amount">{format(everyday)}</dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-4 border-t border-border/70 px-5 py-3.5">
+                  <dt>Bills due before payday</dt>
+                  <dd className="amount">{minus(utilities)}</dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-4 border-t border-border/70 px-5 py-3.5">
+                  <dt>Owed on cards</dt>
+                  <dd className="amount">{minus(cardOwed)}</dd>
+                </div>
+                <div className="flex items-end justify-between gap-4 rounded-b-lg border-t-2 border-double border-border bg-muted/50 px-5 py-4">
+                  <dt>
+                    <span className="block text-xs text-muted-foreground">Safe to spend</span>
+                    <span className="block text-xs text-muted-foreground">about {format(Math.round(safe / 12))} a day for 12 days</span>
+                  </dt>
+                  <dd className="display-figure text-2xl text-positive">{format(safe)}</dd>
+                </div>
+              </dl>
+            </div>
+          </article>
+
+          <article className="grid items-center gap-8 md:grid-cols-12 md:gap-12">
+            <div className="md:order-2 md:col-span-5">
+              <h3 className="font-display text-2xl font-semibold tracking-[-0.01em]">Written the way your country writes money</h3>
+              <p className="mt-3 max-w-[52ch] leading-relaxed text-muted-foreground">
+                Choose your country, currency and time zone. Amounts, bank suggestions and due dates follow them. About 160 currencies are available.
+              </p>
+            </div>
+            <div className="md:order-1 md:col-span-7">
+              <dl className="rounded-lg border border-border bg-card">
+                {written.map((w, i) => (
+                  <div key={w.country} className={cn("flex items-baseline justify-between gap-4 px-5 py-3", i > 0 && "border-t border-border/70")}>
+                    <dt className="text-sm text-muted-foreground">{w.country}</dt>
+                    <dd className="amount text-lg font-medium">{w.text}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </article>
         </div>
       </section>
 

@@ -31,7 +31,7 @@ export function BudgetsCard({
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-4 mb-5">
           <div>
             <h2 className="text-sm font-semibold tracking-tight text-foreground">
-              Category Budgets
+              Category budgets
             </h2>
             <p className="text-xs text-muted-foreground mt-0.5">
               Total spent: <span className="font-mono font-semibold text-foreground">{balanceMoney(totalSpent)}</span> of{" "}

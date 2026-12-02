@@ -250,32 +250,32 @@ function SummaryView({
 
   const stats = [
     {
-      k: "Total Inflow",
+      k: "Income",
       v: money(a.totalIncome),
       tone: "text-positive",
       delta: incomeDelta,
       deltaGood: (incomeDelta ?? 0) >= 0,
     },
     {
-      k: "Total Outflow",
+      k: "Spending",
       v: money(a.totalExpense),
       tone: "text-negative",
       delta: expenseDelta,
       deltaGood: (expenseDelta ?? 0) <= 0,
     },
     {
-      k: "Net Retained",
+      k: "Left over",
       v: `${a.net < 0 ? "−" : "+"}${money(a.net)}`,
       tone: a.net < 0 ? "text-negative" : "text-positive",
     },
     {
-      k: "Savings Efficiency",
+      k: "Share of income kept",
       v: `${a.savingsRate}%`,
       tone: a.savingsRate >= 20 ? "text-positive" : "text-foreground",
     },
-    { k: "Logged Transactions", v: String(transactions.length) },
-    { k: "Average Ticket Size", v: money(a.avgExpense) },
-    { k: "Largest Outflow", v: money(a.biggestExpense) },
+    { k: "Entries", v: String(transactions.length) },
+    { k: "Average expense", v: money(a.avgExpense) },
+    { k: "Largest expense", v: money(a.biggestExpense) },
     { k: "Daily Burn Rate", v: money(a.avgPerDay) },
   ];
 
@@ -349,7 +349,7 @@ function SummaryView({
       {/* Expandable Advanced Metrics */}
       <details className="group rounded-2xl border border-border/80 bg-card px-5 py-3 shadow-2xs">
         <summary className="flex cursor-pointer items-center justify-between text-xs font-semibold text-foreground">
-          <span>Extended Burn Rate & Transaction Metrics</span>
+          <span>More figures for this period</span>
           <ChevronDown className="size-4 text-muted-foreground transition-transform group-open:rotate-180" />
         </summary>
         <dl className="grid grid-cols-2 gap-4 pt-4 pb-2 sm:grid-cols-4 border-t border-border/50 mt-3">
@@ -382,15 +382,15 @@ function SummaryView({
       {/* Category Breakdowns */}
       <div className="grid gap-4 lg:grid-cols-2">
         <BreakdownCard
-          title="Expenses by Category"
-          subtitle="All recorded outflow categorized"
+          title="Spending by category"
+          subtitle="Where the money went, largest first"
           items={a.expenseByCat}
           total={a.totalExpense}
           money={money}
         />
         <BreakdownCard
-          title="Income by Source"
-          subtitle="All inflow and earnings categorized"
+          title="Income by source"
+          subtitle="Where the money came from"
           items={a.incomeByCat}
           total={a.totalIncome}
           money={money}
@@ -398,8 +398,8 @@ function SummaryView({
       </div>
 
       <BreakdownCard
-        title="Spending Distribution by Account"
-        subtitle="Where cash outflow originated"
+        title="Spending by account"
+        subtitle="Which account or card paid"
         items={a.byAccount}
         total={a.totalExpense}
         money={money}
@@ -408,8 +408,8 @@ function SummaryView({
       {/* Ranked Lists */}
       <div className="grid gap-4 lg:grid-cols-2">
         <ListCard
-          title="Top Spending Merchants & Notes"
-          subtitle="Highest outflow destinations"
+          title="Where you spent most"
+          subtitle="Grouped by the note on each entry"
           rows={a.topMerchants.map((m, idx) => ({
             key: m.name,
             rank: idx + 1,
@@ -421,8 +421,8 @@ function SummaryView({
           }))}
         />
         <ListCard
-          title="Largest Single Transactions"
-          subtitle="Top outflow and inflow occurrences"
+          title="Largest entries"
+          subtitle="The biggest single amounts in and out"
           rows={a.largest.map((t, idx) => ({
             key: t.id,
             rank: idx + 1,
@@ -503,7 +503,7 @@ function BreakdownCard({
                   <span className="text-[11px] font-medium text-muted-foreground">
                     {it.count}×
                   </span>
-                  <span className="w-24 text-right font-bold text-foreground font-mono">
+                  <span className="w-24 text-right amount font-bold text-foreground">
                     {money(it.value)}
                   </span>
                   {href && (
@@ -527,7 +527,7 @@ function BreakdownCard({
                   <div className="h-1.5 overflow-hidden rounded-full bg-muted/80">
                     <div
                       className="h-full rounded-full"
-                      style={{ width: `${pct}%`, backgroundColor: it.color }}
+                      style={{ width: `${pct}%`, backgroundColor: "var(--series-1)" }}
                     />
                   </div>
                 </li>
@@ -619,7 +619,7 @@ function ListCard({
                   </div>
                   <span
                     className={cn(
-                      "amount shrink-0 text-right font-bold text-xs font-mono",
+                      "amount shrink-0 text-right font-bold text-xs",
                       r.valueClass,
                     )}
                   >

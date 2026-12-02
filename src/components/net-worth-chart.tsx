@@ -54,13 +54,14 @@ export function NetWorthChart({ series }: { series: NetWorthPoint[] }) {
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3">
           <div>
             <h3 className="text-sm font-semibold tracking-tight text-foreground">
-              Net worth trajectory
+              Net worth over time
             </h3>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Historical ledger valuation over time
+              What you have minus what you owe, month by month
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          {/* A percentage means nothing when the starting point was close to zero. */}
+          <div className={cn("flex items-center gap-2", Math.abs(activePct) > 999 && "hidden")}>
             <span
               className={cn(
                 "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold",
@@ -83,7 +84,7 @@ export function NetWorthChart({ series }: { series: NetWorthPoint[] }) {
         <div className="mt-3 flex items-baseline justify-between">
           <div className="min-w-0">
             <span className="text-[11px] font-medium text-muted-foreground">
-              {hoverIndex !== null ? monthLabel(activePoint.key) : "Current valuation"}
+              {hoverIndex !== null ? monthLabel(activePoint.key) : "Now"}
             </span>
             <div className="amount text-2xl font-bold tracking-tight text-foreground">
               {money(activePoint.value)}
@@ -98,7 +99,7 @@ export function NetWorthChart({ series }: { series: NetWorthPoint[] }) {
               )}
             >
               {totalChange >= 0 ? "+" : ""}
-              {money(totalChange)} ({totalPct >= 0 ? `+${totalPct}%` : `${totalPct}%`})
+              {money(totalChange)}{Math.abs(totalPct) <= 999 && ` (${totalPct >= 0 ? "+" : ""}${totalPct}%)`}
             </span>
           </div>
         </div>

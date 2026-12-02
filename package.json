@@ -15,6 +15,8 @@
     "db:studio": "drizzle-kit studio",
     "db:seed": "tsx scripts/seed.ts",
     "test": "vitest run",
+    "smoke": "node scripts/smoke.mjs",
+    "smoke:live": "node scripts/smoke.mjs --public https://expensetracker.jimishgajjar.com",
     "benchmark:ledger": "tsx scripts/benchmark-ledger.ts",
     "rehearse:pilot-load": "tsx scripts/rehearse-pilot-load.ts",
     "rehearse:household-pilot": "tsx scripts/rehearse-household-pilot.ts",

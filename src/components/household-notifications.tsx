@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { deliveryChannels, type DeliveryChannel, type NotificationOptions, type NotificationTopic } from "@/lib/notification-options";
 import { useSettings } from "./settings-provider";
 import { NotificationsToggle } from "./notifications-toggle";
+import { sendTestReminder } from "@/lib/test-reminder";
 
 export function HouseholdNotifications() {
   const {workspace,actor} = useSettings();
@@ -18,6 +19,17 @@ function NotificationChoices({workspace}: {workspace:string}) {
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
   const [status,setStatus] = useState("");
+  const [test,setTest] = useState("");
+  async function sendTest() {
+    setBusy(true); setTest("");
+    try {
+      const result = await sendTestReminder();
+      setTest(!result.ok ? result.error : result.sent
+        ? `Sent to ${result.sent} ${result.sent === 1 ? "place" : "places"}. It can take a minute to arrive; check your spam folder too.`
+        : "Nothing was sent. Turn on Email or Push for “Upcoming bills, card payments and income” above, then try again. Push also needs notifications enabled on this device.");
+    } catch { setTest("Couldn’t send the test. Check your connection and try again."); }
+    finally { setBusy(false); }
+  }
   useEffect(() => {
     const controller = new AbortController();
     fetch(url,{cache:"no-store",signal:controller.signal}).then(async response => {
@@ -60,6 +72,10 @@ function NotificationChoices({workspace}: {workspace:string}) {
     {!data.emailVerified && <p className="text-xs text-muted-foreground">Verify your account email to receive email updates.</p>}
     <p className="text-xs text-muted-foreground">{data.preview ? "Local preview saves these choices without sending email or push." : "Push uses the devices you enable. Lock-screen notices keep amounts and account details private."}</p>
     <NotificationsToggle />
+    <div className="space-y-1.5">
+      <button type="button" disabled={busy} onClick={() => void sendTest()} className="inline-flex min-h-9 items-center rounded-lg border border-border px-3 text-xs font-medium hover:bg-muted disabled:opacity-50">Send me a test reminder</button>
+      {test && <p role="status" className="text-xs text-muted-foreground">{test}</p>}
+    </div>
     <span role="status" className="text-xs text-muted-foreground">{busy ? "Saving…" : status}</span>
   </div>;
 }

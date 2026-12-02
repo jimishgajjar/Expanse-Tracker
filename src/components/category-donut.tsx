@@ -1,5 +1,6 @@
 "use client";
 
+import { seriesColors } from "@/lib/chart-colors";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -114,7 +115,10 @@ export function CategoryDonut({
       seg.value += t.amount;
       map.set(key, seg);
     }
-    return [...map.values()].sort((a, b) => b.value - a.value);
+    const ranked = [...map.values()].sort((a, b) => b.value - a.value);
+    // Slices take the validated chart colours by name; the icon in the list keeps the category's own.
+    const colors = seriesColors(ranked.map((s) => s.name));
+    return ranked.map((s) => ({ ...s, color: colors.get(s.name)! }));
   }, [transactions, kind]);
 
   const total = segments.reduce((s, x) => s + x.value, 0);
