@@ -257,7 +257,7 @@ function SummaryView({
       deltaGood: (incomeDelta ?? 0) >= 0,
     },
     {
-      k: "Spending",
+      k: "Expenses",
       v: money(a.totalExpense),
       tone: "text-negative",
       delta: expenseDelta,

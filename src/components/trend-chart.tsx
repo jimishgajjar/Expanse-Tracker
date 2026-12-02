@@ -54,14 +54,14 @@ export function TrendChart({
   const selectedNet = selected ? selected.income - selected.expense : 0;
 
   return (
-    <section aria-label="Income vs expense chart" className="dashboard-panel flex min-w-0 flex-col gap-4 p-4 sm:p-5">
+    <section aria-label="Income and spending chart" className="dashboard-panel flex min-w-0 flex-col gap-4 p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-y-2 border-b border-border/60 pb-3">
         <div>
           <h3 className="text-sm font-semibold tracking-tight text-foreground">
-            Income vs expense
+            Income and spending
           </h3>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            A view of your selected period
+            Income above the line, spending below it
           </p>
         </div>
         <div className="flex items-center gap-1.5 text-xs">
@@ -120,8 +120,8 @@ export function TrendChart({
                 className="flex h-44 min-w-12 shrink-0 flex-col justify-between text-right text-[10px] font-medium text-muted-foreground tabular-nums select-none"
               >
                 <span>{axisMoney(max)}</span>
-                <span>{axisMoney(max / 2)}</span>
                 <span>{axisMoney(0)}</span>
+                <span>{axisMoney(-max)}</span>
               </div>
 
               {/* Chart bars area */}
@@ -136,8 +136,9 @@ export function TrendChart({
                     className="pointer-events-none absolute inset-x-0 top-1 flex h-44 flex-col justify-between select-none"
                   >
                     <span className="border-t border-border/60" />
+                    {/* The zero line: income rises from it, spending hangs below it. */}
+                    <span className="border-t border-foreground/25" />
                     <span className="border-t border-border/60" />
-                    <span className="border-t border-border/70" />
                   </div>
 
                   {data.map((d, i) => {
@@ -160,27 +161,31 @@ export function TrendChart({
                           isSelected ? "bg-brand/15" : "hover:bg-muted/40",
                         )}
                       >
-                        <span className="flex h-44 items-end justify-center gap-0.5 px-0.5">
-                          {showIncome && (
-                            <span
-                              className={cn(
-                                "w-1/2 max-w-3.5 rounded-t-[4px] bg-flow-in transition-[filter,opacity] duration-150 motion-reduce:transition-none",
-                                d.income > 0 && "min-h-0.5",
-                                "group-hover:brightness-110",
-                              )}
-                              style={{ height: `${(d.income / max) * 100}%` }}
-                            />
-                          )}
-                          {showExpense && (
-                            <span
-                              className={cn(
-                                "w-1/2 max-w-3.5 rounded-t-[4px] bg-flow-out transition-[filter,opacity] duration-150 motion-reduce:transition-none",
-                                d.expense > 0 && "min-h-0.5",
-                                "group-hover:brightness-110",
-                              )}
-                              style={{ height: `${(d.expense / max) * 100}%` }}
-                            />
-                          )}
+                        <span className="grid h-44 grid-rows-2 px-0.5">
+                          <span className="flex min-h-0 items-end justify-center">
+                            {showIncome && (
+                              <span
+                                className={cn(
+                                  "w-full max-w-5 rounded-t-[4px] bg-flow-in transition-[filter,opacity] duration-150 motion-reduce:transition-none",
+                                  d.income > 0 && "min-h-0.5",
+                                  "group-hover:brightness-110",
+                                )}
+                                style={{ height: `${(d.income / max) * 100}%` }}
+                              />
+                            )}
+                          </span>
+                          <span className="flex min-h-0 items-start justify-center">
+                            {showExpense && (
+                              <span
+                                className={cn(
+                                  "w-full max-w-5 rounded-b-[4px] bg-flow-out transition-[filter,opacity] duration-150 motion-reduce:transition-none",
+                                  d.expense > 0 && "min-h-0.5",
+                                  "group-hover:brightness-110",
+                                )}
+                                style={{ height: `${(d.expense / max) * 100}%` }}
+                              />
+                            )}
+                          </span>
                         </span>
 
                         <span className="relative mt-2 block h-6 text-[10px] font-medium leading-4 text-muted-foreground">
