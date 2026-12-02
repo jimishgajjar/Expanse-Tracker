@@ -42,11 +42,14 @@ if (!chromePath) { console.error("Chrome wasn't found. Set CHROME_PATH to its lo
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const port = 9400 + Math.floor(Math.random() * 400);
 const profile = mkdtempSync(join(tmpdir(), "smoke-"));
-const chrome = spawn(chromePath, ["--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, "--no-first-run", "--disable-extensions", "--no-sandbox", "about:blank"], { stdio: "ignore" });
+const chrome = spawn(chromePath, ["--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, "--no-first-run", "--disable-extensions", "--no-sandbox",
+  // Shared build machines have little shared memory and no graphics card; without these Chrome can fail to start there.
+  "--disable-dev-shm-usage", "--disable-gpu", "about:blank"], { stdio: "ignore" });
 const finish = (code) => { try { chrome.kill(); } catch { /* already gone */ } try { rmSync(profile, { recursive: true, force: true }); } catch { /* still locked */ } process.exit(code); };
 
 let targets;
-for (let i = 0; i < 75 && !targets; i++) { try { targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); } catch { await sleep(200); } }
+// Up to a minute: a busy build machine can take that long to bring Chrome up.
+for (let i = 0; i < 300 && !targets; i++) { try { targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); } catch { await sleep(200); } }
 if (!targets) { console.error("Chrome didn't start."); finish(2); }
 const ws = new WebSocket(targets.find((t) => t.type === "page").webSocketDebuggerUrl);
 await new Promise((r) => ws.addEventListener("open", r, { once: true }));
