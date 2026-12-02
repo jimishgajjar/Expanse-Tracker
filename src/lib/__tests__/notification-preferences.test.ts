@@ -114,6 +114,9 @@ it("never delivers from private trackers and exercises preview routing without c
   state.preview=true;
   expect(await notifyWorkspace("home",notice)).toBe(2);
   expect(state.mail).not.toHaveBeenCalled();expect(state.push).not.toHaveBeenCalled();
+  // A test reminder goes only to the person who asked, and only if they have the topic turned on.
+  expect(await notifyWorkspace("home",{...notice,only:"a"})).toBe(2);
+  expect(await notifyWorkspace("home",{...notice,only:"b"})).toBe(0);
 });
 
 it("uses the invitee's account choice from another household, once per new grant",async()=>{

@@ -20,7 +20,7 @@ export function TrendChart({
   start: string;
   end: string;
 }) {
-  const { money, signedMoney } = useFormat();
+  const { money, signedMoney, axisMoney } = useFormat();
   const id = useId();
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [activeSeries, setActiveSeries] = useState<"all" | "income" | "expense">("all");
@@ -71,11 +71,11 @@ export function TrendChart({
             className={cn(
               "flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold transition-colors duration-150 cursor-pointer motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-brand",
               activeSeries === "income"
-                ? "bg-positive/15 text-positive font-bold"
+                ? "bg-muted text-foreground"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
-            <span className="size-2 rounded-full bg-positive" />
+            <span className="size-2 rounded-full bg-flow-in" />
             Income
           </button>
           <button
@@ -84,11 +84,11 @@ export function TrendChart({
             className={cn(
               "flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold transition-colors duration-150 cursor-pointer motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-brand",
               activeSeries === "expense"
-                ? "bg-negative/15 text-negative font-bold"
+                ? "bg-muted text-foreground"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
-            <span className="size-2 rounded-full bg-negative" />
+            <span className="size-2 rounded-full bg-flow-out" />
             Expense
           </button>
         </div>
@@ -119,9 +119,9 @@ export function TrendChart({
                 aria-hidden
                 className="flex h-44 min-w-12 shrink-0 flex-col justify-between text-right text-[10px] font-medium text-muted-foreground tabular-nums select-none"
               >
-                <span>{money(max)}</span>
-                <span>{money(max / 2)}</span>
-                <span>{money(0)}</span>
+                <span>{axisMoney(max)}</span>
+                <span>{axisMoney(max / 2)}</span>
+                <span>{axisMoney(0)}</span>
               </div>
 
               {/* Chart bars area */}
@@ -135,8 +135,8 @@ export function TrendChart({
                     aria-hidden
                     className="pointer-events-none absolute inset-x-0 top-1 flex h-44 flex-col justify-between select-none"
                   >
-                    <span className="border-t border-dashed border-border/50" />
-                    <span className="border-t border-dashed border-border/50" />
+                    <span className="border-t border-border/60" />
+                    <span className="border-t border-border/60" />
                     <span className="border-t border-border/70" />
                   </div>
 
@@ -164,7 +164,7 @@ export function TrendChart({
                           {showIncome && (
                             <span
                               className={cn(
-                                "w-1/2 max-w-3.5 rounded-t-md bg-positive shadow-2xs transition-[filter,opacity] duration-150 motion-reduce:transition-none",
+                                "w-1/2 max-w-3.5 rounded-t-[4px] bg-flow-in transition-[filter,opacity] duration-150 motion-reduce:transition-none",
                                 d.income > 0 && "min-h-0.5",
                                 "group-hover:brightness-110",
                               )}
@@ -174,7 +174,7 @@ export function TrendChart({
                           {showExpense && (
                             <span
                               className={cn(
-                                "w-1/2 max-w-3.5 rounded-t-md bg-negative shadow-2xs transition-[filter,opacity] duration-150 motion-reduce:transition-none",
+                                "w-1/2 max-w-3.5 rounded-t-[4px] bg-flow-out transition-[filter,opacity] duration-150 motion-reduce:transition-none",
                                 d.expense > 0 && "min-h-0.5",
                                 "group-hover:brightness-110",
                               )}

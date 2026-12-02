@@ -8,6 +8,8 @@ export type Formatters = {
   money: (n: number, opts?: { decimals?: boolean }) => string;
   signedMoney: (n: number) => string;
   balanceMoney: (n: number) => string;
+  /** A short amount for chart axes: no decimals, and 12K or 1.2L style once it is large. */
+  axisMoney: (n: number) => string;
 };
 
 // Round to exactly 2 decimals (cents) so summed floats can't drift the value
@@ -27,7 +29,10 @@ export function makeFormatters(currency: string, locale: string, code?: string |
   const money = (n: number) => `${currency}${fmt.format(Math.abs(round2(n)))}`;
   const signedMoney = (n: number) => `${n < 0 ? "−" : "+"}${money(n)}`;
   const balanceMoney = (n: number) => `${n < 0 ? "−" : ""}${money(n)}`;
-  return { money, signedMoney, balanceMoney };
+  const short = new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 });
+  const whole = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
+  const axisMoney = (n: number) => `${n < 0 ? "−" : ""}${currency}${(Math.abs(n) >= 10_000 ? short : whole).format(Math.abs(n))}`;
+  return { money, signedMoney, balanceMoney, axisMoney };
 }
 
 // Defaults for server-side / non-React contexts (e.g. the Excel export route).

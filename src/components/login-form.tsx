@@ -97,7 +97,7 @@ export function LoginForm({ next }: { next: string }) {
 
         <Button
           type="submit"
-          className="group mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand text-white font-semibold shadow-xs hover:bg-brand-deep hover:shadow-md active:scale-[0.99] transition-all"
+          className="group mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand text-brand-foreground font-semibold shadow-xs hover:bg-brand/90 hover:shadow-md active:scale-[0.99] transition-all"
           disabled={pending}
         >
           {pending ? (

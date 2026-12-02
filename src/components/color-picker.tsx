@@ -147,7 +147,8 @@ export function ColorPicker({
             className="size-2 rounded-lg"
             style={{ backgroundColor: combo.text }}
           />
-          <span>{value}</span>
+          {/* The dot carries the colour; the code stays readable on any colour. */}
+          <span className="text-foreground">{value}</span>
         </span>
       </div>
     </div>
