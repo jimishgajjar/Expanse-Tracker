@@ -38,6 +38,7 @@ export function AccountDetailView({
   reviewsEnabled?: boolean;
 }) {
   const { money, balanceMoney } = useFormat();
+  const isCard = account.type === "card";
   const transferNet =
     account.balance - account.initialBalance - account.income + account.expense;
   // Running balance after each dated movement, oldest first.
@@ -58,11 +59,11 @@ export function AccountDetailView({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <Link
-            href="/?tab=accounts"
+            href={isCard ? "/?tab=cards" : "/?tab=accounts"}
             className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors mb-2"
           >
             <ArrowLeft className="size-3.5" />
-            <span>Back to accounts</span>
+            <span>{isCard ? "Back to credit cards" : "Back to accounts"}</span>
           </Link>
           <div className="flex items-center gap-3">
             <span
@@ -86,7 +87,7 @@ export function AccountDetailView({
                 )}
               </div>
               <p className="text-xs text-muted-foreground capitalize mt-0.5">
-                {account.type} Account
+                {isCard ? "Credit card" : `${account.type} Account`}
               </p>
             </div>
           </div>
