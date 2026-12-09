@@ -1,4 +1,5 @@
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { Text } from "@/components/text";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
@@ -100,7 +101,7 @@ export default function Subscriptions() {
 
 const s = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12, paddingVertical: 8 },
-  title: { fontSize: 16, fontWeight: "700", color: colors.ink },
+  title: { fontSize: 16, color: colors.ink, fontFamily: "SourceSerif4_600SemiBold" },
   empty: { color: colors.inkSoft, fontSize: 14, textAlign: "center", marginTop: 48, paddingHorizontal: 24 },
   row: { paddingVertical: 10, paddingHorizontal: 12, gap: 6 },
   tags: { flexDirection: "row", flexWrap: "wrap", gap: 5, marginLeft: 48 },

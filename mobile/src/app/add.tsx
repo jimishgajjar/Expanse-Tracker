@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Text, TextInput } from "@/components/text";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import DateTimePicker from "@react-native-community/datetimepicker";
@@ -410,7 +411,7 @@ const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12 },
   cancel: { fontSize: 16, color: colors.inkSoft },
-  title: { fontSize: 16, fontWeight: "700", color: colors.ink },
+  title: { fontSize: 16, color: colors.ink, fontFamily: "SourceSerif4_600SemiBold" },
   hero: { alignItems: "center", paddingTop: 8, paddingBottom: 16, paddingHorizontal: 16, gap: 12 },
   toggle: { flexDirection: "row", backgroundColor: colors.card, borderRadius: radius.pill, padding: 4, gap: 4, borderWidth: 1, borderColor: colors.border },
   toggleBtn: { paddingVertical: 8, paddingHorizontal: 18, borderRadius: radius.pill },

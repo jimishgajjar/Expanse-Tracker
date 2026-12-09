@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from "react-native";
+import { Text, TextInput } from "@/components/text";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
@@ -77,7 +78,7 @@ const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   head: { paddingHorizontal: 12, paddingVertical: 8 },
   body: { flex: 1, justifyContent: "center", paddingHorizontal: 24, marginTop: -60 },
-  title: { fontSize: 26, fontWeight: "700", color: colors.ink, letterSpacing: -0.4 },
+  title: { fontSize: 26, color: colors.ink, letterSpacing: -0.4, fontFamily: "SourceSerif4_600SemiBold" },
   sub: { fontSize: 15, color: colors.inkSoft, marginTop: 4 },
   label: { fontSize: 13, fontWeight: "600", color: colors.inkSoft, marginBottom: 6 },
   input: { borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, color: colors.ink },

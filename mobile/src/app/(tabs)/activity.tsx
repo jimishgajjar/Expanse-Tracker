@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { Text, TextInput } from "@/components/text";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import { useApp } from "@/lib/store";
@@ -57,7 +58,7 @@ export default function Activity() {
 
 const s = StyleSheet.create({
   head: { paddingHorizontal: 16, paddingTop: 8 },
-  title: { fontSize: 24, fontWeight: "700", color: colors.ink, letterSpacing: -0.5, marginBottom: 12 },
+  title: { fontSize: 24, color: colors.ink, letterSpacing: -0.5, marginBottom: 12, fontFamily: "SourceSerif4_600SemiBold" },
   filters: { flexDirection: "row", backgroundColor: colors.cardAlt, borderRadius: radius.md, padding: 3, gap: 3, marginBottom: 10 },
   searchWrap: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 9, marginBottom: 4 },
   searchInput: { flex: 1, fontSize: 14, color: colors.ink, padding: 0 },

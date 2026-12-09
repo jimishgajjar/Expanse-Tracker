@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Text, TextInput } from "@/components/text";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
@@ -123,7 +124,7 @@ const s = StyleSheet.create({
   balance: { fontSize: 27, fontWeight: "700", color: colors.ink, letterSpacing: -0.6, marginTop: 4, fontVariant: ["tabular-nums"] },
   statLabel: { fontSize: 12, color: colors.inkFaint },
   stat: { fontSize: 14, fontWeight: "700", marginTop: 2, fontVariant: ["tabular-nums"] },
-  section: { fontSize: 12, fontWeight: "700", color: colors.inkSoft, textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 8 },
+  section: { fontSize: 14, fontWeight: "600", color: colors.ink, marginBottom: 8 },
   searchWrap: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 9, marginBottom: 14 },
   searchInput: { flex: 1, fontSize: 14, color: colors.ink, padding: 0 },
   divider: { borderTopWidth: 1, borderTopColor: colors.border },

@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
-import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, View, type TextInputProps } from "react-native";
+import { Text, TextInput } from "@/components/text";
 import { SafeAreaView } from "react-native-safe-area-context";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { Feather } from "@expo/vector-icons";
@@ -87,7 +88,7 @@ export function DateField({ label, value, onChange, hint }: { label: string; val
 const s = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.border },
   cancel: { fontSize: 16, color: colors.inkSoft },
-  title: { fontSize: 16, fontWeight: "700", color: colors.ink },
+  title: { fontSize: 16, color: colors.ink, fontFamily: "SourceSerif4_600SemiBold" },
   label: { fontSize: 13, fontWeight: "600", color: colors.inkSoft, marginBottom: 8 },
   hint: { fontSize: 12, color: colors.inkSoft, marginTop: 6, lineHeight: 17 },
   input: { borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 14, minHeight: 48, paddingVertical: 12, fontSize: 16, color: colors.ink, backgroundColor: colors.card },

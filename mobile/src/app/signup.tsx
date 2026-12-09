@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { BrandMark } from "@/components/brand";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -6,10 +7,9 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from "react-native";
+import { Text, TextInput } from "@/components/text";
 import { Link, Redirect, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useApp } from "@/lib/store";
@@ -46,9 +46,7 @@ export default function Signup() {
     <SafeAreaView style={s.screen}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
-          <View style={s.logo}>
-            <Text style={s.logoText}>E</Text>
-          </View>
+          <BrandMark size={56} color={colors.green} />
           <Text style={s.title}>Create your account</Text>
           <Text style={s.sub}>Start tracking in seconds.</Text>
 
@@ -124,7 +122,7 @@ const s = StyleSheet.create({
     marginBottom: 18,
   },
   logoText: { color: "#fff", fontSize: 26, fontWeight: "800" },
-  title: { fontSize: 26, fontWeight: "700", color: colors.ink, letterSpacing: -0.4 },
+  title: { fontSize: 26, color: colors.ink, letterSpacing: -0.4, fontFamily: "SourceSerif4_600SemiBold" },
   sub: { fontSize: 15, color: colors.inkSoft, marginTop: 4 },
   label: { fontSize: 13, fontWeight: "600", color: colors.inkSoft, marginBottom: 6 },
   input: {

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Alert, Button, Linking, ScrollView, Text } from "react-native";
+import { Alert, Button, Linking, ScrollView } from "react-native";
+import { Text } from "@/components/text";
 import { Stack, useRouter } from "expo-router";
 import { usePeriod } from "@/lib/period";
 import * as SplashScreen from "expo-splash-screen";
@@ -12,6 +13,12 @@ import { useAuth } from "@/lib/auth";
 import { listenForHouseholdTaps } from "@/lib/push";
 import { Splash } from "@/components/splash";
 import { colors } from "@/lib/theme";
+import { useFonts } from "expo-font";
+import { IBMPlexSans_400Regular } from "@expo-google-fonts/ibm-plex-sans/400Regular";
+import { IBMPlexSans_500Medium } from "@expo-google-fonts/ibm-plex-sans/500Medium";
+import { IBMPlexSans_600SemiBold } from "@expo-google-fonts/ibm-plex-sans/600SemiBold";
+import { IBMPlexSans_700Bold } from "@expo-google-fonts/ibm-plex-sans/700Bold";
+import { SourceSerif4_600SemiBold } from "@expo-google-fonts/source-serif-4/600SemiBold";
 
 // Hold the native splash until React paints, then hand off to the in-app splash.
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -96,6 +103,9 @@ function Root() {
 }
 
 export default function RootLayout() {
+  // The website's typefaces. If they fail to load the app still opens, in the phone's own font.
+  const [loaded, failed] = useFonts({ IBMPlexSans_400Regular, IBMPlexSans_500Medium, IBMPlexSans_600SemiBold, IBMPlexSans_700Bold, SourceSerif4_600SemiBold });
+  if (!loaded && !failed) return null;
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>

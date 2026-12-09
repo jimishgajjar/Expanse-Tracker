@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Text, TextInput } from "@/components/text";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
@@ -148,7 +149,7 @@ export default function TagDetail() {
 
 const s = StyleSheet.create({
   head: { paddingHorizontal: 12, paddingVertical: 4 },
-  title: { fontSize: 22, fontWeight: "700", color: colors.ink, flexShrink: 1 },
+  title: { fontSize: 22, color: colors.ink, flexShrink: 1, fontFamily: "SourceSerif4_600SemiBold" },
   input: { flex: 1, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 9, fontSize: 18, fontWeight: "600", color: colors.ink },
   iconBtn: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
   cardLabel: { fontSize: 13, color: colors.inkSoft },

@@ -1,4 +1,5 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Text } from "@/components/text";
 import { Feather } from "@expo/vector-icons";
 import { usePeriod } from "@/lib/period";
 import { RANGE_LABELS, RANGE_TYPES, canNavigate } from "@/lib/dates";

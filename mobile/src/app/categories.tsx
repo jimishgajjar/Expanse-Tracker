@@ -1,4 +1,5 @@
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { Text } from "@/components/text";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
@@ -58,8 +59,8 @@ export default function Categories() {
 
 const s = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12, paddingVertical: 8 },
-  title: { fontSize: 18, fontWeight: "700", color: colors.ink },
-  section: { fontSize: 12, fontWeight: "700", color: colors.inkSoft, textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 8 },
+  title: { fontSize: 18, color: colors.ink, fontFamily: "SourceSerif4_600SemiBold" },
+  section: { fontSize: 14, fontWeight: "600", color: colors.ink, marginBottom: 8 },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10, paddingHorizontal: 12 },
   rowText: { flex: 1, fontSize: 15, fontWeight: "500", color: colors.ink },
   divider: { borderTopWidth: 1, borderTopColor: colors.border },

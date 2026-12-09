@@ -5,11 +5,10 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
   type DimensionValue,
 } from "react-native";
+import { Text, TextInput } from "@/components/text";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
@@ -126,7 +125,7 @@ export default function Goals() {
 
 const s = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12, paddingVertical: 8 },
-  title: { fontSize: 18, fontWeight: "700", color: colors.ink },
+  title: { fontSize: 18, color: colors.ink, fontFamily: "SourceSerif4_600SemiBold" },
   empty: { color: colors.inkSoft, fontSize: 14, textAlign: "center", marginTop: 48 },
   name: { fontSize: 16, fontWeight: "700", color: colors.ink },
   saved: { fontSize: 18, fontWeight: "800" },

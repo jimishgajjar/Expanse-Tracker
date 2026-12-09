@@ -1,4 +1,5 @@
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Text } from "@/components/text";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
@@ -17,10 +18,10 @@ const GROUPS: { title: string; items: Item[] }[] = [
     title: "Manage",
     items: [
       { label: "Credit cards", icon: "credit-card", href: "/cards", color: "#a51414" },
-      { label: "Categories", icon: "tag", href: "/categories", color: "#0b6e99" },
-      { label: "Device drafts", icon: "edit-3", href: "/device-drafts", color: "#0f7b6c" },
-      { label: "Subscriptions & bills", icon: "repeat", href: "/subscriptions", color: "#6940a5" },
-      { label: "Savings goals", icon: "target", href: "/goals", color: "#0f7b6c" },
+      { label: "Categories", icon: "tag", href: "/categories", color: "#2f6f9e" },
+      { label: "Device drafts", icon: "edit-3", href: "/device-drafts", color: "#0d6e55" },
+      { label: "Subscriptions & bills", icon: "repeat", href: "/subscriptions", color: "#6b5b95" },
+      { label: "Savings goals", icon: "target", href: "/goals", color: "#0d6e55" },
     ],
   },
   {
@@ -108,13 +109,13 @@ export default function More() {
 }
 
 const s = StyleSheet.create({
-  bigTitle: { fontSize: 24, fontWeight: "700", color: colors.ink, letterSpacing: -0.5, marginBottom: 12 },
+  bigTitle: { fontSize: 24, color: colors.ink, letterSpacing: -0.5, marginBottom: 12, fontFamily: "SourceSerif4_600SemiBold" },
   profile: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 16 },
   avatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.green, alignItems: "center", justifyContent: "center" },
   avatarText: { color: "#fff", fontSize: 17, fontWeight: "800" },
   name: { fontSize: 15, fontWeight: "700", color: colors.ink },
   email: { fontSize: 12, color: colors.inkSoft, marginTop: 1 },
-  section: { fontSize: 12, fontWeight: "700", color: colors.inkSoft, textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 8, marginLeft: 4 },
+  section: { fontSize: 14, fontWeight: "600", color: colors.ink, marginBottom: 8, marginLeft: 4 },
   row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48, paddingVertical: 8, paddingHorizontal: 12 },
   divider: { borderTopWidth: 1, borderTopColor: colors.border },
   tile: { width: 28, height: 28, borderRadius: 8, alignItems: "center", justifyContent: "center" },

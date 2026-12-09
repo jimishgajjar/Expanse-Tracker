@@ -1,4 +1,5 @@
-import { Image, StyleSheet, Text, View } from "react-native";
+import { Image, StyleSheet, View } from "react-native";
+import { Text } from "@/components/text";
 import { colors } from "@/lib/theme";
 
 /** Branded loading screen shown while auth hydrates. In Expo Go the native
