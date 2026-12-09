@@ -1,6 +1,6 @@
 import { Redirect, Tabs, useRouter } from "expo-router";
-import { NativeTabs, Icon, Label } from "expo-router/unstable-native-tabs";
-import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
+import { NativeTabs } from "expo-router/native-tabs";
+import type { BottomTabBarProps } from "expo-router/tabs";
 import { Platform, Pressable, StyleSheet, View } from "react-native";
 import { Text } from "@/components/text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -17,7 +17,7 @@ const ITEMS = [
   { name: "more", label: "More", icon: "grid" },
 ] as const;
 
-function AndroidBar({ state, navigation }: BottomTabBarProps) {
+function AndroidBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const renderItem = (name: typeof ITEMS[number]["name"]) => {
@@ -30,8 +30,8 @@ function AndroidBar({ state, navigation }: BottomTabBarProps) {
         key={name}
         onPress={() => {
           tapLight();
-          const event = navigation.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
-          if (!selected && !event.defaultPrevented) navigation.navigate(name);
+          const event = emitter.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
+          if (!selected && !event.defaultPrevented) navigateToTab(route.key);
         }}
         accessibilityRole="tab"
         accessibilityState={{ selected }}
@@ -72,11 +72,11 @@ function IosTabs() {
       iconColor={{ default: colors.inkSoft, selected: colors.green }}
       labelStyle={{ default: { color: colors.inkSoft, fontSize: 10 }, selected: { color: colors.green, fontSize: 10, fontWeight: "600" } }}
     >
-      <NativeTabs.Trigger name="home"><Icon sf={{ default: "house", selected: "house.fill" }} /><Label>Overview</Label></NativeTabs.Trigger>
-      <NativeTabs.Trigger name="activity"><Icon sf={{ default: "list.bullet", selected: "list.bullet" }} /><Label>Activity</Label></NativeTabs.Trigger>
-      <NativeTabs.Trigger name="capture"><Icon sf={{ default: "plus.circle", selected: "plus.circle.fill" }} /><Label>Add</Label></NativeTabs.Trigger>
-      <NativeTabs.Trigger name="insights"><Icon sf={{ default: "chart.bar", selected: "chart.bar.fill" }} /><Label>Insights</Label></NativeTabs.Trigger>
-      <NativeTabs.Trigger name="more"><Icon sf={{ default: "square.grid.2x2", selected: "square.grid.2x2.fill" }} /><Label>More</Label></NativeTabs.Trigger>
+      <NativeTabs.Trigger name="home"><NativeTabs.Trigger.Icon sf={{ default: "house", selected: "house.fill" }} /><NativeTabs.Trigger.Label>Overview</NativeTabs.Trigger.Label></NativeTabs.Trigger>
+      <NativeTabs.Trigger name="activity"><NativeTabs.Trigger.Icon sf={{ default: "list.bullet", selected: "list.bullet" }} /><NativeTabs.Trigger.Label>Activity</NativeTabs.Trigger.Label></NativeTabs.Trigger>
+      <NativeTabs.Trigger name="capture"><NativeTabs.Trigger.Icon sf={{ default: "plus.circle", selected: "plus.circle.fill" }} /><NativeTabs.Trigger.Label>Add</NativeTabs.Trigger.Label></NativeTabs.Trigger>
+      <NativeTabs.Trigger name="insights"><NativeTabs.Trigger.Icon sf={{ default: "chart.bar", selected: "chart.bar.fill" }} /><NativeTabs.Trigger.Label>Insights</NativeTabs.Trigger.Label></NativeTabs.Trigger>
+      <NativeTabs.Trigger name="more"><NativeTabs.Trigger.Icon sf={{ default: "square.grid.2x2", selected: "square.grid.2x2.fill" }} /><NativeTabs.Trigger.Label>More</NativeTabs.Trigger.Label></NativeTabs.Trigger>
     </NativeTabs>
   );
 }

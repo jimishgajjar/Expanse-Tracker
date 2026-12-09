@@ -1,6 +1,6 @@
 # Installing Expense Tracker on an iPhone
 
-This Expo SDK 54 app is configured for the bundle identifier
+This Expo SDK 58 app is configured for the bundle identifier
 `com.jimishgajjar.expensetracker` and the Expo project
 `webhost466/expense-tracker`.
 
@@ -20,6 +20,6 @@ Once an Apple Developer Program membership is available:
 4. Download the resulting IPA from the EAS build page and install it on the
    registered iPhone using its install link or Expo Orbit.
 
-For a development preview without an IPA, install Expo Go for SDK 54, run
-`npx expo start` in `mobile/`, and scan its QR code while the development
+For a development preview without an IPA, install Expo Go from the App Store (it runs the newest SDK, 58 at the time of writing), run
+`npx expo start --go` in `mobile/`, and scan its QR code while the development
 server is running.

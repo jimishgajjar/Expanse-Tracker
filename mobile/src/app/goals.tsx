@@ -64,7 +64,7 @@ export default function Goals() {
       </View>
       <ScrollView
         contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
-        refreshControl={<RefreshControl refreshing={q.isFetching} onRefresh={() => q.refetch()} tintColor={colors.green} />}
+        refreshControl={<RefreshControl refreshing={q.isFetching} onRefresh={() => void q.refetch()} tintColor={colors.green} />}
       >
         {q.isLoading ? (
           <View style={{ paddingTop: 60 }}>

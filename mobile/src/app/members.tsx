@@ -56,7 +56,7 @@ export default function Members() {
       <ScrollView
         contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
         keyboardShouldPersistTaps="handled"
-        refreshControl={<RefreshControl refreshing={q.isFetching} onRefresh={() => q.refetch()} tintColor={colors.green} />}
+        refreshControl={<RefreshControl refreshing={q.isFetching} onRefresh={() => void q.refetch()} tintColor={colors.green} />}
       >
         <Text style={s.section}>Invite someone</Text>
         <Card style={{ marginBottom: 18, gap: 12 }}>
