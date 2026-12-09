@@ -4,15 +4,30 @@
     {
       "name": "tracker",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
       "port": 3000,
       "autoPort": true
     },
     {
       "name": "demo-preview",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev:preview"],
+      "runtimeArgs": [
+        "run",
+        "dev:preview"
+      ],
       "port": 3107
+    },
+    {
+      "name": "mobile-web",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": [
+        "/c",
+        "cd mobile && set EXPO_PUBLIC_API_BASE=http://127.0.0.1:3107/api/mobile&& set NODE_OPTIONS=--max-old-space-size=8192&& npx expo start --web --port 8081"
+      ],
+      "port": 8081
     }
   ]
 }
