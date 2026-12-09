@@ -3,6 +3,7 @@
 import { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { format, parseISO } from "date-fns";
+import { CreditCard, Minus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { owedWord } from "./card-details";
 import { CardFace } from "./card-face";
@@ -14,7 +15,8 @@ import { todayISO } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import type { AccountDTO, CategoryDTO } from "@/lib/queries";
 
-const action = "flex min-h-11 cursor-pointer items-center justify-center text-xs font-semibold text-brand transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand sm:min-h-10";
+// The same quick-action buttons as the account tiles.
+const action = "flex min-h-11 cursor-pointer items-center justify-center gap-1 rounded-md px-1 py-1 text-xs font-semibold transition-transform active:scale-95 motion-reduce:transform-none motion-reduce:transition-none focus-visible:outline-2 sm:min-h-8";
 
 /** The household's credit cards on Overview. Shows nothing until there is a card. */
 export function OverviewCards({ accounts, categories, canEdit }: { accounts: AccountDTO[]; categories: CategoryDTO[]; canEdit: boolean }) {
@@ -55,36 +57,36 @@ export function OverviewCards({ accounts, categories, canEdit }: { accounts: Acc
       )}
       {!cards && !error && <p role="status" className="dashboard-panel p-4 text-sm text-muted-foreground">Loading your cards…</p>}
       {cards && (
-        // On a phone the cards slide sideways like cards in a wallet; wider screens show a grid.
-        <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:snap-none sm:grid-cols-[repeat(auto-fill,minmax(min(14rem,100%),1fr))] sm:overflow-visible sm:px-0">
+        // The same grid and tile as Your accounts above, so the two rows line up.
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {cards.map((c) => {
             const s = cardStatus(c, today);
             return (
-              <li key={c.id} className={`dashboard-panel flex shrink-0 snap-start flex-col overflow-hidden sm:w-auto ${cards.length > 1 ? "w-60" : "w-full"}`}>
-                <Link href={`/?tab=cards&card=${c.id}`} aria-label={`Open ${c.name}`} className="m-2.5 mb-0 block rounded-[10px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
-                  <CardFace card={c} small />
-                </Link>
-                <div className="flex flex-1 flex-col px-3.5 pt-3 pb-2.5">
-                  <p className="amount text-lg leading-tight font-semibold">
-                    {money(Math.abs(c.owed))}
-                    <span className="ml-1.5 text-xs font-normal text-muted-foreground">{owedWord(c.owed)}</span>
-                  </p>
-                  {/* The same two lines on every card, so the tiles line up. */}
-                  <dl className="mt-2 space-y-1 text-xs">
-                    <div className="flex justify-between gap-3">
-                      <dt className="text-muted-foreground">{s.remaining && s.due ? `${s.overdue ? "Was due" : "Due"} ${format(parseISO(s.due), "d MMM")}` : s.remaining === 0 ? "Last statement" : "Due"}</dt>
-                      <dd className={cn("amount font-medium", s.overdue && "text-negative", s.remaining === null && "font-normal text-muted-foreground")}>{s.remaining === null ? (s.close ? "Enter bill" : "Not set") : s.remaining === 0 ? "Paid" : money(s.remaining)}</dd>
-                    </div>
-                    <div className="flex justify-between gap-3">
-                      <dt className="text-muted-foreground">Available</dt>
-                      <dd className={cn("amount font-medium", (s.used ?? 0) >= 80 && "text-negative", s.available === null && "font-normal text-muted-foreground")}>{s.available === null ? "Not set" : money(Math.max(0, s.available))}</dd>
-                    </div>
-                  </dl>
+              <li key={c.id} className="flex min-w-0 flex-col justify-between rounded-xl border border-border/80 bg-card p-4 shadow-2xs transition-colors hover:border-brand/40">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+                  <Link href={`/?tab=cards&card=${c.id}`} aria-label={`Open ${c.name}`} className="block w-[157px] max-w-full shrink-0 rounded-[10px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+                    <CardFace card={c} small />
+                  </Link>
+                  <div className="min-w-32 flex-1">
+                    <p className="text-[11px] text-muted-foreground first-letter:uppercase">{owedWord(c.owed)}</p>
+                    <p className={cn("amount mt-0.5 break-words text-xl font-semibold tracking-tight", c.owed > 0 ? "text-negative" : "text-foreground")}>{money(Math.abs(c.owed))}</p>
+                    {/* The same two lines on every card, so the tiles line up. */}
+                    <dl className="mt-2 space-y-1 text-xs">
+                      <div className="flex justify-between gap-3">
+                        <dt className="text-muted-foreground">{s.remaining && s.due ? `${s.overdue ? "Was due" : "Due"} ${format(parseISO(s.due), "d MMM")}` : s.remaining === 0 ? "Last statement" : "Due"}</dt>
+                        <dd className={cn("amount font-medium", s.overdue && "text-negative", s.remaining === null && "font-normal text-muted-foreground")}>{s.remaining === null ? (s.close ? "Enter bill" : "Not set") : s.remaining === 0 ? "Paid" : money(s.remaining)}</dd>
+                      </div>
+                      <div className="flex justify-between gap-3">
+                        <dt className="text-muted-foreground">Available</dt>
+                        <dd className={cn("amount font-medium", (s.used ?? 0) >= 80 && "text-negative", s.available === null && "font-normal text-muted-foreground")}>{s.available === null ? "Not set" : money(Math.max(0, s.available))}</dd>
+                      </div>
+                    </dl>
+                  </div>
                 </div>
                 {canEdit && (
-                  <div className="grid grid-cols-2 divide-x divide-border border-t border-border">
-                    <Link href={`/?tab=cards&card=${c.id}&pay=1`} aria-label={`Pay ${c.name}`} className={action}>Pay</Link>
-                    <TransactionDialog accounts={live} categories={categories} defaultAccountId={c.id} trigger={<button type="button" aria-label={`Add a purchase on ${c.name}`} className={action}>Purchase</button>} />
+                  <div className="mt-3 grid grid-cols-2 gap-1 border-t border-border/60 pt-2">
+                    <Link href={`/?tab=cards&card=${c.id}&pay=1`} aria-label={`Pay ${c.name}`} className={cn(action, "text-brand hover:bg-brand/10 focus-visible:outline-brand")}><CreditCard className="size-3" /> Pay</Link>
+                    <TransactionDialog accounts={live} categories={categories} defaultAccountId={c.id} trigger={<button type="button" aria-label={`Add a purchase on ${c.name}`} className={cn(action, "text-negative hover:bg-negative/10 focus-visible:outline-negative")}><Minus className="size-3" /> Purchase</button>} />
                   </div>
                 )}
               </li>
