@@ -136,14 +136,18 @@ function Card({ card: c, today, canEdit, from, accounts, categories, onChange }:
   const s = cardStatus(c, today);
   const toggle = (p: "pay" | "statement" | "edit") => setPanel((now) => (now === p ? null : p));
   const done = () => { setPanel(null); onChange(); };
+  const activity = `/accounts/${c.id}`;
   return (
     <article ref={ref} className="space-y-4 px-4 py-5 sm:px-5" aria-label={c.name}>
       <div className="grid gap-4 md:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] md:gap-5">
-      <CardFace card={c} />
+      {/* Selecting a card opens its purchases and payments, the same page other accounts open. */}
+      <Link href={activity} aria-label={`See activity on ${c.name}`} className="block max-w-80 self-start rounded-[14px] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+        <CardFace card={c} />
+      </Link>
       <div className="min-w-0 space-y-3">
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <h3 className="break-words text-sm font-semibold">{c.name}</h3>
+          <h3 className="break-words text-sm font-semibold"><Link href={activity} className="hover:underline">{c.name}</Link></h3>
           <CardDue card={c} status={s} />
         </div>
         <div className="shrink-0 text-right">
@@ -151,7 +155,6 @@ function Card({ card: c, today, canEdit, from, accounts, categories, onChange }:
           <p className="text-xs text-muted-foreground">{owedWord(c.owed)}</p>
         </div>
         {canEdit && <MoreActions label={`More actions for ${c.name}`}>
-            <DropdownMenuItem render={<Link href={`/accounts/${c.id}`} />}><History /> See all activity</DropdownMenuItem>
             <DropdownMenuItem onClick={() => manage(setAccountArchived(c.id, true), "Card archived")}><Archive /> Archive card</DropdownMenuItem>
             <DropdownMenuSeparator />
             <ConfirmDialog
@@ -171,14 +174,15 @@ function Card({ card: c, today, canEdit, from, accounts, categories, onChange }:
       )}
       <CardExtras card={c} status={s} />
       {s.difference === 0 && <p className="text-xs text-positive">Matches your {day(s.close!)} statement.</p>}
-      {canEdit && (
-        <div className="flex flex-wrap items-center gap-2 [&_button]:!h-11 sm:[&_button]:!h-9">
+      <div className="flex flex-wrap items-center gap-2 [&_button]:!h-11 sm:[&_button]:!h-9">
+        {canEdit && <>
           <Button size="sm" aria-expanded={panel === "pay"} onClick={() => toggle("pay")}>Pay card</Button>
           <TransactionDialog accounts={accounts} categories={categories} defaultAccountId={c.id} trigger={<Button size="sm" variant="outline"><Plus className="size-3.5" /> Purchase</Button>} />
           {s.close && <Button size="sm" variant="outline" aria-expanded={panel === "statement"} onClick={() => toggle("statement")}>Enter bill</Button>}
           <Button size="sm" variant="ghost" aria-expanded={panel === "edit"} onClick={() => toggle("edit")}>Edit</Button>
-        </div>
-      )}
+        </>}
+        <Link href={activity} className="inline-flex h-11 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-brand sm:h-9"><History className="size-3.5" /> Activity</Link>
+      </div>
       </div>
       </div>
       {panel === "pay" && <Pay card={c} due={s.remaining} from={from} today={today} onDone={done} />}
