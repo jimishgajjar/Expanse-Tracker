@@ -1,5 +1,5 @@
 import { createContext, use } from "react";
-import { StyleSheet, Text as NativeText, TextInput as NativeTextInput, type TextInputProps, type TextProps, type TextStyle } from "react-native";
+import { StyleSheet, Text as NativeText, TextInput as NativeTextInput, type TextProps, type TextStyle } from "react-native";
 import { fonts } from "@/lib/theme";
 
 // Every screen imports Text and TextInput from here, not from react-native, so the whole app
@@ -19,7 +19,7 @@ function typeface(style: TextProps["style"], nested: boolean): TextStyle | null 
   return { fontFamily, fontWeight: "normal" };
 }
 
-export function Text({ style, ...props }: TextProps & { ref?: React.Ref<NativeText> }) {
+export function Text({ style, ...props }: React.ComponentProps<typeof NativeText>) {
   const nested = use(InsideText);
   return (
     <InsideText value>
@@ -28,6 +28,6 @@ export function Text({ style, ...props }: TextProps & { ref?: React.Ref<NativeTe
   );
 }
 
-export function TextInput({ style, ...props }: TextInputProps & { ref?: React.Ref<NativeTextInput> }) {
+export function TextInput({ style, ...props }: React.ComponentProps<typeof NativeTextInput>) {
   return <NativeTextInput {...props} style={[style, typeface(style, false)]} />;
 }
