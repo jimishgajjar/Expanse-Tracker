@@ -1,8 +1,10 @@
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Feather } from "@expo/vector-icons";
 import { Text } from "@/components/text";
 import { useRouter } from "expo-router";
 import { owedWord, shortDay, useCards } from "@/lib/cards";
 import { CardFace } from "@/components/card-face";
+import { Card } from "@/components/ui";
 import { colors, radius } from "@/lib/theme";
 
 type Money = { money: (n: number) => string };
@@ -25,18 +27,19 @@ export function HomeCards({ any, canEdit, money }: { any: boolean; canEdit: bool
           <Text style={{ color: q.error ? colors.red : colors.inkSoft, fontSize: 13 }}>{q.error ? "Couldn't load your cards. Tap to try again." : "Loading your cards…"}</Text>
         </Pressable>
       ) : (
-        // Cards slide sideways like cards in a wallet.
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}>
-          {cards.map((c) => {
-            const st = c.status;
-            return (
-              <View key={c.id} style={[s.tile, cards.length === 1 && { width: 300 }]}>
-                <Pressable onPress={() => router.push(`/cards?card=${c.id}`)} accessibilityRole="link" accessibilityLabel={`Open ${c.name}`} style={{ margin: 10, marginBottom: 0 }}>
+        // One full-width tile per card, like the account rows above. Tapping the card opens its activity.
+        cards.map((c) => {
+          const st = c.status;
+          return (
+            <Card key={c.id} style={s.tile}>
+              <View style={s.body}>
+                <Pressable onPress={() => router.push(`/account/${c.id}`)} accessibilityRole="link" accessibilityLabel={`See activity on ${c.name}`} style={s.face}>
                   <CardFace name={c.name} last4={c.last4} holder={c.holder} look={c.look} small />
                 </Pressable>
-                <View style={{ paddingHorizontal: 13, paddingTop: 10, paddingBottom: 9, gap: 4 }}>
-                  <Text style={s.owed}>{money.money(c.owed)}<Text style={s.soft}>  {owedWord(c.owed)}</Text></Text>
-                  <View style={s.row}>
+                <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+                  <Text style={s.label}>{owedWord(c.owed)}</Text>
+                  <Text style={[s.owed, c.owed > 0 && { color: colors.red }]} numberOfLines={1} adjustsFontSizeToFit>{money.money(Math.abs(c.owed))}</Text>
+                  <View style={[s.row, { marginTop: 3 }]}>
                     <Text style={s.soft}>{st.remaining && st.due ? `${st.overdue ? "Was due" : "Due"} ${shortDay(st.due)}` : st.remaining === 0 ? "Last bill" : "Due"}</Text>
                     <Text style={[s.value, st.overdue && { color: colors.red }, st.remaining === null && s.unset]}>
                       {st.remaining === null ? (st.close ? "Enter bill" : "Not set") : st.remaining === 0 ? "Paid" : money.money(st.remaining)}
@@ -49,16 +52,22 @@ export function HomeCards({ any, canEdit, money }: { any: boolean; canEdit: bool
                     </Text>
                   </View>
                 </View>
-                {canEdit ? (
-                  <View style={s.actions}>
-                    <Pressable style={s.action} onPress={() => router.push(`/card-pay?id=${c.id}`)} accessibilityRole="button" accessibilityLabel={`Pay ${c.name}`}><Text style={s.link}>Pay</Text></Pressable>
-                    <Pressable style={[s.action, { borderLeftWidth: 1, borderLeftColor: colors.border }]} onPress={() => router.push(`/add?account=${c.id}`)} accessibilityRole="button" accessibilityLabel={`Add a purchase on ${c.name}`}><Text style={s.link}>Purchase</Text></Pressable>
-                  </View>
-                ) : null}
               </View>
-            );
-          })}
-        </ScrollView>
+              {canEdit ? (
+                <View style={s.actions}>
+                  <Pressable style={s.action} onPress={() => router.push(`/card-pay?id=${c.id}`)} accessibilityRole="button" accessibilityLabel={`Pay ${c.name}`}>
+                    <Feather name="credit-card" size={13} color={colors.green} />
+                    <Text style={s.link}>Pay</Text>
+                  </Pressable>
+                  <Pressable style={s.action} onPress={() => router.push(`/add?account=${c.id}`)} accessibilityRole="button" accessibilityLabel={`Add a purchase on ${c.name}`}>
+                    <Feather name="minus" size={13} color={colors.red} />
+                    <Text style={[s.link, { color: colors.red }]}>Purchase</Text>
+                  </Pressable>
+                </View>
+              ) : null}
+            </Card>
+          );
+        })
       )}
     </View>
   );
@@ -70,12 +79,15 @@ const s = StyleSheet.create({
   owedAll: { fontWeight: "500", textTransform: "none", letterSpacing: 0, fontVariant: ["tabular-nums"] },
   link: { color: colors.green, fontSize: 13, fontWeight: "600" },
   message: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: 14 },
-  tile: { width: 236, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, overflow: "hidden" },
-  owed: { fontSize: 17, fontWeight: "700", color: colors.ink, fontVariant: ["tabular-nums"] },
+  tile: { marginBottom: 7, paddingVertical: 12 },
+  body: { flexDirection: "row", alignItems: "center", gap: 14 },
+  face: { width: 150 },
+  label: { fontSize: 11, color: colors.inkSoft, textTransform: "capitalize" },
+  owed: { fontSize: 18, fontWeight: "700", color: colors.ink, fontVariant: ["tabular-nums"] },
   soft: { fontSize: 12, fontWeight: "400", color: colors.inkSoft },
   row: { flexDirection: "row", justifyContent: "space-between", gap: 10 },
   value: { fontSize: 12, fontWeight: "600", color: colors.ink, fontVariant: ["tabular-nums"] },
   unset: { fontWeight: "400", color: colors.inkSoft },
-  actions: { flexDirection: "row", borderTopWidth: 1, borderTopColor: colors.border },
-  action: { flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center" },
+  actions: { flexDirection: "row", gap: 4, marginTop: 10, paddingTop: 6, borderTopWidth: 1, borderTopColor: colors.border },
+  action: { flex: 1, minHeight: 40, flexDirection: "row", gap: 5, alignItems: "center", justifyContent: "center", borderRadius: radius.sm },
 });

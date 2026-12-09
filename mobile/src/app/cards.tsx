@@ -89,10 +89,13 @@ export default function Cards() {
                 const width: DimensionValue = `${Math.min(100, st.used ?? 0)}%`;
                 return (
                   <Panel key={c.id} style={[{ gap: 12 }, asked === c.id ? { borderColor: colors.green } : {}]}>
-                    <CardFace name={c.name} last4={c.last4} holder={c.holder} look={c.look} />
+                    {/* Tapping the card opens its purchases and payments, like tapping an account. */}
+                    <Pressable onPress={() => router.push(`/account/${c.id}`)} accessibilityRole="link" accessibilityLabel={`See activity on ${c.name}`}>
+                      <CardFace name={c.name} last4={c.last4} holder={c.holder} look={c.look} />
+                    </Pressable>
                     <View style={{ flexDirection: "row", gap: 10 }}>
                       <View style={{ flex: 1, minWidth: 0 }}>
-                        <Text style={s.name}>{c.name}</Text>
+                        <Text style={s.name} onPress={() => router.push(`/account/${c.id}`)} accessibilityRole="link">{c.name}</Text>
                         <Text style={[s.soft, st.overdue && { color: colors.red, fontWeight: "600" }]}>{dueLine(c, money.money)}</Text>
                       </View>
                       <View style={{ alignItems: "flex-end" }}>
