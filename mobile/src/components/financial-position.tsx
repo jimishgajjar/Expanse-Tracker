@@ -1,4 +1,5 @@
-import { Button, Text, View } from "react-native";
+import { Button, View } from "react-native";
+import { Text } from "@/components/text";
 import type { MobilePosition } from "../../../src/lib/mobile-contract";
 import { Card } from "./ui";
 import { colors } from "../lib/theme";

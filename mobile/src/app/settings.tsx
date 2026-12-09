@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Button, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { Button, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, View } from "react-native";
+import { Text } from "@/components/text";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { DeliveryChannel, NotificationOptions, NotificationTopic } from "../../../src/lib/notification-options";
 import { useRouter } from "expo-router";
@@ -155,8 +156,8 @@ function NotificationChoices({workspace}: {workspace:string}) {
 
 const s = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12, paddingVertical: 8 },
-  title: { fontSize: 18, fontWeight: "700", color: colors.ink },
-  section: { fontSize: 12, fontWeight: "700", color: colors.inkSoft, textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 8 },
+  title: { fontSize: 18, color: colors.ink, fontFamily: "SourceSerif4_600SemiBold" },
+  section: { fontSize: 14, fontWeight: "600", color: colors.ink, marginBottom: 8 },
   cardLabel: { fontSize: 13, color: colors.inkSoft },
   cardValue: { fontSize: 16, fontWeight: "600", color: colors.ink, marginTop: 2 },
   row: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 13, paddingHorizontal: 14 },

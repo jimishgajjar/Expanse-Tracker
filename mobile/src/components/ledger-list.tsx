@@ -1,4 +1,5 @@
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "@/components/text";
 import { filters,type EntryFilter,type activityGroups } from "../lib/activity-list";
 import { colors } from "../lib/theme";
 import { formatDay } from "../lib/format";

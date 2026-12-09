@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Alert, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, type DimensionValue } from "react-native";
+import { Alert, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View, type DimensionValue } from "react-native";
+import { Text } from "@/components/text";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
@@ -165,7 +166,7 @@ export default function Cards() {
 
 const s = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12, paddingVertical: 8 },
-  title: { fontSize: 18, fontWeight: "700", color: colors.ink },
+  title: { fontSize: 18, color: colors.ink, fontFamily: "SourceSerif4_600SemiBold" },
   section: { fontSize: 13, fontWeight: "700", color: colors.inkSoft, marginTop: 8 },
   cell: { flex: 1, minWidth: 0, padding: 14, gap: 2 },
   figure: { fontSize: 19, fontWeight: "700", color: colors.ink, fontVariant: ["tabular-nums"] },

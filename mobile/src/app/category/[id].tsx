@@ -1,5 +1,6 @@
 import { useMemo } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Text } from "@/components/text";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
@@ -92,7 +93,7 @@ export default function CategoryDetail() {
 
 const s = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12, paddingVertical: 4 },
-  title: { fontSize: 22, fontWeight: "700", color: colors.ink },
+  title: { fontSize: 22, color: colors.ink, fontFamily: "SourceSerif4_600SemiBold" },
   kind: { fontSize: 13, color: colors.inkSoft, textTransform: "capitalize", marginTop: 1 },
   cardLabel: { fontSize: 13, color: colors.inkSoft },
   total: { fontSize: 28, fontWeight: "800", letterSpacing: -0.5, marginTop: 4 },

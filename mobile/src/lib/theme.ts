@@ -1,27 +1,48 @@
-// Shared finance workspace palette. The web and native apps use the same
-// cool canvas, dark ink, emerald primary action, and signed money colors.
+// "Intaglio", the same design as the website (see DESIGN.md): the inks of a cheque or banknote.
+// Cool green-white paper, deep engraving green, a seal red for money going out, and brass used
+// only for engraved line work. Keep these values in step with src/app/globals.css.
 export const colors = {
-  bg: "#f6f8f7",
+  bg: "#f3f6f4", // paper
   card: "#ffffff",
-  cardAlt: "#f1f5f3",
-  ink: "#25342e",
-  inkSoft: "#65716b",
-  inkFaint: "#71817a",
-  border: "rgba(37,52,46,0.10)",
-  borderStrong: "rgba(37,52,46,0.17)",
-  hover: "#edf3f0",
-  green: "#0f7b6c",
-  greenSoft: "#e5f1ee",
-  red: "#bf3e38",
-  redSoft: "#fbe9e6",
-  blue: "#0b6e99",
-  yellow: "#cb912f",
-  purple: "#6940a5",
+  cardAlt: "#e8eeea",
+  ink: "#10261f",
+  inkSoft: "#56685f",
+  inkFaint: "#66776e",
+  border: "#dbe3de",
+  borderStrong: "#ccd6d0",
+  hover: "#edf2ef",
+  green: "#0d6e55", // brand, and money coming in when it is text
+  greenSoft: "#e3efe9",
+  red: "#b23a2e", // seal red: money going out
+  redSoft: "#f8e9e6",
+  blue: "#2f6f9e",
+  yellow: "#a87a2f",
+  purple: "#6b5b95",
   white: "#ffffff",
-  overlay: "rgba(25,40,33,0.45)",
+  overlay: "rgba(16,38,31,0.45)",
+  /** Engraving green: the one dark ground, for the balance panel. */
+  deep: "#0b3d31",
+  deepInk: "#e9f3ee",
+  /** Brass: engraved line work only, never text or fills. */
+  brass: "#a87a2f",
+  /** Chart marks for money in and out, checked for colour-blind readers (src/lib/chart-colors.ts). */
+  flowIn: "#16a374",
+  flowOut: "#a8322a",
 };
 
-export const radius = { sm: 6, md: 8, lg: 12, xl: 16, pill: 999 };
+// 8px base radius, like the website.
+export const radius = { sm: 5, md: 8, lg: 11, xl: 14, pill: 999 };
 export const space = (n: number) => n * 4;
 
-export const chartColors = ["#0f7b6c", "#0b6e99", "#cb912f", "#bf3e38", "#6940a5", "#dd6b20", "#9b59b6"];
+/** The website's typefaces. Each weight is its own family, so set the family and never a weight with it. */
+export const fonts = {
+  regular: "IBMPlexSans_400Regular",
+  medium: "IBMPlexSans_500Medium",
+  semibold: "IBMPlexSans_600SemiBold",
+  bold: "IBMPlexSans_700Bold",
+  /** Source Serif 4: page titles and the headline balance only. */
+  display: "SourceSerif4_600SemiBold",
+};
+
+// The validated series colours from the website, in the same order, then a neutral for "other".
+export const chartColors = ["#1baf7a", "#eb6834", "#2a78d6", "#eda100", "#6250d6", "#e87ba4", "#98a39d"];

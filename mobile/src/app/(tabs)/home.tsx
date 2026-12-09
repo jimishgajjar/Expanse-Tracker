@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { Text } from "@/components/text";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
@@ -10,8 +11,9 @@ import { Card, ErrorView, IconBubble, Loading } from "@/components/ui";
 import { TxRow } from "@/components/tx-row";
 import { PeriodBar } from "@/components/period-bar";
 import { DonutChart } from "@/components/donut-chart";
-import { colors, radius } from "@/lib/theme";
+import { colors, fonts, radius } from "@/lib/theme";
 import { HomeCards } from "@/components/home-cards";
+import { BrandMark, Guilloche } from "@/components/brand";
 import { shortDay } from "@/lib/cards";
 import { FinancialPosition } from "@/components/financial-position";
 
@@ -63,41 +65,31 @@ export default function Home() {
       >
         {user?.emailVerified === false ? <VerifyBanner /> : null}
         <View style={s.header}>
-          <View style={s.logo}>
-            <Text style={s.logoText}>E</Text>
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={s.brand}>Expense Tracker</Text>
-            <Text style={s.ws} numberOfLines={1}>
-              {workspaceName}
-            </Text>
-          </View>
+          <BrandMark size={28} color={colors.green} />
+          <Text style={s.ws} numberOfLines={1}>{workspaceName}</Text>
         </View>
+        <Text style={s.pageTitle} accessibilityRole="header">Overview</Text>
+        <Text style={s.pageHint}>Your balances, recent activity, and what comes next.</Text>
 
         {data.finance && <FinancialPosition finance={data.finance} original={original} toggle={()=>setOriginal(!original)}/>}
         {(!data.finance?.report || original) && <><View style={{ marginBottom: 12 }}>
           <PeriodBar />
         </View>
 
-        <Card style={s.hero}>
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-            <Text style={s.summaryLabel}>Total balance</Text>
-            <View style={s.heroTile}>
-              <Feather name="credit-card" size={15} color="#ffffff" />
-            </View>
-          </View>
-          <Text
-            style={[s.heroValue, summary.balance < 0 && { color: colors.red }]}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.6}
-          >
+        <View style={s.hero}>
+          <Guilloche color={colors.brass} opacity={0.7} style={s.heroBand} />
+          <Text style={s.heroLabel}>Current position</Text>
+          <Text style={s.heroValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
             {money.balance(summary.balance)}
           </Text>
-          <Text style={s.summaryHint}>
-            across {data.summary ? data.accounts.length : data.accounts.filter((a) => !a.archived).length} accounts
+          <Text style={s.heroHint}>
+            Across {data.summary ? data.accounts.length : data.accounts.filter((a) => !a.archived).length} accounts, all dates
           </Text>
-        </Card>
+          <View style={s.heroFoot}>
+            <Text style={s.heroHint}>Net this period</Text>
+            <Text style={s.heroNet}>{money.signed(summary.net)}</Text>
+          </View>
+        </View>
 
         {/* This period as one hairline-divided ledger strip. */}
         <Card style={s.strip}>
@@ -240,21 +232,17 @@ function VerifyBanner() {
 }
 
 const s = StyleSheet.create({
-  header: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 14 },
-  logo: { width: 34, height: 34, borderRadius: radius.md, backgroundColor: colors.green, alignItems: "center", justifyContent: "center" },
-  logoText: { color: "#fff", fontSize: 17, fontWeight: "800" },
-  brand: { fontSize: 16, fontWeight: "700", color: colors.ink, letterSpacing: -0.3 },
-  ws: { fontSize: 12, color: colors.inkSoft },
-  hero: { backgroundColor: colors.card, padding: 16, gap: 3 },
-  heroTile: {
-    width: 30,
-    height: 30,
-    borderRadius: 9,
-    backgroundColor: colors.green,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  heroValue: { fontSize: 30, fontWeight: "700", color: colors.ink, letterSpacing: -0.7, fontVariant: ["tabular-nums"] },
+  header: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 14 },
+  pageTitle: { fontFamily: fonts.display, fontSize: 28, letterSpacing: -0.8, color: colors.ink },
+  pageHint: { fontSize: 12, color: colors.inkSoft, marginTop: 2, marginBottom: 14 },
+  ws: { flex: 1, fontSize: 14, fontWeight: "600", color: colors.ink },
+  hero: { backgroundColor: colors.deep, borderRadius: radius.lg, padding: 18, paddingTop: 34, overflow: "hidden" },
+  heroBand: { position: "absolute", left: 0, right: 0, top: 0, height: 26 },
+  heroLabel: { fontSize: 13, fontWeight: "500", color: colors.deepInk },
+  heroHint: { fontSize: 12, color: colors.deepInk, opacity: 0.85 },
+  heroFoot: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", marginTop: 16, paddingTop: 12, borderTopWidth: 1, borderTopColor: "rgba(233,243,238,0.18)" },
+  heroNet: { fontSize: 13, fontWeight: "600", color: colors.deepInk, fontVariant: ["tabular-nums"] },
+  heroValue: { fontFamily: fonts.display, fontSize: 34, letterSpacing: -0.8, color: "#ffffff", marginTop: 4, marginBottom: 2 },
   strip: { flexDirection: "row", padding: 0, marginTop: 8 },
   stripCell: { flex: 1, minWidth: 0, paddingHorizontal: 10, paddingVertical: 10, gap: 2 },
   stripDivider: { borderLeftWidth: 1, borderLeftColor: colors.border },
@@ -263,7 +251,7 @@ const s = StyleSheet.create({
   safeValue: { fontSize: 22, fontWeight: "700", color: colors.ink, letterSpacing: -0.4, fontVariant: ["tabular-nums"] },
   safeDay: { fontSize: 12, fontWeight: "400", color: colors.inkSoft, letterSpacing: 0 },
   summaryHint: { fontSize: 11, color: colors.inkFaint },
-  section: { fontSize: 12, fontWeight: "700", color: colors.inkSoft, textTransform: "uppercase", letterSpacing: 0.6, marginTop: 18, marginBottom: 8 },
+  section: { fontSize: 14, fontWeight: "600", color: colors.ink, marginTop: 18, marginBottom: 8 },
   cardTitle: { fontSize: 15, fontWeight: "700", color: colors.ink },
   accountCard: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 7, paddingVertical: 12 },
   accountName: { fontSize: 13, fontWeight: "600", color: colors.ink },

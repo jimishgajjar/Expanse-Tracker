@@ -1,4 +1,5 @@
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { Text } from "@/components/text";
 import { useRouter } from "expo-router";
 import { IconBubble, Pill } from "./ui";
 import { colors } from "@/lib/theme";

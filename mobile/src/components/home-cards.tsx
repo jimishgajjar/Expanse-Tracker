@@ -1,4 +1,5 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Text } from "@/components/text";
 import { useRouter } from "expo-router";
 import { owedWord, shortDay, useCards } from "@/lib/cards";
 import { CardFace } from "@/components/card-face";
@@ -65,7 +66,7 @@ export function HomeCards({ any, canEdit, money }: { any: boolean; canEdit: bool
 
 const s = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 20, marginBottom: 10 },
-  title: { fontSize: 12, fontWeight: "700", color: colors.inkSoft, textTransform: "uppercase", letterSpacing: 0.6 },
+  title: { fontSize: 14, fontWeight: "600", color: colors.ink },
   owedAll: { fontWeight: "500", textTransform: "none", letterSpacing: 0, fontVariant: ["tabular-nums"] },
   link: { color: colors.green, fontSize: 13, fontWeight: "600" },
   message: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: 14 },

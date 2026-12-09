@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Text } from "react-native";
+import { Text } from "@/components/text";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { useApp } from "@/lib/store";
 import { bindApi } from "@/lib/api";

@@ -1,7 +1,8 @@
 import { Redirect, Tabs, useRouter } from "expo-router";
 import { NativeTabs, Icon, Label } from "expo-router/unstable-native-tabs";
 import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, StyleSheet, View } from "react-native";
+import { Text } from "@/components/text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import { useApp } from "@/lib/store";
@@ -107,8 +108,8 @@ const styles = StyleSheet.create({
   iconFrame: { width: 48, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" },
   selectedFrame: { backgroundColor: colors.greenSoft },
   label: { color: colors.inkSoft, fontSize: 10, fontWeight: "500" },
-  selectedLabel: { color: colors.green, fontWeight: "700" },
+  selectedLabel: { color: colors.green, fontWeight: "600" },
   addItem: { flex: 1, minHeight: 52, alignItems: "center", justifyContent: "center", gap: 2 },
-  addButton: { width: 42, height: 30, borderRadius: 15, backgroundColor: colors.green, alignItems: "center", justifyContent: "center" },
+  addButton: { width: 44, height: 44, borderRadius: 22, marginTop: -14, backgroundColor: colors.deep, alignItems: "center", justifyContent: "center" },
   addLabel: { color: colors.green, fontSize: 10, fontWeight: "700" },
 });

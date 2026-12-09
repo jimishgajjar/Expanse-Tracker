@@ -5,11 +5,10 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
   type DimensionValue,
 } from "react-native";
+import { Text, TextInput } from "@/components/text";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
@@ -228,11 +227,11 @@ function Stat({ label, value, tone, delta }: { label: string; value: string; ton
 }
 
 const s = StyleSheet.create({
-  title: { fontSize: 24, fontWeight: "700", color: colors.ink, letterSpacing: -0.5, marginBottom: 12 },
+  title: { fontSize: 24, color: colors.ink, letterSpacing: -0.5, marginBottom: 12, fontFamily: "SourceSerif4_600SemiBold" },
   cardLabel: { fontSize: 12, color: colors.inkSoft },
   bigValue: { fontSize: 26, fontWeight: "700", color: colors.ink, letterSpacing: -0.5, marginTop: 4 },
   statValue: { fontSize: 17, fontWeight: "700", fontVariant: ["tabular-nums"] },
-  section: { fontSize: 12, fontWeight: "700", color: colors.inkSoft, textTransform: "uppercase", letterSpacing: 0.6, marginTop: 18, marginBottom: 8 },
+  section: { fontSize: 14, fontWeight: "600", color: colors.ink, marginTop: 18, marginBottom: 8 },
   catName: { fontSize: 14, fontWeight: "600", color: colors.ink },
   catAmount: { fontSize: 14, fontWeight: "700", color: colors.ink },
   track: { height: 8, backgroundColor: colors.hover, borderRadius: 4, overflow: "hidden" },

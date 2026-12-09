@@ -1,5 +1,6 @@
 import Svg, { Circle, G } from "react-native-svg";
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { Text } from "@/components/text";
 import { colors } from "@/lib/theme";
 
 export function DonutChart({
