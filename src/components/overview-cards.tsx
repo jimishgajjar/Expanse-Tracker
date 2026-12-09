@@ -64,7 +64,7 @@ export function OverviewCards({ accounts, categories, canEdit }: { accounts: Acc
             return (
               <li key={c.id} className="flex min-w-0 flex-col justify-between rounded-xl border border-border/80 bg-card p-4 shadow-2xs transition-colors hover:border-brand/40">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-                  <Link href={`/?tab=cards&card=${c.id}`} aria-label={`Open ${c.name}`} className="block w-[157px] max-w-full shrink-0 rounded-[10px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+                  <Link href={`/accounts/${c.id}`} aria-label={`See activity on ${c.name}`} className="block w-[157px] max-w-full shrink-0 rounded-[10px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
                     <CardFace card={c} small />
                   </Link>
                   <div className="min-w-32 flex-1">
