@@ -7,11 +7,20 @@ Windows Task Scheduler task: `Expense Tracker verified backup`. On November 5, 2
 - `backups/encrypted/backup-*.etb`: AES-256-GCM encrypted, compressed database snapshots including the schema migrations needed to restore them.
 - `backups/encrypted/status.json`: last successful isolated restore verification.
 - `.codex/backup-task/key.dpapi`: encryption key protected by Windows DPAPI for the current Windows account. This is not a portable recovery key.
-- `.env.production.backup.local`: existing production connection; ignored by Git, never include in screenshots or support messages.
+- `.env.backup.local`: production connection used by the backup task; ignored by Git, never include in screenshots or support messages. If it is missing the task falls back to the older `.env.production.backup.local`.
 
 Every scheduled run reads production in a repeatable-read, read-only transaction, writes ciphertext, reads it back, decrypts it, restores it into an isolated in-memory database, and compares rows. Only verified success updates the app's backup-status metadata. No financial records are written by the backup job. Backups are retained; monitor disk space.
 
 **Recovery limitation:** losing this computer or its Windows profile can lose both the backups and access to the key. Keep a separate protected recovery copy using an offline password manager or independent encrypted storage. Copying `key.dpapi` alone to a different Windows profile will not unlock it. Never put the raw key in Git or chat.
+
+## After reinstalling Windows or changing Windows account
+
+This happened on December 6, 2026. The DPAPI key, the scheduled task and the connection file all belong to the old Windows account, so:
+
+- `key.dpapi` can no longer be unlocked. Archives made with it (everything up to December 2, 2026) open only with a portable recovery key exported before the reinstall.
+- The scheduled task is gone and must be installed again with `pwsh -NoProfile -File scripts/install-backup-task.ps1`. The installer sets an unreadable key aside as `key.dpapi.unreadable-*` and creates a new one.
+- A connection file locked to the old account cannot be read. Write a new `.env.backup.local` with the production `DATABASE_URL`.
+- Export a new portable recovery key straight away (next section): the new key is again tied to this Windows account only.
 
 ## Prepare a portable recovery key
 
