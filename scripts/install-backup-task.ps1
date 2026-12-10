@@ -4,6 +4,18 @@ $repository = Split-Path -Parent $PSScriptRoot
 $state = Join-Path $repository '.codex/backup-task'
 New-Item -ItemType Directory -Path $state -Force | Out-Null
 $keyFile = Join-Path $state 'key.dpapi'
+# A key made under another Windows account or install cannot be unlocked here, and every backup
+# would fail. Keep that file aside (its old archives need it, or their portable recovery key) and
+# start a new key, so new backups work.
+if (Test-Path -LiteralPath $keyFile) {
+  try {
+    $null = (Get-Content -LiteralPath $keyFile -Raw).Trim() | ConvertTo-SecureString
+  } catch {
+    $aside = "$keyFile.unreadable-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
+    Move-Item -LiteralPath $keyFile -Destination $aside
+    Write-Warning "The existing backup key cannot be unlocked by this Windows account. It was kept as $aside. Archives made with it can only be opened with its portable recovery key (.etrk). A new key is being created; export a new portable recovery key afterwards (see BACKUP-RECOVERY.md)."
+  }
+}
 if (-not (Test-Path -LiteralPath $keyFile)) {
   $bytes = New-Object byte[] 32
   $generator = [Security.Cryptography.RandomNumberGenerator]::Create()

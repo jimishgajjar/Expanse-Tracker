@@ -9,7 +9,10 @@ export const emailConfigured = () => Boolean(RESEND_API_KEY);
  *  (so password-reset links are still discoverable in local dev). */
 export async function sendEmail(to: string, subject: string, html: string): Promise<void> {
   if (!RESEND_API_KEY) {
-    console.log(`\n──── [email:dev] no RESEND_API_KEY, logging instead ────\nTo: ${to}\nSubject: ${subject}\n${html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()}\n────────────────────────────────────────\n`);
+    // The link lives in an href, which stripping the tags would throw away, so list the links too.
+    const links = [...new Set([...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1].replace(/&amp;/g, "&")))];
+    const text = html.replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    console.log(`\n──── [email:dev] no RESEND_API_KEY, logging instead ────\nTo: ${to}\nSubject: ${subject}\n${text}\n${links.map((l) => `Link: ${l}`).join("\n")}\n────────────────────────────────────────\n`);
     return;
   }
   try {

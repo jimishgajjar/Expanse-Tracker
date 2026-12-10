@@ -22,7 +22,9 @@ $protectedKey = (Get-Content -LiteralPath $backupKeyFile -Raw).Trim() | ConvertT
 $keyPointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($protectedKey)
 try {
   $env:BACKUP_KEY = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($keyPointer)
-  $backupArguments = @('--production', '--env=.env.production.backup.local', '--encrypted', "--migrations=$Migrations")
+  # .env.backup.local wins when present: the older file can be left locked to a previous Windows account.
+  $envFile = if (Test-Path -LiteralPath (Join-Path $Repository '.env.backup.local')) { '.env.backup.local' } else { '.env.production.backup.local' }
+  $backupArguments = @('--production', "--env=$envFile", '--encrypted', "--migrations=$Migrations")
   if ($Report) { $backupArguments += '--report-production' }
   if ($VerifyFile) { $backupArguments += "--verify-encrypted=$VerifyFile" }
   if ($RecoveryDrill) { $backupArguments += '--recovery-drill' }
