@@ -658,3 +658,37 @@ export const cardDetails = pgTable("card_details", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 }, (t) => [index("card_details_ws_idx").on(t.workspaceId)]);
 
+// ── 0041: card emails from Gmail ─────────────────────────────────────────────
+// One member's Gmail link. The token is sealed (AES-256-GCM); it is never stored in the clear.
+export const gmailConnections = pgTable("gmail_connections", {
+  workspaceId: text("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  email: text("email").notNull(),
+  token: text("token").notNull(),
+  syncedAt: timestamp("synced_at"),
+  lastError: text("last_error"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, (t) => [primaryKey({ name: "gmail_connections_pk", columns: [t.workspaceId, t.userId] })]);
+
+// What was read from one card email. A suggestion only, until the member adds or ignores it.
+export const emailEntries = pgTable("email_entries", {
+  id: text("id").primaryKey(),
+  workspaceId: text("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  messageId: text("message_id").notNull(),
+  receivedAt: timestamp("received_at").notNull(),
+  sender: text("sender").notNull().default(""),
+  subject: text("subject").notNull().default(""),
+  kind: text("kind").notNull(),
+  amount: numeric("amount", { precision: 14, scale: 2 }),
+  merchant: text("merchant").notNull().default(""),
+  last4: text("last4"),
+  accountId: text("account_id").references(() => accounts.id, { onDelete: "set null" }),
+  onDate: date("on_date", { mode: "string" }).notNull(),
+  due: date("due", { mode: "string" }),
+  minimum: numeric("minimum", { precision: 14, scale: 2 }),
+  status: text("status").notNull().default("pending"),
+  decidedAt: timestamp("decided_at"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, (t) => [unique("email_entries_message").on(t.workspaceId, t.userId, t.messageId), index("email_entries_pending_idx").on(t.workspaceId, t.userId, t.status)]);
+
