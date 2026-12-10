@@ -110,6 +110,11 @@ export function CardsPage({ accounts, archived, categories, canEdit }: { account
                 You&apos;re reminded to enter each new bill the day after the statement day, then 3 days before it is due, on the due day, and once if it is late. This needs the card&apos;s statement day, and <Link href="/?tab=settings" className="text-link">Upcoming bills, card payments and income</Link> turned on in Settings.
               </p>
             )}
+            {cards.length > 0 && (
+              <p className="rounded-xl border border-border p-4 text-xs leading-relaxed text-muted-foreground">
+                Does your bank email you about purchases, payments and new bills? <Link href="/email-inbox" className="text-link">Read card emails from Gmail</Link> and approve each one, instead of typing it in.
+              </p>
+            )}
             {imports && cards.length > 0 && (
               <p className="rounded-xl border border-border p-4 text-xs leading-relaxed text-muted-foreground">
                 Missed a few purchases? <Link href="/imports" className="text-link">Import a card statement</Link> and tick the credit card option. Skip the rows that are your own bill payments.

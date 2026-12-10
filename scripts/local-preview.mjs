@@ -24,6 +24,7 @@ const env = {
   PLAID_SECRET: "",
   PLAID_SANDBOX_SECRET: "", PLAID_SANDBOX_CLIENT_ID: "", BANK_LOCAL_LINK: "", BANK_LOCAL_KEY: "",
   ...(bank && process.env.BANK_TOOLS_ENABLED === "1" ? sandboxEnvironment() : {}),
+  GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "", GMAIL_TOKEN_KEY: "",
   APP_URL: "http://127.0.0.1:"+port,
 };
 const command =
