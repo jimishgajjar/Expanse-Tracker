@@ -34,7 +34,7 @@ export function RadarPanel({
     >
       <div className="flex items-start justify-between gap-3 border-b border-border/60 p-4 sm:px-5">
         <div>
-          <h2 id="radar-title" className="text-lg font-semibold tracking-tight text-foreground">
+          <h2 id="radar-title" className="text-sm font-semibold tracking-tight text-foreground">
             On your radar
           </h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
@@ -50,7 +50,7 @@ export function RadarPanel({
         {/* 1. Budget Alerts */}
         {watch.length > 0 && (
           <div className="py-3">
-            <h3 className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-negative">
+            <h3 className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-negative">
               <CircleAlert className="size-3.5" aria-hidden />
               {watch.length} budget {watch.length === 1 ? "alert" : "alerts"}
             </h3>
@@ -79,10 +79,10 @@ export function RadarPanel({
                       </span>
                       <span
                         className={cn(
-                          "amount shrink-0 rounded px-1.5 py-0.5 text-xs font-bold",
+                          "amount shrink-0 rounded px-1.5 py-0.5 text-[11px] font-bold",
                           isCritical
                             ? "bg-negative/10 text-negative"
-                            : "bg-caution-surface text-caution ",
+                            : "bg-amber-500/10 text-amber-600 dark:text-amber-400",
                         )}
                       >
                         {used}% used
@@ -96,13 +96,13 @@ export function RadarPanel({
                       <div
                         className={cn(
                           "h-full rounded-full transition-[background-color] duration-150 motion-reduce:transition-none",
-                          isCritical ? "bg-negative" : "bg-caution",
+                          isCritical ? "bg-negative" : "bg-amber-500",
                         )}
                         style={{ width: `${Math.min(100, used)}%` }}
                       />
                     </div>
 
-                    <div className="mt-1.5 flex flex-wrap justify-between gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+                    <div className="mt-1.5 flex flex-wrap justify-between gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground">
                       <span>
                         {money(b.spent)} of {money(b.budget)}
                       </span>
@@ -123,10 +123,10 @@ export function RadarPanel({
         {upcoming.length > 0 && (
           <div className={cn("py-3", watch.length > 0 && "border-t border-border/60")}>
             <div className="mb-2 flex items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-muted-foreground">
+              <h3 className="text-xs font-semibold text-muted-foreground">
                 Next scheduled
               </h3>
-              <span className="text-xs font-medium text-muted-foreground">
+              <span className="text-[11px] font-medium text-muted-foreground">
                 {upcoming.length} upcoming
               </span>
             </div>
@@ -163,11 +163,11 @@ export function RadarPanel({
                           : isToday
                             ? "bg-brand/10 text-brand border border-brand/20"
                             : isTomorrow || days <= 3
-                              ? "bg-caution-surface text-caution border border-caution/30"
+                              ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20"
                               : "bg-muted text-foreground border border-border/40",
                       )}
                     >
-                      <span className="text-xs font-semibold text-muted-foreground">
+                      <span className="text-[11px] font-semibold text-muted-foreground">
                         {format(date, "MMM")}
                       </span>
                       <span className="amount text-sm font-bold leading-tight">
@@ -182,7 +182,7 @@ export function RadarPanel({
                         </span>
                         <span
                           className={cn(
-                            "text-xs font-medium",
+                            "text-[10px] font-medium",
                             isOverdue
                               ? "text-negative"
                               : isToday
@@ -193,7 +193,7 @@ export function RadarPanel({
                           {timing}
                         </span>
                       </div>
-                      <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                      <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
                         {r.commitmentType || "Recurring"} · {r.frequency}
                       </p>
                     </div>
@@ -209,7 +209,7 @@ export function RadarPanel({
                         {money(r.amount)}
                       </span>
                       {!r.autoPost && (
-                        <span className="block text-xs text-muted-foreground">
+                        <span className="block text-[10px] text-muted-foreground">
                           Est.
                         </span>
                       )}
@@ -230,7 +230,7 @@ export function RadarPanel({
             <p className="text-xs font-semibold text-foreground">
               Nothing needs your attention
             </p>
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground max-w-xs mx-auto">
+            <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground max-w-xs mx-auto">
               No budget alerts or scheduled payments to show.
             </p>
           </div>

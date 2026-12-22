@@ -29,7 +29,7 @@ export default async function Setup() {
   const panel="dashboard-panel page-section";
   return <PageShell back={{href:"/",label:"Overview"}} eyebrow={w.name} title="Set up your household" description="Return here from Settings to pick up where you left off." touch>
     <section className={panel} aria-labelledby="setup-progress">
-      <div className="flex items-center justify-between gap-3"><h2 id="setup-progress" className="text-lg font-semibold">Setup progress</h2>
+      <div className="flex items-center justify-between gap-3"><h2 id="setup-progress" className="text-sm font-semibold">Setup progress</h2>
         <span className="amount text-xs font-medium text-muted-foreground">{done} of {steps.length} done</span></div>
       <div className="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden><div className="h-full rounded-full bg-brand transition-[width]" style={{width:`${(done/steps.length)*100}%`}}/></div>
       <ol className="grid gap-x-6 gap-y-1 sm:grid-cols-2">{steps.map(([name,complete])=><li key={name} className="flex items-center gap-2 py-1 text-sm">

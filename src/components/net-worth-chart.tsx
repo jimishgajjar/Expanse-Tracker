@@ -49,7 +49,7 @@ export function NetWorthChart({ series }: { series: NetWorthPoint[] }) {
   const strokeColor = isUp ? "var(--positive)" : "var(--negative)";
 
   return (
-    <div className="dashboard-panel flex flex-col justify-between rounded-xl border border-border/80 bg-card p-4 sm:p-5">
+    <div className="dashboard-panel flex flex-col justify-between rounded-xl border border-border/80 bg-card p-4 sm:p-5 shadow-2xs">
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3">
           <div>
@@ -64,7 +64,7 @@ export function NetWorthChart({ series }: { series: NetWorthPoint[] }) {
           <div className={cn("flex items-center gap-2", Math.abs(activePct) > 999 && "hidden")}>
             <span
               className={cn(
-                "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold",
+                "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold",
                 activeChange >= 0
                   ? "bg-positive/10 text-positive"
                   : "bg-negative/10 text-negative",
@@ -83,14 +83,14 @@ export function NetWorthChart({ series }: { series: NetWorthPoint[] }) {
         {/* Active Value Display Bar */}
         <div className="mt-3 flex items-baseline justify-between">
           <div className="min-w-0">
-            <span className="text-xs font-medium text-muted-foreground">
+            <span className="text-[11px] font-medium text-muted-foreground">
               {hoverIndex !== null ? monthLabel(activePoint.key) : "Now"}
             </span>
             <div className="amount text-2xl font-bold tracking-tight text-foreground">
               {money(activePoint.value)}
             </div>
           </div>
-          <div className="text-right text-xs text-muted-foreground">
+          <div className="text-right text-[11px] text-muted-foreground">
             <span>Overall: </span>
             <span
               className={cn(
@@ -183,9 +183,9 @@ export function NetWorthChart({ series }: { series: NetWorthPoint[] }) {
         </svg>
 
         {/* X-Axis Month Legend */}
-        <div className="mt-2 flex justify-between text-xs font-medium text-muted-foreground">
+        <div className="mt-2 flex justify-between text-[11px] font-medium text-muted-foreground">
           <span>{monthLabel(series[0].key)}</span>
-          <span className="text-xs text-muted-foreground/60">Hover to inspect point</span>
+          <span className="text-[10px] text-muted-foreground/60">Hover to inspect point</span>
           <span>{monthLabel(series[series.length - 1].key)}</span>
         </div>
       </div>

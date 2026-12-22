@@ -60,7 +60,7 @@ export function AccountSharing({account,initial}:{account:string;initial:Options
     </section>
     {message && <p role="status" className="rounded-lg border p-3 text-sm">{message}</p>}
     {preview && <><div className="rounded-xl border border-brand/30 p-4">
-      <h2 className="text-lg font-semibold">Preview for {preview.audience.name || preview.audience.email}</h2>
+      <h2 className="text-sm font-semibold">Preview for {preview.audience.name || preview.audience.email}</h2>
       <p className="mt-1 text-xs text-muted-foreground">{preview.audience.email} · {preview.audience.household}</p>
     </div>
       <AccountShareReport key={preview.token} report={preview.report} photoUrl={r=>endpoint+"?"+new URLSearchParams({account,photo:r.photo!,v:r.fingerprint!})}/>

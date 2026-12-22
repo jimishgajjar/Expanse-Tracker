@@ -45,7 +45,7 @@ export function LoginForm({ next }: { next: string }) {
               type="email"
               autoComplete="email"
               placeholder="name@example.com"
-              className="h-11 rounded-xl border-border/80 bg-muted/30 pl-10 pr-3 text-sm transition-all hover:bg-muted/50 focus-visible:border-brand focus-visible:bg-background focus-visible:ring-2 focus-visible:ring-brand/20"
+              className="h-11 rounded-xl border-border/80 bg-muted/30 pl-10 pr-3 text-sm transition-all hover:bg-muted/50 focus-visible:border-brand focus-visible:bg-background focus-visible:ring-2 focus-visible:ring-brand/20 shadow-2xs"
               autoFocus
               required
             />
@@ -75,7 +75,7 @@ export function LoginForm({ next }: { next: string }) {
               type={showPassword ? "text" : "password"}
               autoComplete="current-password"
               placeholder="••••••••"
-              className="h-11 rounded-xl border-border/80 bg-muted/30 pl-10 pr-10 text-sm transition-all hover:bg-muted/50 focus-visible:border-brand focus-visible:bg-background focus-visible:ring-2 focus-visible:ring-brand/20"
+              className="h-11 rounded-xl border-border/80 bg-muted/30 pl-10 pr-10 text-sm transition-all hover:bg-muted/50 focus-visible:border-brand focus-visible:bg-background focus-visible:ring-2 focus-visible:ring-brand/20 shadow-2xs"
               required
             />
             <button
@@ -97,7 +97,7 @@ export function LoginForm({ next }: { next: string }) {
 
         <Button
           type="submit"
-          className="group mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-md bg-primary text-base text-primary-foreground font-bold hover:bg-primary-hover active:scale-[0.99] transition-all"
+          className="group mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand text-brand-foreground font-semibold shadow-xs hover:bg-brand/90 hover:shadow-md active:scale-[0.99] transition-all"
           disabled={pending}
         >
           {pending ? (
@@ -118,7 +118,7 @@ export function LoginForm({ next }: { next: string }) {
           <span className="w-full border-t border-border/70" />
         </div>
         <div className="relative flex justify-center text-xs">
-          <span className="bg-background px-2 text-xs font-medium text-muted-foreground">
+          <span className="bg-background px-2 text-[11px] font-medium text-muted-foreground">
             Don&apos;t have an account?
           </span>
         </div>

@@ -109,7 +109,7 @@ export function TrendChart({
           </div>
         ) : (
           <>
-            <p className="mb-3 text-xs text-muted-foreground">
+            <p className="mb-3 text-[11px] text-muted-foreground">
               Hover or tap a bar, or use the arrow buttons to inspect exact totals.
             </p>
 
@@ -117,7 +117,7 @@ export function TrendChart({
               {/* Y-axis markers */}
               <div
                 aria-hidden
-                className="flex h-44 min-w-12 shrink-0 flex-col justify-between text-right text-xs font-medium text-muted-foreground tabular-nums select-none"
+                className="flex h-44 min-w-12 shrink-0 flex-col justify-between text-right text-[10px] font-medium text-muted-foreground tabular-nums select-none"
               >
                 <span>{axisMoney(max)}</span>
                 <span>{axisMoney(0)}</span>
@@ -188,7 +188,7 @@ export function TrendChart({
                           </span>
                         </span>
 
-                        <span className="relative mt-2 block h-6 text-xs font-medium leading-4 text-muted-foreground">
+                        <span className="relative mt-2 block h-6 text-[10px] font-medium leading-4 text-muted-foreground">
                           {i % Math.max(1, Math.ceil(data.length / 8)) === 0 && (
                             <span className={cn("absolute left-1/2 -translate-x-1/2 whitespace-nowrap", isSelected && "text-foreground")}>
                               {d.label}
@@ -228,7 +228,7 @@ export function TrendChart({
                       </span>
                       <span
                         className={cn(
-                          "amount rounded px-1.5 py-0.2 text-xs font-semibold",
+                          "amount rounded px-1.5 py-0.2 text-[11px] font-semibold",
                           selectedNet >= 0
                             ? "bg-positive/10 text-positive"
                             : "bg-negative/10 text-negative",

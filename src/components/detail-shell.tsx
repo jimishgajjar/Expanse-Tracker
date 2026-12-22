@@ -3,22 +3,18 @@ import { BrandMark } from "@/components/brand-mark";
 import type { ReactNode } from "react";
 import {
   ArrowLeft,
-  CalendarCheck,
-  CalendarDays,
-  ChevronDown,
-  CreditCard,
-  Download,
-  Handshake,
+  ArrowLeftRight,
+  ChartNoAxesCombined,
   House,
-  Menu,
-  Receipt,
-  Repeat,
+  Landmark,
+  CalendarDays,
   Settings,
+  Download,
   Tags,
+  Repeat,
   Target,
-  TrendingUp,
+  Handshake,
   Users,
-  Wallet,
 } from "lucide-react";
 import { ThemeToggle } from "./theme-toggle";
 import { Icon } from "./icon";
@@ -29,27 +25,17 @@ import { isPersonalLedger, trackerExportHref } from "@/lib/household-access";
 
 const links = [
   { label: "Overview", href: "/", icon: House },
-  { label: "Activity", href: "/?tab=transactions", icon: Receipt },
-  { label: "Accounts", href: "/?tab=accounts", icon: Wallet },
-  { label: "Credit cards", href: "/?tab=cards", icon: CreditCard },
+  { label: "Activity", href: "/?tab=transactions", icon: ArrowLeftRight },
+  { label: "Accounts", href: "/?tab=accounts", icon: Landmark },
   { label: "Planning", href: "/?tab=planning", icon: CalendarDays },
-  { label: "Insights", href: "/?tab=analytics", icon: TrendingUp },
+  { label: "Insights", href: "/?tab=analytics", icon: ChartNoAxesCombined },
 ];
 const manage = [
-  { label: "Monthly review", href: "/?tab=review", icon: CalendarCheck },
   { label: "Categories", href: "/?tab=categories", icon: Tags },
   { label: "Subscriptions & bills", href: "/?tab=recurring", icon: Repeat },
   { label: "Savings goals", href: "/?tab=goals", icon: Target },
   { label: "Shared expenses", href: "/?tab=split", icon: Handshake },
   { label: "Members & sharing", href: "/?tab=members", icon: Users },
-];
-/** The phone bar matches the one on the main pages. */
-const phone = [
-  { label: "Home", href: "/", icon: House },
-  { label: "Activity", href: "/?tab=transactions", icon: Receipt },
-  { label: "Accounts", href: "/?tab=accounts", icon: Wallet },
-  { label: "Insights", href: "/?tab=analytics", icon: TrendingUp },
-  { label: "More", href: "/?tab=more", icon: Menu },
 ];
 
 export async function DetailShell({
@@ -66,7 +52,6 @@ export async function DetailShell({
   title: string;
 }) {
   const workspace = await getActiveWorkspaceId();
-  const here = section === "Accounts" ? "Accounts" : "Activity";
   return (
     <div className="app-shell min-h-dvh">
       <a
@@ -75,37 +60,58 @@ export async function DetailShell({
       >
         Skip to content
       </a>
-      <aside className="sign-rail fixed inset-y-0 left-0 z-30 hidden w-60 flex-col overflow-y-auto px-3 py-5 lg:flex">
-        <Link href="/" className="mb-6 flex items-center gap-3 rounded-md px-2">
-          <BrandMark className="size-9" />
-          <span className="text-lg font-bold leading-tight text-white">Expense Tracker</span>
-        </Link>
-        <nav aria-label="Main navigation" className="grid gap-1">
-          {links.map((link) => (
-            <Link
-              key={link.label}
-              href={link.href}
-              className={cn("nav-item", link.label === here && "nav-item-active")}
-            >
-              <link.icon className="size-5" />
-              <span>{link.label}</span>
-            </Link>
-          ))}
-        </nav>
-        <details className="disclosure mt-1">
-          <summary className="nav-item">More tools <ChevronDown className="size-4" aria-hidden /></summary>
-          <nav aria-label="More tools" className="grid gap-1 pt-1">
-            {manage.map((link) => (
-              <Link key={link.href} href={link.href} className="nav-item">
-                <link.icon className="size-5" />
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 min-w-60 max-w-60 shrink-0 flex-col overflow-y-auto border-r border-border/80 bg-sidebar px-3 py-4 lg:flex">
+        <div className="mb-6 flex items-center justify-between px-3">
+          <Link href="/" className="flex items-center gap-2.5 group">
+            <BrandMark className="size-8 text-brand" />
+            <div>
+              <span className="font-display block text-base font-semibold text-foreground group-hover:text-brand transition-colors">
+                Expense Tracker
+              </span>
+              <span className="block text-[10px] font-medium text-muted-foreground">
+                {workspace && isPersonalLedger(workspace) ? "Private ledger" : "Tracker"}
+              </span>
+            </div>
+          </Link>
+        </div>
+        <div>
+          <p className="px-3 pb-2 text-xs font-medium text-muted-foreground">
+            Navigation
+          </p>
+          <nav aria-label="Main navigation" className="space-y-1">
+            {links.map((link) => (
+              <Link
+                key={link.label}
+                href={link.href}
+                className={cn(
+                  "nav-item",
+                  (section === "Accounts"
+                    ? link.label === "Accounts"
+                    : link.label === "Activity") && "nav-item-active font-semibold",
+                )}
+              >
+                <link.icon className="size-4" />
                 <span>{link.label}</span>
               </Link>
             ))}
           </nav>
-        </details>
-        <div className="mt-4 border-t border-sidebar-border pt-4">
-          <p className="rail-label px-3 pb-1 text-sm">Your accounts</p>
-          <nav aria-label="Your accounts" className="grid grid-cols-[minmax(0,1fr)] gap-1">
+        </div>
+        <div className="mt-5 border-t border-border/60 pt-4">
+          <p className="px-3 pb-2 text-xs font-medium text-muted-foreground">Manage</p>
+          <nav aria-label="Manage" className="space-y-1">
+            {manage.map((link) => (
+              <Link key={link.href} href={link.href} className="nav-item">
+                <link.icon className="size-4" />
+                <span>{link.label}</span>
+              </Link>
+            ))}
+          </nav>
+        </div>
+        <div className="mt-5 min-h-0 flex-1 overflow-y-auto border-t border-border/60 pt-4">
+          <p className="px-3 pb-2 text-xs font-medium text-muted-foreground">
+            Your accounts
+          </p>
+          <nav aria-label="Your accounts" className="space-y-1">
             {accounts
               .filter((a) => !a.archived || a.id === accountId)
               .map((a) => (
@@ -113,45 +119,51 @@ export async function DetailShell({
                   key={a.id}
                   href={`/accounts/${a.id}`}
                   aria-current={a.id === accountId ? "page" : undefined}
-                  className={cn("nav-item", a.id === accountId && "bg-sidebar-accent !font-bold !text-white")}
+                  className={cn(
+                    "nav-item",
+                    a.id === accountId && "nav-item-active font-semibold",
+                  )}
                 >
-                  <Icon name={a.icon} size={20} />
-                  <span className="min-w-0 truncate" title={a.name}>{a.name}</span>
+                  <span style={{ color: a.color }}>
+                    <Icon name={a.icon} size={16} />
+                  </span>
+                  <span className="truncate">{a.name}</span>
                 </Link>
               ))}
           </nav>
         </div>
-        <div className="mt-auto grid shrink-0 gap-1 pt-4">
-          <Link href="/?tab=settings" className="nav-item">
-            <Settings className="size-5" />
+        <div className="mt-auto shrink-0 space-y-1 border-t border-border/60 pt-4">
+          <Link href="/?tab=settings" className="nav-item group">
+            <Settings className="size-[18px] text-muted-foreground group-hover:text-foreground transition-colors" />
             <span>Settings</span>
           </Link>
-          <a href={trackerExportHref(workspace)} className="nav-item">
-            <Download className="size-5" />
+          <a href={trackerExportHref(workspace)} className="nav-item group">
+            <Download className="size-[18px] text-muted-foreground group-hover:text-foreground transition-colors" />
             <span>Export data</span>
           </a>
         </div>
       </aside>
       <div className="min-w-0 lg:pl-60">
-        <header className="flex min-h-16 items-center justify-between gap-3 border-b border-border bg-card px-4 sm:px-6 pt-safe">
+        <header className="flex h-12 items-center justify-between gap-3 border-b border-border/70 bg-card px-4 sm:px-6 pt-safe">
           <div className="flex min-w-0 items-center gap-3">
             <Link
               href={
                 section === "Accounts" ? "/?tab=accounts" : "/?tab=transactions"
               }
               aria-label={`Back to ${section === "Accounts" ? "accounts" : "activity"}`}
-              className="grid size-10 shrink-0 place-items-center rounded-md border border-input hover:bg-muted transition-colors"
+              className="grid size-9 shrink-0 place-items-center rounded-lg border border-border/70 hover:bg-muted transition-colors"
             >
               <ArrowLeft className="size-4" />
             </Link>
-            <p className="truncate text-base font-semibold">
-              {title}<span className="sr-only"> in {section}{workspace && isPersonalLedger(workspace) ? ", private ledger" : ""}</span>
+            <p className="truncate text-sm font-medium">
+              <span className="text-muted-foreground">{section} / </span>
+              <span className="text-foreground font-semibold">{title}</span>
             </p>
           </div>
           <div className="flex items-center gap-2">
             <Link
               href="/?tab=settings"
-              className="grid size-10 place-items-center rounded-md border border-input text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+              className="grid size-9 place-items-center rounded-lg border border-border/70 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
               title="Settings"
               aria-label="Settings"
             >
@@ -162,7 +174,7 @@ export async function DetailShell({
         </header>
         <main
           id="detail-content"
-          className="mobile-nav-content mx-auto max-w-[1280px] px-4 pt-5 pb-28 sm:px-6 sm:pt-6 lg:px-8 lg:pb-8"
+          className="mobile-nav-content mx-auto max-w-[1440px] px-4 pt-5 pb-28 sm:px-6 sm:pt-6 lg:px-8 lg:pb-8"
         >
           {children}
         </main>
@@ -171,15 +183,15 @@ export async function DetailShell({
         aria-label="Mobile navigation"
         className="mobile-tab-bar"
       >
-        {phone.map((link) => (
+        {links.map((link) => (
           <Link
             key={link.label}
             href={link.href}
-            aria-current={link.label === here ? "page" : undefined}
+            aria-current={link.label === (section === "Accounts" ? "Accounts" : "Activity") ? "page" : undefined}
             className="mobile-tab-item"
           >
             <link.icon aria-hidden="true" className="mobile-tab-icon" />
-            <span>{link.label}</span>
+            <span>{link.label === "Overview" ? "Home" : link.label}</span>
           </Link>
         ))}
       </nav>

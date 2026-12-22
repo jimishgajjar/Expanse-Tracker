@@ -97,7 +97,7 @@ export function QuickCapture({ accounts, categories, onFill }: {
           </>
         )}
       </div>
-      {camera && <p className="text-xs text-muted-foreground">Receipt photos are read by Claude and not stored.</p>}
+      {camera && <p className="text-[11px] text-muted-foreground">Receipt photos are read by Claude and not stored.</p>}
     </div>
   );
 }

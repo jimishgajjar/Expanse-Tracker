@@ -40,7 +40,7 @@ export function QuickEntryChips({
   if (!usable.length) return null;
   return (
     <div className="min-w-0">
-      <p className="mb-1.5 flex items-center gap-1 text-xs font-medium text-muted-foreground">
+      <p className="mb-1.5 flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
         <Zap className="size-3" aria-hidden /> Quick add
       </p>
       <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">

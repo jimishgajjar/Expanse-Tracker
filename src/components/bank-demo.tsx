@@ -425,7 +425,7 @@ export function BankDemo() {
                           </span>
                           <span
                             className={cn(
-                              "mt-1 block text-xs",
+                              "mt-1 block text-[11px]",
                               row.review === "changed"
                                 ? "text-negative"
                                 : "text-muted-foreground",
@@ -503,7 +503,7 @@ export function BankDemo() {
                   <div className="mb-3 flex size-9 items-center justify-center rounded-lg bg-brand/10 text-brand">
                     <Check className="size-5" />
                   </div>
-                  <h2 className="text-lg font-semibold">
+                  <h2 className="text-sm font-semibold">
                     A decision for every entry
                   </h2>
                   <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
@@ -576,7 +576,7 @@ function ConnectionCard({
             {bankNames[bank]}
           </span>
           <div>
-            <h2 className="text-lg font-semibold">
+            <h2 className="text-sm font-semibold">
               {bankNames[bank]} sample account
             </h2>
             <p className="text-xs text-muted-foreground">
@@ -587,7 +587,7 @@ function ConnectionCard({
         </div>
         <span
           className={cn(
-            "rounded-md px-2 py-1 text-xs font-medium",
+            "rounded-md px-2 py-1 text-[11px] font-medium",
             connection.status === "connected"
               ? "bg-brand/10 text-brand"
               : "bg-muted text-muted-foreground",
@@ -758,8 +758,8 @@ function ReviewCard({
         <p className="text-xs text-muted-foreground">
           {bankNames[row.bank]} · {shortDate(row.date)} · {row.status}
         </p>
-        <h2 className="mt-1 text-lg font-semibold">{row.description}</h2>
-        <p className="mt-2 text-2xl tabular-nums">
+        <h2 className="mt-1 text-base font-semibold">{row.description}</h2>
+        <p className="mt-2 font-mono text-2xl tabular-nums">
           {row.cents < 0 ? "+" : "−"}
           {money(Math.abs(row.cents), row.currency)}
         </p>
@@ -927,7 +927,7 @@ function ReviewCard({
           </Button>
         </>
       )}
-      <p className="border-t pt-3 text-xs leading-relaxed text-muted-foreground">
+      <p className="border-t pt-3 text-[11px] leading-relaxed text-muted-foreground">
         Every action on this page applies to sample data only. Your application
         accounts and balances are separate.
       </p>
@@ -942,7 +942,7 @@ function DemoLedger({ state }: { state: DemoState }) {
       aria-labelledby="ledger-heading"
     >
       <div className="border-b p-4">
-        <h2 id="ledger-heading" className="text-lg font-semibold">
+        <h2 id="ledger-heading" className="text-sm font-semibold">
           Demo ledger
         </h2>
         <p className="mt-1 text-xs text-muted-foreground">
@@ -954,10 +954,10 @@ function DemoLedger({ state }: { state: DemoState }) {
         {demoAccounts.map((account) => (
           <div key={account.id} className="p-4">
             <p className="text-xs text-muted-foreground">{account.name}</p>
-            <p className="mt-1 text-xl font-semibold tabular-nums">
+            <p className="mt-1 font-mono text-xl font-semibold tabular-nums">
               {money(ledgerBalance(state, account.id))}
             </p>
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="mt-1 text-[11px] text-muted-foreground">
               Sample opening balance {money(account.openingCents)} · never
               overwritten by sync
             </p>
@@ -985,7 +985,7 @@ function DemoLedger({ state }: { state: DemoState }) {
                   }
                 </span>
               </span>
-              <span className="shrink-0 tabular-nums">
+              <span className="shrink-0 font-mono">
                 {row.cents < 0 ? "+" : "−"}
                 {money(Math.abs(row.cents))}
               </span>
@@ -999,7 +999,7 @@ function DemoLedger({ state }: { state: DemoState }) {
               <span>
                 Transfer · {row.from} → {row.to}
               </span>
-              <span className="tabular-nums">{money(row.cents)}</span>
+              <span className="font-mono">{money(row.cents)}</span>
             </li>
           ))}
         </ul>

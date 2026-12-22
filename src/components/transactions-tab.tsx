@@ -196,12 +196,12 @@ export function TransactionsTab({
       >
         {isTransfer ? (
           <>
-            <div className="rounded-xl border border-border bg-card p-4 sm:p-5 flex items-center justify-between">
+            <div className="rounded-2xl border border-border/70 bg-card p-4 sm:p-5 shadow-xs flex items-center justify-between">
               <div>
                 <span className="text-xs font-semibold text-muted-foreground">
                   Transfers Count
                 </span>
-                <p className="text-2xl font-bold text-foreground mt-0.5 tabular-nums">
+                <p className="font-mono text-2xl font-bold text-foreground mt-0.5 tabular-nums">
                   {total}
                 </p>
               </div>
@@ -209,12 +209,12 @@ export function TransactionsTab({
                 Transfers
               </span>
             </div>
-            <div className="rounded-xl border border-border bg-card p-4 sm:p-5 flex items-center justify-between">
+            <div className="rounded-2xl border border-border/70 bg-card p-4 sm:p-5 shadow-xs flex items-center justify-between">
               <div>
                 <span className="text-xs font-semibold text-muted-foreground">
                   Total Transferred
                 </span>
-                <p className="text-2xl font-bold text-foreground mt-0.5 tabular-nums">
+                <p className="font-mono text-2xl font-bold text-foreground mt-0.5 tabular-nums">
                   {money(transferTotal)}
                 </p>
               </div>
@@ -225,12 +225,12 @@ export function TransactionsTab({
           </>
         ) : (
           <>
-            <div className="rounded-xl border border-border bg-card p-4 sm:p-5 flex items-center justify-between">
+            <div className="rounded-2xl border border-border/70 bg-card p-4 sm:p-5 shadow-xs flex items-center justify-between">
               <div>
                 <span className="text-xs font-semibold text-muted-foreground">
                   Income
                 </span>
-                <p className="text-2xl font-bold text-positive mt-0.5 tabular-nums">
+                <p className="font-mono text-2xl font-bold text-positive mt-0.5 tabular-nums">
                   {money(totals.inc)}
                 </p>
               </div>
@@ -239,12 +239,12 @@ export function TransactionsTab({
               </span>
             </div>
 
-            <div className="rounded-xl border border-border bg-card p-4 sm:p-5 flex items-center justify-between">
+            <div className="rounded-2xl border border-border/70 bg-card p-4 sm:p-5 shadow-xs flex items-center justify-between">
               <div>
                 <span className="text-xs font-semibold text-muted-foreground">
                   Expenses
                 </span>
-                <p className="text-2xl font-bold text-negative mt-0.5 tabular-nums">
+                <p className="font-mono text-2xl font-bold text-negative mt-0.5 tabular-nums">
                   {money(totals.exp)}
                 </p>
               </div>
@@ -253,14 +253,14 @@ export function TransactionsTab({
               </span>
             </div>
 
-            <div className="rounded-xl border border-border bg-card p-4 sm:p-5 flex items-center justify-between">
+            <div className="rounded-2xl border border-border/70 bg-card p-4 sm:p-5 shadow-xs flex items-center justify-between">
               <div>
                 <span className="text-xs font-semibold text-muted-foreground">
                   Net Balance
                 </span>
                 <p
                   className={cn(
-                    "text-2xl font-bold mt-0.5 tabular-nums",
+                    "font-mono text-2xl font-bold mt-0.5 tabular-nums",
                     totals.net >= 0 ? "text-positive" : "text-negative",
                   )}
                 >
@@ -283,7 +283,7 @@ export function TransactionsTab({
       <div className="space-y-4">
         {/* Segmented Glass Pillbox */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="segmented">
+          <div className="inline-flex rounded-xl bg-muted/70 p-1 border border-border/60 gap-1 shadow-2xs">
             {TYPE_TABS.map((t) => (
               <button
                 key={t.value}
@@ -293,7 +293,13 @@ export function TransactionsTab({
                   if (t.value === "transfer") pickCategory("all");
                 }}
                 aria-pressed={tab === t.value}
-                              >
+                className={cn(
+                  "min-h-8 rounded-lg px-3.5 py-1 text-xs font-semibold transition-all duration-200 active:scale-[0.98]",
+                  tab === t.value
+                    ? "bg-card text-foreground shadow-xs font-bold"
+                    : "text-muted-foreground hover:text-foreground hover:bg-card/50",
+                )}
+              >
                 {t.label}
               </button>
             ))}
@@ -385,7 +391,7 @@ export function TransactionsTab({
             )}
           </div>
         ) : (
-          <div className="rounded-xl border border-border bg-card p-4 sm:p-6">
+          <div className="rounded-2xl border border-border/70 bg-card p-4 sm:p-6 shadow-xs">
             {tab === "all" ? (
               <ActivityRows
                 entries={activity.slice(start, start + pageSize)}
@@ -456,7 +462,7 @@ export function TransactionsTab({
                 >
                   <ChevronLeft className="size-4" />
                 </Button>
-                <span className="min-w-[3.5rem] text-center tabular-nums text-xs">
+                <span className="min-w-[3.5rem] text-center font-mono text-xs">
                   {curPage} / {pageCount}
                 </span>
                 <Button

@@ -3,13 +3,6 @@
 @import "shadcn/tailwind.css";
 @import "./base.css" layer(base);
 
-/* Overpass sets its middle dot tight against the next word; take that one mark from the system font. */
-@font-face {
-  font-family: "Sign Dot";
-  src: local("Segoe UI"), local("Helvetica Neue"), local("Arial"), local("Roboto");
-  unicode-range: U+00B7;
-}
-
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
@@ -18,16 +11,8 @@
   --font-sans: var(--font-sans);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
-  --font-display: var(--font-sans);
-  --color-signal: var(--signal);
-  --color-caution: var(--caution);
-  --color-caution-surface: var(--caution-surface);
-  --color-primary-hover: var(--primary-hover);
-  /* One reading scale. Nothing in the app is set smaller than text-xs (14px). */
-  --text-xs: 0.875rem;
-  --text-xs--line-height: 1.45;
-  --text-sm: 0.9375rem;
-  --text-sm--line-height: 1.5;
+  --font-display: var(--font-display);
+  --color-brass: var(--brass);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -81,41 +66,38 @@
 }
 
 :root {
-  /* "Clear signs": wayfinding boards. Ink panels carry the one answer that matters, sign yellow
-     marks where you are and the main action, and blue is only ever a link or a measure. */
-  --background: #eef1f4;
-  --foreground: #16202c;
+  /* "Intaglio": the inks of a cheque or banknote. Cool green-white paper, deep
+     engraving green, a seal red for money going out, and brass used sparingly. */
+  --background: #f3f6f4;
+  --foreground: #10261f;
   --card: #ffffff;
-  --card-foreground: #16202c;
+  --card-foreground: #10261f;
   --popover: #ffffff;
-  --popover-foreground: #16202c;
-  --primary: #ffcb1f;
-  --primary-hover: #f0b800;
-  --primary-foreground: #16202c;
-  --signal: #ffcb1f;
-  --brand: #0a56a8;
+  --popover-foreground: #10261f;
+  --primary: #0d6e55;
+  --primary-foreground: #ffffff;
+  --brand: #0d6e55;
   --brand-foreground: #ffffff;
-  /* Ink: the sign board (main panel, menu, landing). */
-  --brand-deep: #16202c;
-  --brand-deep-foreground: #ffffff;
-  --hover: rgba(22, 32, 44, 0.05);
-  --canvas-muted: rgba(22, 32, 44, 0.03);
-  --secondary: #e3e8ed;
-  --secondary-foreground: #16202c;
-  --muted: #e6ebf0;
-  --muted-foreground: #4a5866;
-  --accent: #dfe5eb;
-  --accent-foreground: #16202c;
-  --destructive: #b3261e;
-  --positive: #0a6b40;
+  /* Engraving green: the one dark ground (balance panels, landing hero). */
+  --brand-deep: #0b3d31;
+  --brand-deep-foreground: #e9f3ee;
+  --brass: #a87a2f;
+  --hover: rgba(16, 38, 31, 0.05);
+  --canvas-muted: rgba(16, 38, 31, 0.025);
+  --secondary: #e8eeea;
+  --secondary-foreground: #10261f;
+  --muted: #e8eeea;
+  --muted-foreground: #56685f;
+  --accent: #e1e9e4;
+  --accent-foreground: #10261f;
+  --destructive: #b23a2e;
+  --positive: #0d6e55;
   --positive-foreground: #ffffff;
-  --negative: #b3261e;
+  --negative: #b23a2e;
   --negative-foreground: #ffffff;
-  --caution: #7a4a00;
-  --caution-surface: #fff1c7;
-  --border: #d3dae1;
-  --input: #8391a0;
-  --ring: #0a56a8;
+  --border: #dbe3de;
+  --input: #ccd6d0;
+  --ring: #0d6e55;
   /* Chart colours, validated for colour-blind readers on the card surface (lib/chart-colors.ts). */
   --flow-in: #16a374;
   --flow-out: #a8322a;
@@ -126,58 +108,55 @@
   --series-5: #6250d6;
   --series-6: #e87ba4;
   --series-other: #98a39d;
-  --chart-1: #0a56a8;
-  --chart-2: #16a374;
-  --chart-3: #b87a00;
-  --chart-4: #b3261e;
-  --chart-5: #6250d6;
+  --chart-1: #0d6e55;
+  --chart-2: #2f6f9e;
+  --chart-3: #a87a2f;
+  --chart-4: #b23a2e;
+  --chart-5: #6b5b95;
   --radius: 0.5rem;
-  --sidebar: #16202c;
-  --sidebar-foreground: #dfe5ec;
-  --sidebar-primary: #ffcb1f;
-  --sidebar-primary-foreground: #16202c;
-  --sidebar-accent: #263443;
-  --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #33424f;
-  --sidebar-ring: #ffcb1f;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #10261f;
+  --sidebar-primary: #0d6e55;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e8eeea;
+  --sidebar-accent-foreground: #10261f;
+  --sidebar-border: #dbe3de;
+  --sidebar-ring: #0d6e55;
 }
 
-/* Dark: the same signs at night. */
+/* Dark: the same inks under lamplight. Green-black paper, pale engraving lines. */
 .dark {
-  --background: #0c131b;
-  --foreground: #eef2f6;
-  --card: #17212c;
-  --card-foreground: #eef2f6;
-  --popover: #1d2935;
-  --popover-foreground: #eef2f6;
-  --primary: #ffcb1f;
-  --primary-hover: #ffd95c;
-  --primary-foreground: #16202c;
-  --signal: #ffcb1f;
-  --brand: #8cc2ff;
-  --brand-foreground: #0c131b;
-  --brand-deep: #263648;
-  --brand-deep-foreground: #ffffff;
-  --hover: rgba(238, 242, 246, 0.06);
-  --canvas-muted: rgba(238, 242, 246, 0.03);
-  --secondary: #233140;
-  --secondary-foreground: #eef2f6;
-  --muted: #223040;
-  --muted-foreground: #b0bcc9;
-  --accent: #2a3a4b;
-  --accent-foreground: #eef2f6;
-  --destructive: #ff9d92;
-  --positive: #63d29b;
-  --positive-foreground: #0c131b;
-  --negative: #ff9d92;
+  --background: #0a1512;
+  --foreground: #e4eee8;
+  --card: #0f1f1a;
+  --card-foreground: #e4eee8;
+  --popover: #13261f;
+  --popover-foreground: #e4eee8;
+  --primary: #4fbf98;
+  --primary-foreground: #062019;
+  --brand: #4fbf98;
+  --brand-foreground: #062019;
+  --brand-deep: #0e3a2f;
+  --brand-deep-foreground: #e9f3ee;
+  --brass: #d6a95e;
+  --hover: rgba(228, 238, 232, 0.06);
+  --canvas-muted: rgba(228, 238, 232, 0.03);
+  --secondary: #16291f;
+  --secondary-foreground: #e4eee8;
+  --muted: #15271f;
+  --muted-foreground: #96aaa0;
+  --accent: #1a2f26;
+  --accent-foreground: #e4eee8;
+  --destructive: #ef8a7d;
+  --positive: #4fbf98;
+  --positive-foreground: #062019;
+  --negative: #ef8a7d;
   --negative-foreground: #2a0c08;
-  --caution: #ffd56b;
-  --caution-surface: #3a2f10;
-  --border: #2d3b4a;
-  --input: #64788d;
-  --ring: #8cc2ff;
+  --border: #22352d;
+  --input: #2c4338;
+  --ring: #4fbf98;
   --flow-in: #1ea97b;
-  --flow-out: #b8453d;
+  --flow-out: #b5423a;
   --series-1: #199e70;
   --series-2: #d95926;
   --series-3: #3987e5;
@@ -185,19 +164,19 @@
   --series-5: #9085e9;
   --series-6: #d55181;
   --series-other: #6f7d76;
-  --chart-1: #8cc2ff;
-  --chart-2: #63d29b;
-  --chart-3: #ffcb1f;
-  --chart-4: #ff9d92;
-  --chart-5: #b3aaf5;
-  --sidebar: #131c26;
-  --sidebar-foreground: #dfe5ec;
-  --sidebar-primary: #ffcb1f;
-  --sidebar-primary-foreground: #16202c;
-  --sidebar-accent: #223040;
-  --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #2d3b4a;
-  --sidebar-ring: #ffcb1f;
+  --chart-1: #4fbf98;
+  --chart-2: #6fa8d6;
+  --chart-3: #d6a95e;
+  --chart-4: #ef8a7d;
+  --chart-5: #a596cf;
+  --sidebar: #0c1a16;
+  --sidebar-foreground: #e4eee8;
+  --sidebar-primary: #4fbf98;
+  --sidebar-primary-foreground: #062019;
+  --sidebar-accent: #15271f;
+  --sidebar-accent-foreground: #e4eee8;
+  --sidebar-border: #1e3029;
+  --sidebar-ring: #4fbf98;
 }
 
 @layer base {
@@ -205,7 +184,7 @@
     @apply border-border outline-ring/50;
   }
   html {
-    font-family: "Sign Dot", var(--font-sans), system-ui, sans-serif;
+    @apply font-sans;
     scroll-behavior: smooth;
   }
   body {
@@ -290,54 +269,88 @@
 /* Household workspace: content stays readable; navigation recedes. */
 .app-shell, .workspace-surface { background: var(--background); }
 
-/* The headline figure on a sign board. */
-.display-figure { font-weight: 700; line-height: 1.05; letter-spacing: -0.02em; font-variant-numeric: lining-nums tabular-nums; }
+/* Display voice: page titles and headline balances, set like engraved numerals. */
+.font-display, .display-figure {
+  font-family: var(--font-display), ui-serif, Georgia, serif;
+  font-optical-sizing: auto;
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: -0.015em;
+}
+.display-figure { font-weight: 600; line-height: 1; }
 
-/* An ink sign: the single most important answer on a screen. */
-.sign-board { min-width: 0; border-radius: 10px; background: var(--brand-deep); color: var(--brand-deep-foreground); }
-.sign-board .sign-note { color: color-mix(in srgb, var(--brand-deep-foreground) 82%, var(--brand-deep)); }
-.sign-board summary, .sign-board .sign-link { color: var(--signal); }
-
-/* Rows on a white board: name on the left, figure on the right. */
-.sign-rows > * + * { border-top: 1px solid var(--border); }
-
-.disclosure > summary { display: flex; min-height: 44px; cursor: pointer; align-items: center; justify-content: space-between; gap: 12px; list-style: none; font-weight: 600; }
-.disclosure > summary::-webkit-details-marker { display: none; }
-.disclosure > summary > svg:last-child { flex-shrink: 0; transition: transform 160ms; }
-.disclosure[open] > summary > svg:last-child { transform: rotate(180deg); }
-
-.dashboard-panel {
+.dashboard-panel, .balance-summary {
   min-width: 0;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--card);
+}
+.balance-summary { overflow: hidden; }
+.balance-summary-main { display: grid; }
+.balance-summary-total { padding: 24px; }
+.balance-summary-period { min-width: 0; padding: 20px 24px; border-top: 1px solid var(--border); }
+.balance-summary-metrics { display: grid; gap: 20px; }
+.balance-summary-note {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 11px 24px;
+  border-top: 1px solid var(--border);
+  background: var(--canvas-muted);
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+@media (min-width: 480px) {
+  .balance-summary-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+}
+/* Keep the balance and cash flow on one line on typical laptop screens. */
+@media (min-width: 75rem) {
+  .balance-summary-main { grid-template-columns: minmax(220px, 1fr) minmax(0, 2.1fr); }
+  .balance-summary-total { padding: 24px; }
+  .balance-summary-period { border-top: 0; border-left: 1px solid var(--border); }
+}
+@media (max-width: 479px) {
+  .balance-summary-total, .balance-summary-period { padding: 20px; }
+  .balance-summary-metrics > div { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; }
+  .balance-summary-metrics dt { grid-column: 1; }
+  .balance-summary-metrics dd:first-of-type { grid-column: 2; grid-row: 1 / 3; margin: 0; align-self: center; font-size: 18px; }
+  .balance-summary-metrics dd + dd { grid-column: 1; margin: 0; }
+  .balance-summary-note { padding: 12px 20px; }
+  .account-card-link { display: flex; align-items: center; gap: 12px; padding-right: 40px; }
+  .account-card-name { flex: 1; padding-right: 0; }
+  .account-card-name h3 { white-space: normal; overflow-wrap: anywhere; }
+  .account-card-balance { margin-top: 0; text-align: right; }
+  .account-card-balance .amount { font-size: 17px; }
+  .account-card-balance > svg { display: none; }
 }
 .nav-item {
   display: flex;
   align-items: center;
   gap: 12px;
   width: 100%;
-  min-height: 44px;
+  min-height: 40px;
   padding: 8px 12px;
-  border-radius: 6px;
-  font-size: 0.9375rem;
+  border-radius: 8px;
+  font-size: 13px;
   font-weight: 500;
-  color: var(--foreground);
+  color: var(--muted-foreground);
   text-align: left;
   transition: background-color 160ms, color 160ms;
   position: relative;
 }
-.nav-item:hover { background: var(--muted); }
-.nav-item-active, .nav-item-active:hover { background: var(--primary); color: var(--primary-foreground); font-weight: 700; }
-.nav-item > svg { flex-shrink: 0; }
-/* The menu is itself a sign: ink board, yellow for "you are here". */
-.sign-rail { background: var(--sidebar); color: var(--sidebar-foreground); }
-/* Long names and email addresses shorten; they never widen the menu. */
-.sign-rail .grid { grid-template-columns: minmax(0, 1fr); }
-.sign-rail .nav-item:not(.nav-item-active) { color: var(--sidebar-foreground); }
-.sign-rail .nav-item:not(.nav-item-active):hover { background: var(--sidebar-accent); color: var(--sidebar-accent-foreground); }
-.sign-rail :is(a, button, summary):focus-visible { outline-color: var(--sidebar-ring); }
-.sign-rail .rail-label { color: color-mix(in srgb, var(--sidebar-foreground) 78%, var(--sidebar)); }
+.nav-item:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+.nav-item:active {
+  transform: scale(0.98);
+}
+.nav-item-active {
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--brand) 9%, transparent);
+  font-weight: 600;
+}
+.nav-item-active > svg { color: var(--brand); }
 button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid var(--ring); outline-offset:3px; }
 
 /* Standalone tool pages (imports, exports, help, setup…) share one quiet shell. */
@@ -346,12 +359,14 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid
   top: 0;
   z-index: 20;
   border-bottom: 1px solid var(--border);
-  background: var(--card);
+  background: color-mix(in srgb, var(--card) 92%, transparent);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
 }
 .page-section { display: grid; gap: 12px; padding: 16px; }
 @media (min-width: 640px) { .page-section { padding: 20px; } }
-.page-section > h2 { font-size: 1.125rem; font-weight: 700; letter-spacing: -0.01em; color: var(--foreground); }
-.page-section > p, .page-prose p { font-size: 0.9375rem; line-height: 1.6; color: var(--muted-foreground); }
+.page-section > h2 { font-size: 14px; font-weight: 600; letter-spacing: -0.01em; color: var(--foreground); }
+.page-section > p, .page-prose p { font-size: 14px; line-height: 1.6; color: var(--muted-foreground); }
 .text-link {
   color: var(--brand);
   font-weight: 500;
@@ -364,29 +379,28 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid
 .segmented {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 4px;
-  padding: 4px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--card);
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--muted);
 }
 .segmented > :is(a, button) {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 36px;
-  padding: 6px 14px;
-  border-radius: 5px;
-  font-size: 0.9375rem;
+  min-height: 32px;
+  padding: 4px 12px;
+  border-radius: 7px;
+  font-size: 13px;
   font-weight: 500;
-  color: var(--foreground);
-  white-space: nowrap;
+  color: var(--muted-foreground);
   transition: background-color 150ms, color 150ms;
 }
-.segmented > :is(a, button):hover { background: var(--muted); }
-.segmented > :is([aria-current="page"], [aria-pressed="true"], [aria-pressed="true"]:hover) { background: var(--foreground); color: var(--background); font-weight: 600; }
-@media (max-width: 639px) { .segmented { display: flex; } .segmented > :is(a, button) { min-height: 44px; flex: 1 1 auto; padding-inline: 10px; } }
+.segmented > :is(a, button):hover { color: var(--foreground); }
+.segmented > :is([aria-current="page"], [aria-pressed="true"]) {
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+}
 .app-shell input[type="file"] {
   width: 100%;
   min-height: 44px;
@@ -394,7 +408,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid
   border: 1px dashed var(--border);
   border-radius: 10px;
   background: var(--card);
-  font-size: 0.875rem;
+  font-size: 13px;
   color: var(--muted-foreground);
   cursor: pointer;
 }
@@ -416,21 +430,25 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid
 .mobile-tab-bar { display: none; }
 @media (max-width: 1023px) {
   .mobile-nav-content {
-    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
   }
   .mobile-tab-bar {
     position: fixed;
     z-index: 30;
-    inset-inline: 0;
-    bottom: 0;
+    inset-inline: max(12px, env(safe-area-inset-left, 0px)) max(12px, env(safe-area-inset-right, 0px));
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
-    gap: 4px;
-    padding: 6px max(8px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
-    background: var(--sidebar);
+    gap: 3px;
+    max-width: 480px;
+    margin-inline: auto;
+    padding: 5px;
+    border: 1px solid color-mix(in srgb, var(--foreground) 10%, var(--card));
+    border-radius: 36px;
+    background: var(--card);
+    box-shadow: 0 8px 28px -8px rgb(0 0 0 / 18%), inset 0 1px 0 rgb(255 255 255 / 18%);
   }
-  .dark .mobile-tab-bar { border-top: 1px solid var(--sidebar-border); }
   .mobile-tab-item {
     display: flex;
     min-width: 0;
@@ -440,9 +458,9 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid
     flex-direction: column;
     gap: 3px;
     padding: 6px 2px;
-    border-radius: 6px;
-    color: var(--sidebar-foreground);
-    font-size: 0.8125rem;
+    border-radius: 28px;
+    color: var(--muted-foreground);
+    font-size: 11px;
     font-weight: 500;
     line-height: 1.2;
     text-decoration: none;
@@ -450,17 +468,39 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid
     -webkit-user-select: none;
     user-select: none;
   }
-  .mobile-tab-icon { width: 22px; height: 22px; flex-shrink: 0; stroke-width: 2; }
-  .mobile-tab-item:is([aria-current="page"], [data-active="true"]) { background: var(--primary); color: var(--primary-foreground); font-weight: 700; }
-  /* Adding is an action, not a place, so it is outlined rather than lit. */
-  .mobile-tab-add { border: 2px solid var(--primary); color: var(--primary); font-weight: 700; }
-  .mobile-tab-item:focus-visible { outline-color: var(--sidebar-ring); outline-offset: -3px; }
+  .mobile-tab-icon { width: 21px; height: 21px; flex-shrink: 0; stroke-width: 1.8; }
+  .mobile-tab-item:is([aria-current="page"], [data-active="true"]) {
+    background: color-mix(in srgb, var(--brand) 12%, var(--card));
+    color: var(--mobile-tab-active, var(--brand-deep));
+    font-weight: 650;
+  }
+  .mobile-tab-item:is([aria-current="page"], [data-active="true"]) .mobile-tab-icon { stroke-width: 2.3; }
+  .mobile-tab-add {
+    margin-inline: 3px;
+    background: var(--brand-deep);
+    color: var(--brand-deep-foreground);
+    font-weight: 650;
+  }
+  .mobile-tab-add .mobile-tab-icon { stroke-width: 2.2; }
+  .dark .mobile-tab-bar { --mobile-tab-active: #8fdcbf; }
+  .mobile-tab-item:focus-visible { outline-offset: -3px; }
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .mobile-tab-bar {
+      background: color-mix(in srgb, var(--card) 92%, transparent);
+      -webkit-backdrop-filter: blur(16px) saturate(140%);
+      backdrop-filter: blur(16px) saturate(140%);
+    }
+  }
   @media (hover: hover) and (pointer: fine) {
-    .mobile-tab-item:not([aria-current="page"], [data-active="true"]):hover { background: var(--sidebar-accent); }
+    .mobile-tab-item:not(.mobile-tab-add):hover { background: var(--muted); color: var(--foreground); }
+    .mobile-tab-add:hover { background: color-mix(in srgb, var(--brand-deep) 90%, var(--foreground)); }
   }
   @media (prefers-reduced-motion: no-preference) {
     .mobile-tab-item { transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1); }
     .mobile-tab-item:active:not(:focus-visible) { transform: scale(0.96); }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .mobile-tab-bar { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; }
   }
   @media (forced-colors: active) {
     .mobile-tab-item:is([aria-current="page"], [data-active="true"]) { outline: 2px solid Highlight; outline-offset: -3px; }
@@ -503,24 +543,26 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid
 
 /* Compact desktop workspace; touch devices retain comfortable targets. */
 @media (min-width: 640px) and (pointer: fine) {
-  .nav-item { min-height:40px; }
+  .nav-item { min-height:38px; padding:8px 10px; font-size:13px; gap:10px; border-radius:8px; }
   .manager-panel [data-slot="button"],
   .manager-panel [data-slot="input"],
   .manager-panel [data-slot="select-trigger"],
   .manager-panel [data-slot="tabs-trigger"],
-  .manager-panel select { min-height:36px; font-size:0.875rem; }
+  .manager-panel select { min-height:36px; font-size:13px; }
   .manager-panel [data-slot="button"][data-size^="icon"] { min-width:36px; }
   .manager-panel [data-slot="sheet-close"] { width:36px; height:36px; }
   .manager-panel [data-slot="tabs-list"] { padding:2px; }
 }
-/* Page titles read like the sign over a door. */
+/* Every page title speaks in the display voice; everything below it stays in Plex. */
 .app-shell h1 {
-  font-size: clamp(1.75rem, 1.2vw + 1.35rem, 2.25rem);
-  font-weight: 700;
+  font-family: var(--font-display), ui-serif, Georgia, serif;
+  font-optical-sizing: auto;
+  font-size: clamp(1.625rem, 1.2vw + 1.2rem, 2rem);
+  font-weight: 600;
   line-height: 1.15;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
 }
-.app-shell [data-slot="card"] { border-radius:10px; box-shadow:none; }
+.app-shell [data-slot="card"] { border-radius:12px; box-shadow:none; }
 .app-shell [data-slot="card-title"] { font-weight:600; }
 
 /* Denser detail ledgers without changing overview or touch controls. */
@@ -563,5 +605,3 @@ html[data-tracker-locked] .tracker-shield {
   background: var(--background);
   color: var(--foreground);
 }
-/* A count inside the selected choice takes the choice's own colour. */
-.segmented > :is([aria-current="page"], [aria-pressed="true"]) * { color: inherit; }

@@ -138,7 +138,7 @@ function AddCategoryForm({
     <form onSubmit={add} className="space-y-4 rounded-xl border border-border bg-card p-4">
       {presets.length > 0 && (
         <div className="space-y-1.5 pb-2 border-b border-border/60">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
             <span>Suggestions</span>
           </div>
           <div className="flex flex-wrap gap-1.5 pt-0.5">
@@ -147,7 +147,7 @@ function AddCategoryForm({
                 key={p.name}
                 type="button"
                 onClick={() => applyPreset(p)}
-                className="group flex items-center gap-1.5 rounded-lg border border-border/70 bg-muted/30 px-2 py-1 text-xs font-medium text-foreground transition-all hover:border-brand/40 hover:bg-muted active:scale-95"
+                className="group flex items-center gap-1.5 rounded-lg border border-border/70 bg-muted/30 px-2 py-1 text-[11px] font-medium text-foreground transition-all hover:border-brand/40 hover:bg-muted active:scale-95"
               >
                 <span
                   className="grid size-4 place-items-center rounded"
@@ -176,7 +176,7 @@ function AddCategoryForm({
           size="icon"
           disabled={pending || !name.trim()}
           aria-label="Add category"
-          className="size-10 shrink-0 rounded-xl bg-primary text-primary-foreground hover:bg-primary-hover"
+          className="size-10 shrink-0 rounded-xl bg-brand text-brand-foreground shadow-2xs hover:bg-brand/90"
         >
           <Plus className="size-4" />
         </Button>
@@ -225,7 +225,7 @@ function CategoryRow({ category, usage, usageLabel, money }: { category: Categor
         <div className="flex flex-wrap gap-2">
           <IconPicker value={icon} color={color} onChange={setIcon} />
           <Input aria-label="Category name" value={name} onChange={(e) => setName(e.target.value)} className="h-10 min-w-40 flex-1" />
-          <Button onClick={save} disabled={pending || !name.trim()} className="h-10 bg-primary text-primary-foreground hover:bg-primary-hover">
+          <Button onClick={save} disabled={pending || !name.trim()} className="h-10 bg-brand text-brand-foreground hover:bg-brand/90">
             <Check className="size-4" /> Save
           </Button>
           <Button variant="ghost" onClick={cancel} className="h-10">

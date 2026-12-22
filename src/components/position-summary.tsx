@@ -17,7 +17,7 @@ export function PositionSummary({data,exportHref}:{data:FinanceReport;exportHref
   }
   return <section aria-label="Financial position" className="dashboard-panel space-y-3 p-4 sm:p-5">
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h2 className="text-lg font-semibold">Financial position</h2>
+      <h2 className="text-sm font-semibold">Financial position</h2>
       {exportHref?<a href={exportHref} className="text-link text-sm">Export workbook</a>:
         <Link href="/financial-position" className="text-link text-sm">Debt & currencies →</Link>}
     </div>

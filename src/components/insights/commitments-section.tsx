@@ -97,7 +97,7 @@ export function CommitmentsSection({
           {committedShare !== null && (
             <div className="mt-3 space-y-1.5">
               <Meter pct={committedShare} color="var(--brand)" over={committedShare > 100} />
-              <div className="text-xs text-muted-foreground">
+              <div className="text-[11px] text-muted-foreground">
                 <span className={cn("font-medium", committedShare > 50 ? "text-negative" : "text-foreground")}>{committedShare}%</span>{" "}
                 of typical monthly income ({money(avgIncome)})
               </div>
@@ -127,7 +127,7 @@ export function CommitmentsSection({
               <li key={g.kind}>
                 <div className="mb-1 flex items-baseline gap-2 text-sm">
                   <span className="flex-1 truncate">{g.label}</span>
-                  <span className="text-xs text-muted-foreground">{g.rules.length}×</span>
+                  <span className="text-[11px] text-muted-foreground">{g.rules.length}×</span>
                   <span className="amount w-24 text-right text-xs font-medium tabular-nums">{money(g.monthly)}<span className="text-muted-foreground">/mo</span></span>
                 </div>
                 <Meter pct={(g.monthly / maxKind) * 100} color="var(--brand)" />
@@ -163,23 +163,23 @@ export function CommitmentsSection({
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm">
                         {r.note || cat?.name || "Recurring payment"}
-                        {!r.autoPost && <span className="ml-1.5 text-xs text-muted-foreground">est.</span>}
+                        {!r.autoPost && <span className="ml-1.5 text-[11px] text-muted-foreground">est.</span>}
                       </div>
-                      <div className="truncate text-xs text-muted-foreground">
+                      <div className="truncate text-[11px] text-muted-foreground">
                         {r.frequency} · next {format(parseISO(r.nextDate), "d MMM")}
                         {days >= 0 && days <= 3 ? ` · ${days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`}` : ""}
                         {acc ? ` · ${acc.name}` : ""}
                       </div>
                     </div>
                     <div className="w-28 shrink-0 text-right">
-                      <div className="amount text-sm font-medium tabular-nums">{money(mo)}<span className="text-xs font-normal text-muted-foreground">/mo</span></div>
+                      <div className="amount text-sm font-medium tabular-nums">{money(mo)}<span className="text-[11px] font-normal text-muted-foreground">/mo</span></div>
                       {change && change.pct !== 0 && (
-                        <div className={cn("text-xs font-medium tabular-nums", change.pct > 0 ? "text-negative" : "text-positive")}>
+                        <div className={cn("text-[11px] font-medium tabular-nums", change.pct > 0 ? "text-negative" : "text-positive")}>
                           {change.pct > 0 ? "▲" : "▼"} {Math.abs(change.pct)}% since start
                         </div>
                       )}
                       {r.frequency !== "monthly" && (
-                        <div className="text-xs text-muted-foreground">{money(r.amount)} {r.frequency}</div>
+                        <div className="text-[11px] text-muted-foreground">{money(r.amount)} {r.frequency}</div>
                       )}
                     </div>
                   </li>
@@ -209,7 +209,7 @@ export function CommitmentsSection({
                     <Tile color={cat?.color ?? "#9b9a97"} icon={cat?.icon ?? "repeat"} />
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm">{rule.note || cat?.name || "Recurring payment"}</div>
-                      <div className="text-xs text-muted-foreground">
+                      <div className="text-[11px] text-muted-foreground">
                         {change.changes} change{change.changes === 1 ? "" : "s"} logged
                       </div>
                     </div>
@@ -217,7 +217,7 @@ export function CommitmentsSection({
                       <span className="text-muted-foreground line-through">{money(change.original)}</span>
                       <span className="mx-1.5 text-muted-foreground">→</span>
                       <span className="font-medium">{money(change.current)}</span>
-                      <div className={cn("text-xs font-medium", change.pct > 0 ? "text-negative" : "text-positive")}>
+                      <div className={cn("text-[11px] font-medium", change.pct > 0 ? "text-negative" : "text-positive")}>
                         {change.pct > 0 ? "+" : "−"}{Math.abs(change.pct)}%
                       </div>
                     </div>

@@ -7,6 +7,7 @@ import {
   ArchiveRestore,
   ArrowRightLeft,
   ChevronDown,
+  ChevronRight,
   Minus,
   Pencil,
   Plus,
@@ -71,7 +72,6 @@ export function AccountsSection({
     balanceMoney,
     onRemove: remove,
     onArchive: setArchived,
-    inlineActions: showTotal,
   };
 
   return (
@@ -79,13 +79,16 @@ export function AccountsSection({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <h2 id={headingId} className="text-xl font-bold">
+            <h2 id={headingId} className="text-sm font-semibold tracking-tight text-foreground">
               Your accounts
             </h2>
+            <span className="rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+              {active.length} active
+            </span>
           </div>
-          {showTotal && <p className="text-base text-muted-foreground">
+          {showTotal && <p className="text-xs text-muted-foreground mt-0.5">
             Total across accounts:{" "}
-            <span className="amount font-bold text-foreground">
+            <span className="font-mono font-semibold text-foreground">
               {balanceMoney(total)}
             </span>
           </p>}
@@ -93,27 +96,27 @@ export function AccountsSection({
         {canEdit && (
           <AccountDialog
             trigger={
-              <Button variant="outline" className="gap-1.5">
-                <Plus /> Add account
+              <Button variant="ghost" size="sm" className="h-9 rounded-lg px-2 text-xs font-medium gap-1.5 hover:bg-muted/60">
+                <Plus className="size-3.5" /> Add account
               </Button>
             }
           />
         )}
       </div>
 
-      <div className="dashboard-panel sign-rows">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {active.map((a) => (
           <AccountCard key={a.id} account={a} {...shared} />
         ))}
         {active.length === 0 && archived.length === 0 && (
-          <p className="px-4 py-8 text-center text-base text-muted-foreground">
+          <p className="text-sm text-muted-foreground col-span-full py-4 text-center">
             No accounts yet, add one to get started.
           </p>
         )}
       </div>
 
       {showTotal && cards.length > 0 && (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           The total includes {balanceMoney(cards.reduce((s, a) => s + a.balance, 0))} on {cards.length} credit {cards.length === 1 ? "card" : "cards"}. <Link href="/?tab=cards" className="text-link">Manage your credit cards</Link>
         </p>
       )}
@@ -124,7 +127,7 @@ export function AccountsSection({
             type="button"
             onClick={() => setShowArchived((v) => !v)}
             aria-expanded={showArchived}
-            className="flex min-h-10 items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground cursor-pointer"
+            className="flex min-h-10 items-center gap-2 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground cursor-pointer"
           >
             <ChevronDown
               className={cn(
@@ -133,12 +136,12 @@ export function AccountsSection({
               )}
             />
             Archived accounts ({archived.length})
-            <span className="amount">
+            <span className="font-mono text-muted-foreground/80">
               · {balanceMoney(archivedTotal)}
             </span>
           </button>
           {showArchived && (
-            <div className="dashboard-panel sign-rows">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {archived.map((a) => (
                 <AccountCard key={a.id} account={a} {...shared} />
               ))}
@@ -158,7 +161,6 @@ function AccountCard({
   balanceMoney,
   onRemove,
   onArchive,
-  inlineActions,
 }: {
   account: AccountDTO;
   accounts: AccountDTO[];
@@ -167,82 +169,152 @@ function AccountCard({
   balanceMoney: (n: number) => string;
   onRemove: (id: string) => void;
   onArchive: (id: string, value: boolean) => void;
-  /** Accounts shows its actions as buttons; Overview keeps them in the row's menu. */
-  inlineActions: boolean;
 }) {
-  const kinds = [
-    { type: "income", icon: Plus, label: "Add income", aria: `Add income to ${a.name}` },
-    { type: "expense", icon: Minus, label: "Add expense", aria: `Add expense to ${a.name}` },
-    { type: "transfer", icon: ArrowRightLeft, label: "Transfer", aria: `Transfer from ${a.name}` },
-  ] as const;
-  const add = (inMenu: boolean) => kinds.map(({ type, icon: KindIcon, label, aria }) => (
-    <TransactionDialog
-      key={type}
-      accounts={accounts}
-      categories={categories}
-      defaultAccountId={a.id}
-      defaultType={type}
-      trigger={inMenu
-        ? <DropdownMenuItem closeOnClick={false} nativeButton render={<button type="button" />}><KindIcon />{label}</DropdownMenuItem>
-        : <Button variant="outline" size="sm" aria-label={aria} className="flex-1 lg:flex-none"><KindIcon className="hidden min-[420px]:block" />{label}</Button>}
-    />
-  ));
-  const kind = [a.type.toLowerCase() !== a.name.trim().toLowerCase() && a.type, a.archived && "Archived"].filter(Boolean).join(" · ");
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 transition-colors hover:bg-hover sm:px-5">
-      <Link
-        href={`/accounts/${a.id}`}
-        aria-label={`Open ${a.name}, balance ${balanceMoney(a.balance)}`}
-        className="group flex min-h-12 min-w-0 flex-1 basis-48 items-center gap-3 rounded-md"
-      >
-        <span className="grid size-10 shrink-0 place-items-center rounded-md" style={{ backgroundColor: `${a.color}1f`, color: a.color }}>
-          <Icon name={a.icon} size={20} />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-base font-semibold [overflow-wrap:anywhere] group-hover:underline">{a.name}</span>
-          {kind && <span className="block text-sm text-muted-foreground first-letter:uppercase">{kind}</span>}
-        </span>
-        <span className={cn("amount shrink-0 text-xl font-bold", a.balance < 0 && "text-negative")}>{balanceMoney(a.balance)}</span>
-      </Link>
-      {canEdit && inlineActions && !a.archived && <div className="order-last flex w-full gap-2 lg:order-none lg:w-auto">{add(false)}</div>}
-      {canEdit && (
-        <MoreActions label={`More actions for ${a.name}`}>
-          {a.archived ? (
-            <DropdownMenuItem onClick={() => onArchive(a.id, false)}>
-              <ArchiveRestore />
-              Restore account
-            </DropdownMenuItem>
-          ) : (
-            <>
-              {!inlineActions && <>{add(true)}<DropdownMenuSeparator /></>}
-              <AccountDialog
-                account={a}
+    <div
+      className={cn(
+        "account-card group relative flex min-w-0 flex-col justify-between rounded-xl border border-border/80 bg-card p-4 transition-colors hover:border-brand/40 shadow-2xs",
+        a.archived && "opacity-70 hover:opacity-100",
+      )}
+    >
+      <div>
+        {/* Top Header: Account Icon + Type Badge + More Actions */}
+        <div className="absolute right-2 top-2 z-10">
+          {canEdit && (
+            <MoreActions label={`More actions for ${a.name}`}>
+              {a.archived ? (
+                <DropdownMenuItem onClick={() => onArchive(a.id, false)}>
+                  <ArchiveRestore />
+                  Restore account
+                </DropdownMenuItem>
+              ) : (
+                <>
+                  <AccountDialog
+                    account={a}
+                    trigger={
+                      <DropdownMenuItem
+                        closeOnClick={false}
+                        nativeButton
+                        render={<button type="button" />}
+                      >
+                        <Pencil />
+                        Edit account
+                      </DropdownMenuItem>
+                    }
+                  />
+                  <DropdownMenuItem onClick={() => onArchive(a.id, true)}>
+                    <Archive />
+                    Archive account
+                  </DropdownMenuItem>
+                </>
+              )}
+              <DropdownMenuSeparator />
+              <ConfirmDialog
                 trigger={
-                  <DropdownMenuItem closeOnClick={false} nativeButton render={<button type="button" />}>
-                    <Pencil />
-                    Edit account
+                  <DropdownMenuItem
+                    variant="destructive"
+                    closeOnClick={false}
+                    nativeButton
+                    render={<button type="button" />}
+                  >
+                    <Trash2 />
+                    Delete account
                   </DropdownMenuItem>
                 }
+                title={`Delete "${a.name}"?`}
+                description="Its transactions and transfers will be deleted too. This can't be undone. Archive instead to keep the history."
+                onConfirm={() => onRemove(a.id)}
               />
-              <DropdownMenuItem onClick={() => onArchive(a.id, true)}>
-                <Archive />
-                Archive account
-              </DropdownMenuItem>
-            </>
+            </MoreActions>
           )}
-          <DropdownMenuSeparator />
-          <ConfirmDialog
+        </div>
+
+        {/* Account Details & Link */}
+        <Link
+          href={`/accounts/${a.id}`}
+          aria-label={`Open ${a.name}, balance ${balanceMoney(a.balance)}`}
+          className="account-card-link block rounded-md focus-visible:outline-offset-4"
+        >
+          <div className="account-card-name flex min-w-0 items-center gap-2.5 pr-7">
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg" style={{ backgroundColor: `${a.color}15`, color: a.color }}>
+              <Icon name={a.icon} size={18} />
+            </span>
+            <div className="min-w-0">
+              <h3 className="truncate text-sm font-medium text-foreground transition-colors group-hover:text-brand" title={a.name}>{a.name}</h3>
+              {(a.type.toLowerCase() !== a.name.trim().toLowerCase() || a.archived) && (
+                <p className="mt-0.5 text-[11px] capitalize text-muted-foreground">
+                  {[a.type.toLowerCase() !== a.name.trim().toLowerCase() && a.type, a.archived && "Archived"].filter(Boolean).join(" · ")}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="account-card-balance mt-4 flex items-end justify-between gap-2">
+            <div className="min-w-0">
+            <p className="text-[11px] text-muted-foreground">Current balance</p>
+            <p
+              className={cn(
+                "amount break-words text-xl font-semibold tracking-tight mt-0.5",
+                a.balance < 0 ? "text-negative" : "text-foreground",
+              )}
+            >
+              {balanceMoney(a.balance)}
+            </p>
+            </div>
+            <ChevronRight className="mb-1 size-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none motion-reduce:transform-none group-hover:translate-x-0.5" aria-hidden />
+          </div>
+        </Link>
+      </div>
+
+      {/* Quick Action Footer */}
+      {canEdit && !a.archived && (
+        <div className="mt-3 pt-2 border-t border-border/60 grid grid-cols-3 gap-1">
+          <TransactionDialog
+            accounts={accounts}
+            categories={categories}
+            defaultAccountId={a.id}
+            defaultType="income"
             trigger={
-              <DropdownMenuItem variant="destructive" closeOnClick={false} nativeButton render={<button type="button" />}>
-                <Trash2 />
-                Delete account
-              </DropdownMenuItem>
+              <button
+                type="button"
+                aria-label={`Add income to ${a.name}`}
+                className="flex min-h-11 items-center justify-center gap-1 rounded-md px-1 py-1 text-xs font-semibold text-positive transition-transform active:scale-95 motion-reduce:transition-none motion-reduce:transform-none hover:bg-positive/10 sm:min-h-8 cursor-pointer focus-visible:outline-2 focus-visible:outline-positive"
+              >
+                <Plus className="size-3" /> Income
+              </button>
             }
-            title={`Delete "${a.name}"?`}
-            description="Its transactions and transfers will be deleted too. This can't be undone. Archive instead to keep the history."
-            onConfirm={() => onRemove(a.id)}
           />
-        </MoreActions>
+          <TransactionDialog
+            accounts={accounts}
+            categories={categories}
+            defaultAccountId={a.id}
+            defaultType="expense"
+            trigger={
+              <button
+                type="button"
+                aria-label={`Add expense to ${a.name}`}
+                className="flex min-h-11 items-center justify-center gap-1 rounded-md px-1 py-1 text-xs font-semibold text-negative transition-transform active:scale-95 motion-reduce:transition-none motion-reduce:transform-none hover:bg-negative/10 sm:min-h-8 cursor-pointer focus-visible:outline-2 focus-visible:outline-negative"
+              >
+                <Minus className="size-3" /> Expense
+              </button>
+            }
+          />
+          <TransactionDialog
+            accounts={accounts}
+            categories={categories}
+            defaultAccountId={a.id}
+            defaultType="transfer"
+            trigger={
+              <button
+                type="button"
+                aria-label={`Transfer from ${a.name}`}
+                className="flex min-h-11 items-center justify-center gap-1 rounded-md px-1 py-1 text-xs font-semibold text-muted-foreground transition-transform active:scale-95 motion-reduce:transition-none motion-reduce:transform-none hover:bg-muted hover:text-foreground sm:min-h-8 cursor-pointer focus-visible:outline-2 focus-visible:outline-brand"
+              >
+                <ArrowRightLeft className="size-3" /> Transfer
+              </button>
+            }
+          />
+        </div>
       )}
     </div>
   );

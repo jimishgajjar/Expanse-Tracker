@@ -89,7 +89,7 @@ export function WeeklyReview({ workspace, sources, fallback }: {
       <div className="min-w-0 flex-1 basis-48">
         <div className="flex flex-wrap items-center gap-2">
           <span className="break-words text-sm font-medium">{item.title}</span>
-          {item.changed && <span className="rounded bg-caution-surface px-1.5 py-0.5 text-xs font-medium text-caution ">Changed</span>}
+          {item.changed && <span className="rounded bg-amber-500/10 px-1.5 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-300">Changed</span>}
         </div>
         <p className="mt-0.5 text-xs text-muted-foreground">{item.detail}</p>
         <a href={item.href} className={linkStyle}>Open {item.kind === "bill" ? "bill" : item.kind === "goal" ? "goal" : "shared expenses"}<ArrowUpRight className="size-3.5" aria-hidden="true" /></a>
@@ -113,8 +113,8 @@ export function WeeklyReview({ workspace, sources, fallback }: {
   return <section id="weekly-check-in" aria-labelledby="weekly-review-title" aria-busy={busy} className="dashboard-panel scroll-mt-4 overflow-hidden">
     <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border/60 px-4 py-3">
       <div>
-        <p className="mb-1 text-xs font-medium text-brand">Aim for five minutes together</p>
-        <h2 id="weekly-review-title" className="text-lg font-semibold">Weekly household review</h2>
+        <p className="mb-1 text-[11px] font-medium text-brand">Aim for five minutes together</p>
+        <h2 id="weekly-review-title" className="text-base font-semibold">Weekly household review</h2>
         <p className="mt-1 text-xs text-muted-foreground">{latest ? "Your last review · " + date(latest.at) : "Your first review"} · Your choices are saved for you.</p>
       </div>
       <Button variant="ghost" className="min-h-11 text-xs" disabled={busy} onClick={() => refresh(value => value + 1)}>
