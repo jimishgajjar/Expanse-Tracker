@@ -5,7 +5,6 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { getVisitorMoney } from "@/lib/visitor-currency";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { Guilloche } from "@/components/guilloche";
 import { BrandMark } from "@/components/brand-mark";
 import { CardFace } from "@/components/card-face";
 import { makeFormatters } from "@/lib/format";
@@ -45,7 +44,6 @@ export async function Landing() {
       </a>
 
       <div className="relative isolate bg-brand-deep text-brand-deep-foreground">
-        <Guilloche className="absolute inset-x-0 bottom-0 -z-10 h-40 w-full text-brass opacity-40 [mask-image:linear-gradient(to_bottom,transparent,black_55%)] sm:h-56" />
 
         <header className="border-b border-white/10">
           <nav aria-label="Main navigation" className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
@@ -67,7 +65,7 @@ export async function Landing() {
           <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 pt-12 pb-20 sm:px-6 sm:pt-18 sm:pb-28 lg:grid-cols-[1fr_minmax(0,30rem)] lg:gap-16">
             <div className="max-w-xl">
               <p className="mb-5 flex items-center gap-3 text-sm font-medium tracking-wide text-brand-deep-foreground/75">
-                <span aria-hidden className="inline-block h-px w-6 bg-brass/80" />
+                <span aria-hidden className="inline-block h-px w-6 bg-lime" />
                 Personal &amp; household money book
               </p>
               <h1 className="font-display text-[clamp(2.6rem,6vw,4.4rem)] leading-[1.02] font-semibold tracking-[-0.025em] text-balance">
@@ -77,17 +75,17 @@ export async function Landing() {
                 Write down what comes in and goes out, move money between your accounts, and see where the month stands. No bank logins.
               </p>
               <div className="mt-9 flex flex-wrap gap-3">
-                <Link href="/signup" className={cn("press inline-flex h-12 items-center rounded-lg bg-brand-deep-foreground px-6 text-[15px] font-semibold text-brand-deep shadow-sm transition-all duration-200 hover:bg-white hover:shadow-md", focus)}>
+                <Link href="/signup" className={cn("press add-button inline-flex h-12 items-center rounded-full px-6 text-[15px]", focus)}>
                   Create a free account
                 </Link>
-                <Link href="/login" className={cn("press inline-flex h-12 items-center rounded-lg border border-white/25 px-6 text-[15px] font-medium text-brand-deep-foreground transition-colors duration-200 hover:border-white/40 hover:bg-white/10", focus)}>
+                <Link href="/login" className={cn("press inline-flex h-12 items-center rounded-full border border-white/25 px-6 text-[15px] font-medium text-brand-deep-foreground transition-colors duration-200 hover:border-white/40 hover:bg-white/10", focus)}>
                   Sign in
                 </Link>
               </div>
             </div>
 
             {/* A page from the book: ruled lines, a red margin rule, a running total at the foot. */}
-            <figure className="relative min-w-0 overflow-hidden rounded-xl bg-card text-card-foreground ring-1 ring-black/10 shadow-[0_28px_64px_-20px_rgba(4,24,18,0.65)] dark:ring-white/10">
+            <figure className="relative min-w-0 overflow-hidden rounded-3xl bg-card text-card-foreground ring-1 ring-black/10 shadow-[0_28px_64px_-20px_rgba(4,24,18,0.65)] dark:ring-white/10">
               <div className="flex items-baseline justify-between gap-3 border-b border-border px-5 pt-5 pb-3.5 sm:px-6">
                 <p className="font-display text-xl font-semibold tracking-[-0.01em]">November</p>
                 <p className="text-sm text-muted-foreground">Sam and Priya</p>
@@ -99,7 +97,7 @@ export async function Landing() {
                   {rows.map((r) => (
                     <tr key={r.entry} className="border-b border-border/70 last:border-b-0">
                       <td className="w-[4.75rem] py-3.5 pl-5 align-top whitespace-nowrap text-muted-foreground sm:pl-6">{r.day}</td>
-                      <td className="border-l-2 border-negative/40 py-3.5 pl-3.5 align-top">
+                      <td className="py-3.5 pl-3.5 align-top">
                         <span className={cn("block font-medium", r.kind === "move" && "text-muted-foreground")}>{r.entry}</span>
                         <span className="mt-0.5 block text-xs text-muted-foreground">{r.kind === "move" ? "Transfer, not counted as spending" : r.who}</span>
                       </td>
@@ -111,7 +109,7 @@ export async function Landing() {
                   ))}
                 </tbody>
               </table>
-              <figcaption className="grid grid-cols-2 gap-4 border-t-2 border-double border-border bg-muted/50 px-5 py-4 sm:px-6">
+              <figcaption className="grid grid-cols-2 gap-4 border-t border-border bg-muted/50 px-5 py-4 sm:px-6">
                 <div>
                   <p className="text-xs font-medium text-muted-foreground">Spent</p>
                   <p className="display-figure mt-1.5 text-2xl">{format(spent)}</p>
@@ -135,14 +133,14 @@ export async function Landing() {
         <div className="mt-14 grid gap-y-16 sm:gap-y-24">
           <article className="grid items-center gap-8 md:grid-cols-12 md:gap-12">
             <div className="md:col-span-5">
-              <p className="font-mono text-xs tracking-wider text-brass">01</p>
+              <p className="text-sm font-semibold text-brand">01</p>
               <h3 className="mt-2 font-display text-2xl font-semibold tracking-[-0.01em] text-balance">Moving money isn&apos;t spending</h3>
               <p className="mt-3 max-w-[52ch] leading-relaxed text-pretty text-muted-foreground">
                 Put money into savings and it shows as a transfer. Both balances change. Your spending and income for the month don&apos;t.
               </p>
             </div>
             <div className="md:col-span-7">
-              <dl className="overflow-hidden rounded-xl border border-border bg-card text-sm">
+              <dl className="overflow-hidden rounded-[20px] border border-[var(--panel-edge)] bg-card text-sm">
                 <div className="flex items-baseline justify-between gap-4 px-5 py-3.5">
                   <dt className="font-medium">Bank account</dt>
                   <dd className="amount text-muted-foreground">{minus(saved)}</dd>
@@ -151,7 +149,7 @@ export async function Landing() {
                   <dt className="font-medium">Savings</dt>
                   <dd className="amount text-muted-foreground">+{format(saved)}</dd>
                 </div>
-                <div className="flex items-baseline justify-between gap-4 border-t-2 border-double border-border bg-muted/50 px-5 py-3.5">
+                <div className="flex items-baseline justify-between gap-4 border-t border-border bg-muted/50 px-5 py-3.5">
                   <dt className="text-muted-foreground">Spending this month</dt>
                   <dd className="font-medium">Unchanged</dd>
                 </div>
@@ -161,7 +159,7 @@ export async function Landing() {
 
           <article className="grid items-center gap-8 md:grid-cols-12 md:gap-12">
             <div className="md:order-2 md:col-span-5">
-              <p className="font-mono text-xs tracking-wider text-brass">02</p>
+              <p className="text-sm font-semibold text-brand">02</p>
               <h3 className="mt-2 font-display text-2xl font-semibold tracking-[-0.01em] text-balance">Credit cards counted once</h3>
               <p className="mt-3 max-w-[52ch] leading-relaxed text-pretty text-muted-foreground">
                 A purchase counts on the day you make it. Paying the bill is a transfer from the account you choose, so it is never counted as spending twice. You are reminded when a bill arrives and before it is due.
@@ -171,7 +169,7 @@ export async function Landing() {
               <div className="w-full max-w-72 shrink-0">
                 <CardFace card={{ name: "Everyday Visa", bank: null, network: "visa", holder: "Sam Rivera", last4: "4821" }} />
               </div>
-              <dl className="min-w-0 flex-1 overflow-hidden rounded-xl border border-border bg-card text-sm">
+              <dl className="min-w-0 flex-1 overflow-hidden rounded-[20px] border border-[var(--panel-edge)] bg-card text-sm">
                 <div className="flex items-baseline justify-between gap-4 px-4 py-3">
                   <dt className="text-muted-foreground">Owed</dt>
                   <dd className="amount font-semibold">{format(cardOwed)}</dd>
@@ -190,14 +188,14 @@ export async function Landing() {
 
           <article className="grid items-center gap-8 md:grid-cols-12 md:gap-12">
             <div className="md:col-span-5">
-              <p className="font-mono text-xs tracking-wider text-brass">03</p>
+              <p className="text-sm font-semibold text-brand">03</p>
               <h3 className="mt-2 font-display text-2xl font-semibold tracking-[-0.01em] text-balance">What is safe to spend</h3>
               <p className="mt-3 max-w-[52ch] leading-relaxed text-pretty text-muted-foreground">
                 One figure for the days until payday: what is in your everyday accounts, less the bills due before then and what you already owe on cards.
               </p>
             </div>
             <div className="md:col-span-7">
-              <dl className="overflow-hidden rounded-xl border border-border bg-card text-sm">
+              <dl className="overflow-hidden rounded-[20px] border border-[var(--panel-edge)] bg-card text-sm">
                 <div className="flex items-baseline justify-between gap-4 px-5 py-3.5">
                   <dt>In everyday accounts</dt>
                   <dd className="amount">{format(everyday)}</dd>
@@ -210,7 +208,7 @@ export async function Landing() {
                   <dt>Owed on cards</dt>
                   <dd className="amount">{minus(cardOwed)}</dd>
                 </div>
-                <div className="flex items-end justify-between gap-4 border-t-2 border-double border-border bg-muted/50 px-5 py-4">
+                <div className="flex items-end justify-between gap-4 border-t border-border bg-muted/50 px-5 py-4">
                   <dt>
                     <span className="block text-xs font-medium text-muted-foreground">Safe to spend</span>
                     <span className="mt-0.5 block text-xs text-muted-foreground">about {format(Math.round(safe / 12))} a day for 12 days</span>
@@ -223,14 +221,14 @@ export async function Landing() {
 
           <article className="grid items-center gap-8 md:grid-cols-12 md:gap-12">
             <div className="md:order-2 md:col-span-5">
-              <p className="font-mono text-xs tracking-wider text-brass">04</p>
+              <p className="text-sm font-semibold text-brand">04</p>
               <h3 className="mt-2 font-display text-2xl font-semibold tracking-[-0.01em] text-balance">Written the way your country writes money</h3>
               <p className="mt-3 max-w-[52ch] leading-relaxed text-pretty text-muted-foreground">
                 Choose your country, currency and time zone. Amounts, bank suggestions and due dates follow them. About 160 currencies are available.
               </p>
             </div>
             <div className="md:order-1 md:col-span-7">
-              <dl className="overflow-hidden rounded-xl border border-border bg-card">
+              <dl className="overflow-hidden rounded-[20px] border border-[var(--panel-edge)] bg-card">
                 {written.map((w, i) => (
                   <div key={w.country} className={cn("flex items-baseline justify-between gap-4 px-5 py-3.5", i > 0 && "border-t border-border/70")}>
                     <dt className="flex items-baseline gap-2.5 text-sm text-muted-foreground">

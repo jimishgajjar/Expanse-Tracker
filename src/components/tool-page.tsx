@@ -27,7 +27,7 @@ export function ToolPage({ summary, main, after, aside }: { summary?: ReactNode;
 /** A statement-style totals line: figures separated by hairlines, not a row of cards. */
 export function ToolSummary({ items }: { items: { label: string; value: ReactNode; hint?: ReactNode; tone?: "positive" | "negative" }[] }) {
   return (
-    <dl className="grid overflow-hidden rounded-xl border border-border bg-card sm:grid-flow-col sm:auto-cols-fr">
+    <dl className="grid overflow-hidden rounded-[20px] border border-[var(--panel-edge)] bg-card sm:grid-flow-col sm:auto-cols-fr">
       {items.map((it, i) => (
         <div key={it.label} className={cn("flex min-w-0 items-baseline justify-between gap-3 px-4 py-3 sm:block sm:px-5 sm:py-3.5", i > 0 && "border-t border-border sm:border-t-0 sm:border-l")}>
           <dt className="text-xs text-muted-foreground">{it.label}</dt>
@@ -48,7 +48,7 @@ export function ToolSection({ title, meta, actions, children, className }: { tit
         {meta && <span className="amount text-xs text-muted-foreground">{meta}</span>}
         {actions}
       </div>
-      <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">{children}</div>
+      <div className="divide-y divide-border overflow-hidden rounded-[20px] border border-[var(--panel-edge)] bg-card">{children}</div>
     </section>
   );
 }

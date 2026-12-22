@@ -196,7 +196,7 @@ export function TransactionsTab({
       >
         {isTransfer ? (
           <>
-            <div className="rounded-2xl border border-border/70 bg-card p-4 sm:p-5 shadow-xs flex items-center justify-between">
+            <div className="rounded-[20px] border border-[var(--panel-edge)] bg-card p-4 sm:p-5 shadow-xs flex items-center justify-between">
               <div>
                 <span className="text-xs font-semibold text-muted-foreground">
                   Transfers Count
@@ -209,7 +209,7 @@ export function TransactionsTab({
                 Transfers
               </span>
             </div>
-            <div className="rounded-2xl border border-border/70 bg-card p-4 sm:p-5 shadow-xs flex items-center justify-between">
+            <div className="rounded-[20px] border border-[var(--panel-edge)] bg-card p-4 sm:p-5 shadow-xs flex items-center justify-between">
               <div>
                 <span className="text-xs font-semibold text-muted-foreground">
                   Total Transferred
@@ -225,7 +225,7 @@ export function TransactionsTab({
           </>
         ) : (
           <>
-            <div className="rounded-2xl border border-border/70 bg-card p-4 sm:p-5 shadow-xs flex items-center justify-between">
+            <div className="rounded-[20px] border border-[var(--panel-edge)] bg-card p-4 sm:p-5 shadow-xs flex items-center justify-between">
               <div>
                 <span className="text-xs font-semibold text-muted-foreground">
                   Income
@@ -239,7 +239,7 @@ export function TransactionsTab({
               </span>
             </div>
 
-            <div className="rounded-2xl border border-border/70 bg-card p-4 sm:p-5 shadow-xs flex items-center justify-between">
+            <div className="rounded-[20px] border border-[var(--panel-edge)] bg-card p-4 sm:p-5 shadow-xs flex items-center justify-between">
               <div>
                 <span className="text-xs font-semibold text-muted-foreground">
                   Expenses
@@ -253,7 +253,7 @@ export function TransactionsTab({
               </span>
             </div>
 
-            <div className="rounded-2xl border border-border/70 bg-card p-4 sm:p-5 shadow-xs flex items-center justify-between">
+            <div className="rounded-[20px] border border-[var(--panel-edge)] bg-card p-4 sm:p-5 shadow-xs flex items-center justify-between">
               <div>
                 <span className="text-xs font-semibold text-muted-foreground">
                   Net Balance
@@ -391,7 +391,7 @@ export function TransactionsTab({
             )}
           </div>
         ) : (
-          <div className="rounded-2xl border border-border/70 bg-card p-4 sm:p-6 shadow-xs">
+          <div className="rounded-[20px] border border-[var(--panel-edge)] bg-card p-4 sm:p-6 shadow-xs">
             {tab === "all" ? (
               <ActivityRows
                 entries={activity.slice(start, start + pageSize)}

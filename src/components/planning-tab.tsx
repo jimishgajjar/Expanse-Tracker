@@ -266,7 +266,7 @@ export function PlanningTab({
               <div
                 key={g.id}
                 id={`goal-${g.id}`}
-                className="rounded-xl border border-border/70 bg-card p-4 transition-colors duration-150 hover:border-brand/40 shadow-2xs"
+                className="rounded-[20px] border border-[var(--panel-edge)] bg-card p-4 transition-colors duration-150 hover:border-brand/40 shadow-2xs"
               >
                 <div className="mb-2 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">

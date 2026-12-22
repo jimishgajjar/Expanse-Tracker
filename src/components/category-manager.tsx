@@ -135,7 +135,7 @@ function AddCategoryForm({
   }
 
   return (
-    <form onSubmit={add} className="space-y-4 rounded-xl border border-border bg-card p-4">
+    <form onSubmit={add} className="space-y-4 rounded-[20px] border border-[var(--panel-edge)] bg-card p-4">
       {presets.length > 0 && (
         <div className="space-y-1.5 pb-2 border-b border-border/60">
           <div className="flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">

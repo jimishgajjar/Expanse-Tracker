@@ -32,11 +32,14 @@ export function AccountsSection({
   categories,
   canEdit = true,
   showTotal = true,
+  compact = false,
 }: {
   accounts: AccountDTO[];
   categories: CategoryDTO[];
   canEdit?: boolean;
   showTotal?: boolean;
+  /** On Overview, phones drop the quick buttons: the Add button is always in reach there. */
+  compact?: boolean;
 }) {
   const router = useRouter();
   const headingId = useId();
@@ -69,6 +72,7 @@ export function AccountsSection({
     accounts,
     categories,
     canEdit,
+    compact,
     balanceMoney,
     onRemove: remove,
     onArchive: setArchived,
@@ -79,11 +83,11 @@ export function AccountsSection({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <h2 id={headingId} className="text-sm font-semibold tracking-tight text-foreground">
+            <h2 id={headingId} className="text-base font-semibold tracking-tight text-foreground">
               Your accounts
             </h2>
-            <span className="rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-              {active.length} active
+            <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+              {active.length}
             </span>
           </div>
           {showTotal && <p className="text-xs text-muted-foreground mt-0.5">
@@ -158,6 +162,7 @@ function AccountCard({
   accounts,
   categories,
   canEdit,
+  compact,
   balanceMoney,
   onRemove,
   onArchive,
@@ -166,6 +171,7 @@ function AccountCard({
   accounts: AccountDTO[];
   categories: CategoryDTO[];
   canEdit: boolean;
+  compact: boolean;
   balanceMoney: (n: number) => string;
   onRemove: (id: string) => void;
   onArchive: (id: string, value: boolean) => void;
@@ -173,7 +179,7 @@ function AccountCard({
   return (
     <div
       className={cn(
-        "account-card group relative flex min-w-0 flex-col justify-between rounded-xl border border-border/80 bg-card p-4 transition-colors hover:border-brand/40 shadow-2xs",
+        "account-card group relative flex min-w-0 flex-col justify-between rounded-[20px] border border-[var(--panel-edge)] bg-card p-4 transition-colors hover:border-brand/40",
         a.archived && "opacity-70 hover:opacity-100",
       )}
     >
@@ -236,7 +242,7 @@ function AccountCard({
           className="account-card-link block rounded-md focus-visible:outline-offset-4"
         >
           <div className="account-card-name flex min-w-0 items-center gap-2.5 pr-7">
-            <span className="grid size-9 shrink-0 place-items-center rounded-lg" style={{ backgroundColor: `${a.color}15`, color: a.color }}>
+            <span className="grid size-10 shrink-0 place-items-center rounded-[13px]" style={{ backgroundColor: `${a.color}15`, color: a.color }}>
               <Icon name={a.icon} size={18} />
             </span>
             <div className="min-w-0">
@@ -268,7 +274,7 @@ function AccountCard({
 
       {/* Quick Action Footer */}
       {canEdit && !a.archived && (
-        <div className="mt-3 pt-2 border-t border-border/60 grid grid-cols-3 gap-1">
+        <div className={cn("mt-3 pt-2 border-t border-border/60 grid grid-cols-3 gap-1", compact && "max-sm:hidden")}>
           <TransactionDialog
             accounts={accounts}
             categories={categories}

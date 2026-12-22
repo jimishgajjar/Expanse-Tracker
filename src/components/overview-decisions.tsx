@@ -3,7 +3,7 @@ import {useTrackerReady} from "./tracker-boundary";
 
 import {useEffect,useState} from "react";
 import Link from "next/link";
-import {ArrowUpRight,Bell,CalendarDays,Target} from "lucide-react";
+import {ArrowUpRight,Bell,CalendarDays,ChevronDown,Target} from "lucide-react";
 import {loadDecisionOverview} from "@/lib/monthly-planning-actions";
 import {readWeeklyReview} from "@/lib/weekly-review-actions";
 import type {WeeklyReviewData} from "@/lib/weekly-review-model";
@@ -69,7 +69,15 @@ export function OverviewDecisions({workspace,budgets,categories,recurring}:{
   for(const b of budgets)if(!planned.has(b.categoryId))budgetRows.push({name:b.name,remaining:b.budget-b.spent,href:limitsHref,id:b.categoryId,kind:"Category limit"});
   budgetRows.sort((a,b)=>a.remaining-b.remaining||a.name.localeCompare(b.name));
   const alertRow=(a:Item)=><Link key={a.href+a.title+a.detail} href={a.href} className="flex items-center justify-between gap-3 border-t py-2 hover:text-brand"><span><strong className="font-medium">{a.title}</strong><small className="block text-muted-foreground">{a.detail}</small></span><ArrowUpRight aria-hidden className="size-3.5 shrink-0"/></Link>;
-  return <div className="space-y-4">
+  const waiting=alerts.length+(review?.items.some(item=>item.status==="pending")?1:0);
+  return <details className="group/review">
+    <summary className="dashboard-panel flex min-h-14 cursor-pointer list-none items-center gap-3 px-5 py-3 [&::-webkit-details-marker]:hidden">
+      <span className="grid size-9 shrink-0 place-items-center rounded-[12px] bg-mint text-mint-foreground"><Bell className="size-[18px]" aria-hidden/></span>
+      <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{waiting?`${waiting} ${waiting===1?"thing":"things"} to review`:"Nothing to review"}</span>
+        <span className="block truncate text-xs text-muted-foreground">Reminders, upcoming cash needs, budgets and goals</span></span>
+      <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open/review:rotate-180 motion-reduce:transition-none" aria-hidden/>
+    </summary>
+    <div className="mt-4 space-y-4">
     <div className="grid gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
       <section aria-labelledby="attention-inbox" className="dashboard-panel min-w-0 p-4 sm:p-5">
         <div className="mb-2 flex items-center gap-2"><Bell className="size-4 text-brand" aria-hidden/><h2 id="attention-inbox" className="text-sm font-semibold">Attention inbox</h2>
@@ -109,5 +117,6 @@ export function OverviewDecisions({workspace,budgets,categories,recurring}:{
           {!data.goals.length&&<p className="py-2 text-xs text-muted-foreground">No savings goals set yet.</p>}<Jump href={goalsHref}>View goals</Jump></div>
       </div>
     </section>
-  </div>;
+    </div>
+  </details>;
 }

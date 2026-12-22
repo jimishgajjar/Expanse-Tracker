@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Sans, Source_Serif_4, Geist_Mono } from "next/font/google";
+import { Figtree } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { PreviewFeatures } from "@/components/settings-provider";
@@ -9,12 +9,8 @@ import { ServiceWorkerRegister } from "@/components/service-worker-register";
 import { DensityPreference } from "@/components/display-density";
 import { Toaster } from "@/components/ui/sonner";
 
-// IBM Plex Sans carries the interface: sturdy, engineered, with true tabular figures
-// for every money column. Source Serif 4 is the "engraved" voice used only for page
-// titles and headline balances, the way a passbook or banknote sets its numerals.
-const plex = IBM_Plex_Sans({ variable: "--font-sans", subsets: ["latin"], axes: ["wdth"] });
-const serif = Source_Serif_4({ variable: "--font-display", subsets: ["latin"], axes: ["opsz"] });
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+// One clean sans for everything, headline balances included. latin-ext carries the rupee sign.
+const figtree = Figtree({ variable: "--font-sans", subsets: ["latin", "latin-ext"] });
 
 export const metadata: Metadata = {
   title: "Expense Tracker",
@@ -31,8 +27,8 @@ export const viewport: Viewport = {
   // the app chrome can reach the screen edges like a native app.
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#191919" },
+    { media: "(prefers-color-scheme: light)", color: "#f1f5f2" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a1512" },
   ],
 };
 
@@ -42,7 +38,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       lang="en"
       data-scroll-behavior="smooth"
       suppressHydrationWarning
-      className={`${plex.variable} ${serif.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${figtree.variable} h-full antialiased`}
     >
       {/* Browser extensions add attributes to <body>; this covers only its own attributes. */}
       <body suppressHydrationWarning className="min-h-full bg-background text-foreground">

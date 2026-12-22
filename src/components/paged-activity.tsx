@@ -231,7 +231,7 @@ export function PagedActivity({
       ) : (
         <>
           {/* Executive Ledger Summary Ribbon */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/70 bg-card/70 px-4 py-2.5 text-xs shadow-2xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-[var(--panel-edge)] bg-card/70 px-4 py-2.5 text-xs shadow-2xs">
             <span className="font-semibold text-foreground">
               {data.total} {data.total === 1 ? "entry" : "entries"} recorded
             </span>

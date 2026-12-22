@@ -105,7 +105,7 @@ export function PanelCreate({
   if (use(InPage) && wide) {
     // On a wide page the form is always open: it is the page's second column, not a hidden extra.
     return (
-      <section aria-label={title} className="rounded-xl border border-border bg-card">
+      <section aria-label={title} className="rounded-[20px] border border-[var(--panel-edge)] bg-card">
         <h2 className="flex items-center gap-2 border-b border-border px-4 py-3 text-sm font-semibold">
           <Plus className="size-4 text-brand" aria-hidden />
           {title}
@@ -117,7 +117,7 @@ export function PanelCreate({
   return (
     <details
       open={defaultOpen || undefined}
-      className="group/create overflow-hidden rounded-xl border border-border bg-card"
+      className="group/create overflow-hidden rounded-[20px] border border-[var(--panel-edge)] bg-card"
     >
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2.5 rounded-lg px-4 py-3 text-sm font-medium text-brand [&::-webkit-details-marker]:hidden">
         <Plus className="size-4 shrink-0" aria-hidden />
@@ -142,7 +142,7 @@ export function PanelSection({
   children: ReactNode;
 }) {
   return (
-    <section className="space-y-4 rounded-xl border border-border bg-card p-4">
+    <section className="space-y-4 rounded-[20px] border border-[var(--panel-edge)] bg-card p-4">
       <h3 className="text-sm font-semibold">{title}</h3>
       {children}
     </section>

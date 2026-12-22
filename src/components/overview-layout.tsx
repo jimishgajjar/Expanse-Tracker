@@ -8,19 +8,20 @@ import { Button } from "./ui/button";
 import { cn } from "@/lib/utils";
 
 export const OVERVIEW_SECTIONS = [
-  { id: "summary", label: "Balance and cash flow", hint: "Current balance with this period's income and spending" },
-  { id: "map", label: "Money map", hint: "Where this period's income came from and where it went" },
-  { id: "analysis", label: "Analysis", hint: "Monthly trend, categories, net worth, spending calendar, changes, budgets and forecast" },
-  { id: "accounts", label: "Accounts", hint: "Every account with quick income, expense and transfer buttons" },
+  { id: "summary", label: "Balance", hint: "Your balance, safe to spend, and what came in, went out and was kept" },
+  { id: "glance", label: "Where it went and next bills", hint: "Your biggest spending categories beside the bills due next" },
+  { id: "accounts", label: "Accounts", hint: "Every account with its balance" },
   { id: "cards", label: "Credit cards", hint: "Each card with what is owed, when it is due and the limit left" },
-  { id: "planning", label: "Planning", hint: "Attention inbox, upcoming cash needs, budgets and goals" },
+  { id: "planning", label: "To review", hint: "Things to check, upcoming cash needs, budgets and goals" },
   { id: "activity", label: "Recent activity", hint: "The latest five entries in this period" },
+  { id: "map", label: "Money map", hint: "Where your income came from and where it went. Also in Insights" },
+  { id: "analysis", label: "All charts", hint: "Trend, net worth, calendar, changes, budgets and forecast. Also in Insights" },
 ] as const;
 export type OverviewSectionId = (typeof OVERVIEW_SECTIONS)[number]["id"];
 export type OverviewLayout = { order: OverviewSectionId[]; hidden: OverviewSectionId[] };
 
-// The analysis comes right after the balance; anyone can hide or move any section.
-const DEFAULT: OverviewLayout = { order: OVERVIEW_SECTIONS.map((s) => s.id), hidden: [] };
+// A short first screen: the money map and the full set of charts live in Insights, one switch away here.
+const DEFAULT: OverviewLayout = { order: OVERVIEW_SECTIONS.map((s) => s.id), hidden: ["map", "analysis"] };
 const ids = new Set<string>(DEFAULT.order);
 // Per person. Kept in this browser for instant loads and synced to the account so the
 // same arrangement follows each person to their other devices.
@@ -35,8 +36,12 @@ function parse(raw: string | null): OverviewLayout {
     if (!data || !Array.isArray(data.order)) return DEFAULT;
     const order = (data.order as string[]).filter((id) => ids.has(id)) as OverviewSectionId[];
     // Sections added later take their usual place, after the one they normally follow.
+    const known = new Set(order);
     DEFAULT.order.forEach((id, i) => { if (!order.includes(id)) order.splice(i ? order.indexOf(DEFAULT.order[i - 1]) + 1 : 0, 0, id); });
-    const hidden = (Array.isArray(data.hidden) ? data.hidden : []).filter((id: string) => ids.has(id)) as OverviewSectionId[];
+    const hidden = [
+      ...(Array.isArray(data.hidden) ? data.hidden : []).filter((id: string) => ids.has(id)),
+      ...DEFAULT.hidden.filter((id) => !known.has(id)), // New to this person, so it starts as everyone else has it.
+    ] as OverviewSectionId[];
     return { order, hidden };
   } catch {
     return DEFAULT;

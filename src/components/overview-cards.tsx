@@ -44,10 +44,10 @@ export function OverviewCards({ accounts, categories, canEdit }: { accounts: Acc
   return (
     <section aria-labelledby={heading} className="space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h2 id={heading} className="text-sm font-semibold tracking-tight">
+        <h2 id={heading} className="text-base font-semibold tracking-tight">
           Credit cards{cards && <span className="amount ml-2 font-normal text-muted-foreground">{money(owed)} owed</span>}
         </h2>
-        <Link href="/?tab=cards" className="text-xs font-medium text-brand hover:underline">Manage and pay cards</Link>
+        <Link href="/?tab=cards" className="text-sm font-medium text-brand hover:underline">Manage and pay</Link>
       </div>
       {error && (
         <p role="alert" className="text-sm text-negative">
@@ -58,16 +58,16 @@ export function OverviewCards({ accounts, categories, canEdit }: { accounts: Acc
       {!cards && !error && <p role="status" className="dashboard-panel p-4 text-sm text-muted-foreground">Loading your cards…</p>}
       {cards && (
         // The same grid and tile as Your accounts above, so the two rows line up.
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="swipe-row sm:grid sm:grid-cols-2 sm:gap-3 lg:grid-cols-3">
           {cards.map((c) => {
             const s = cardStatus(c, today);
             return (
-              <li key={c.id} className="flex min-w-0 flex-col justify-between rounded-xl border border-border/80 bg-card p-4 shadow-2xs transition-colors hover:border-brand/40">
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+              <li key={c.id} className="flex min-w-0 flex-col justify-between rounded-[20px] border border-[var(--panel-edge)] bg-card p-4 transition-colors hover:border-brand/40">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-3 sm:gap-x-4">
                   <Link href={`/accounts/${c.id}`} aria-label={`See activity on ${c.name}`} className="block w-[157px] max-w-full shrink-0 rounded-[10px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
                     <CardFace card={c} small />
                   </Link>
-                  <div className="min-w-32 flex-1">
+                  <div className="min-w-28 flex-1 sm:min-w-32">
                     <p className="text-[11px] text-muted-foreground first-letter:uppercase">{owedWord(c.owed)}</p>
                     <p className={cn("amount mt-0.5 break-words text-xl font-semibold tracking-tight", c.owed > 0 ? "text-negative" : "text-foreground")}>{money(Math.abs(c.owed))}</p>
                     {/* The same two lines on every card, so the tiles line up. */}

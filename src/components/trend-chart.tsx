@@ -58,7 +58,7 @@ export function TrendChart({
       <div className="flex flex-wrap items-center justify-between gap-y-2 border-b border-border/60 pb-3">
         <div>
           <h3 className="text-sm font-semibold tracking-tight text-foreground">
-            Income and spending
+            Through the period
           </h3>
           <p className="mt-0.5 text-xs text-muted-foreground">
             Income above the line, spending below it
