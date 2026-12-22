@@ -20,14 +20,14 @@ export function SafeToSpendLine({ accounts, recurring }: { accounts: AccountDTO[
   if (!accounts.some((a) => ["bank", "cash", "wallet"].includes(a.type) && !a.archived)) return null;
   const low = r.safe < 0;
   return (
-    <details className="group mt-4 border-t border-current/20 pt-3">
-      <summary className="flex cursor-pointer list-none items-end justify-between gap-3 rounded focus-visible:outline-2 focus-visible:outline-current [&::-webkit-details-marker]:hidden">
+    <details className="group mt-4 rounded-2xl bg-white/8 px-4 py-3">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded focus-visible:outline-2 focus-visible:outline-current [&::-webkit-details-marker]:hidden">
         <span className="min-w-0">
           <span className="block text-xs opacity-80">{low ? "Short" : "Safe to spend"} until {r.basis === "income" ? `payday, ${day(r.payday)}` : "the end of the month"}</span>
           <span className="amount mt-0.5 block text-xl font-semibold tracking-tight">{money(Math.abs(r.safe))}</span>
           {!low && <span className="block text-xs opacity-80">about {money(r.perDay)} a day for {r.days} {r.days === 1 ? "day" : "days"}</span>}
         </span>
-        <ChevronDown className="mb-0.5 size-4 shrink-0 opacity-80 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
+        <ChevronDown className="size-4 shrink-0 opacity-80 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
       </summary>
       <p className="mt-2 text-xs leading-relaxed opacity-85">
         {money(r.available)} in your everyday accounts, minus {money(r.bills)} for {r.billCount} {r.billCount === 1 ? "bill" : "bills"} due before then{r.cards > 0 && <> and {money(r.cards)} owed on credit cards</>}.

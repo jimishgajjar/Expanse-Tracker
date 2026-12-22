@@ -15,26 +15,33 @@ A calm household finance workspace: clear balances, useful context, and quick ac
 
 At 1024px and wider the sidebar is 240px and scrolls independently on short screens. Below that, Home / Activity / Add / Insights / More remains reachable at the bottom. More includes Accounts and Planning. Content is capped at 1440px with 16–40px gutters.
 
-## Tokens ("Intaglio")
+## Tokens ("Fresh ledger", late December)
 
-The identity borrows from the inks of a cheque or banknote: cool green-white paper, deep engraving green, a seal red for money going out, and brass used only for engraved line work.
+The household green stays; everything around it is lighter. Where an older section below describes a serif, hairline borders, brass, 8 to 12px corners, a 240px sidebar or a 1440px content width, this section wins.
 
 | Purpose | Light | Dark |
 | --- | --- | --- |
-| Paper (canvas) | #f3f6f4 | #0a1512 |
+| Canvas | #f1f5f2 | #0a1512 |
 | Surface | #ffffff | #0f1f1a |
 | Ink | #10261f | #e4eee8 |
-| Secondary ink | #56685f | #96aaa0 |
 | Brand / positive | #0d6e55 | #4fbf98 |
-| Engraving green (dark grounds) | #0b3d31 | #0e3a2f |
-| Seal red (negative) | #b23a2e | #ef8a7d |
-| Brass (line work only) | #a87a2f | #d6a95e |
+| Deep green (balance panels, money map, landing) | #0c4634 | #0f4636 |
+| Mint (chosen item, Kept tile, icon chips) | #ddf0e5 | #14382b |
+| Lime (Add, the balance line, chosen phone extras) | #c9f27b | #c9f27b |
+| Red (spending and warnings only) | see `--negative` | see `--negative` |
 
-Type: IBM Plex Sans for the interface, with tabular figures in every money column. Source Serif 4 (`font-display`, `.display-figure`) only for page titles (every `.app-shell h1`), the headline balance, and marketing headlines; panel and section headings stay in Plex. 8px base radius. Reserve shadows for overlays and the landing ledger page.
+- **Type:** Figtree for everything, tabular figures in money columns. No second typeface.
+- **Shape:** panels 20px, deep green panels 24px, menu items 12px, buttons and switches fully round. Panels have no outline in light mode; dark mode keeps a hairline (`--panel-edge`) because the surfaces are close in tone.
+- **Lime** is a fill or a line, never text on a light ground. One lime control per page area: Add.
+- **Menu:** on a computer a 76px rail of icons (`.nav-rail`). Pointing at it or reaching it by keyboard opens it over the page to show names. Touch screens wider than 1024px keep it open. Every name is always in the page for screen readers. The More page on phones shows full names.
+- **Motion:** `.settle` on figures and `.grow-x` on bars when the period changes. Both are off for reduced motion.
+- **Guilloche** (`components/guilloche.tsx`) is only the engraving on a drawn credit card.
 
-The one signature element is the guilloché (`components/guilloche.tsx`): a band of engraved sine lines across the top of the engraving-green balance panels, like a cheque border, and along the foot of the landing and sign-in grounds. It is also the engraving on a credit card face. Do not use it elsewhere. The brand mark (`components/brand-mark.tsx`) is a seal with the double rule drawn under a final total.
+### Overview and Insights
 
-Landing: one engraving-green hero with a ruled ledger page (red margin rule, a transfer row marked as not spending, Spent and Kept at the foot), then quiet paper sections set in type. Marketing copy makes only claims the product supports: no encryption or speed claims.
+Overview is a short answer: balance with safe to spend, Income / Spent / Kept, Where it went beside Next bills, accounts, cards, one folded "to review" line, then recent activity. The money map, months chart, spending calendar, what changed and forecast live in Insights. A person can switch "Money map" and "All charts" back on under Customise; a saved arrangement keeps its own order and starts with those two hidden only if it has never seen them. On phones Income / Spent / Kept stay side by side and cards swipe sideways.
+
+Landing: one deep green hero with a sample ledger page (a transfer row marked as not spending, Spent and Kept at the foot), then quiet paper sections set in type. Marketing copy makes only claims the product supports: no encryption or speed claims.
 
 ## Interaction
 
@@ -163,12 +170,3 @@ Chart colours are not picked by eye. `lib/chart-colors.ts` and the `--series-*`,
 ## Landing page
 
 After the hero, each claim sits beside the real object from the product: a transfer between two accounts, a card face with its bill, the safe-to-spend sum, and one amount written the way four countries write it. No icons, no illustration, and only claims the product supports.
-
-## Overview with full analysis (December)
-
-"Intaglio" is the identity. A yellow-and-ink redesign ("Clear signs") was tried in December and rejected; do not bring back its colours, type or menu.
-
-- **Order.** Balance and cash flow, money map, analysis, accounts, credit cards, planning, recent activity. Each is a section in Customise; saved arrangements receive the new sections after the one they normally follow.
-- **Balance panel.** Safe to spend lives inside the engraving-green panel; opening it explains the sum. It is no longer a separate strip.
-- **Money map** (`money-map.tsx`, arithmetic in `lib/money-map.ts`). The second engraving-green ground on this page. Income sources on the left, categories and "Kept" on the right. Ribbon thickness is true to the amounts and each ribbon carries fine engraved lines, the same language as the guilloché. Spending above income comes "From your balance", so both sides always match. Up to five categories, then "Everything else". Ribbon tints are fixed because the ground is dark in both themes, and every ribbon has its name, amount and share beside it.
-- **Analysis** (`overview-analysis.tsx`). Six months of income and spending, spending by category, net worth, a one-month spending calendar, what changed, budgets and the next 30 days. The data is the existing Insights request plus the Planning forecast; nothing new is stored. The calendar uses green depth for amount, with the figure on hover, focus or tap.

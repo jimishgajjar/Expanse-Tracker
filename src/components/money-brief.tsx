@@ -48,7 +48,7 @@ export function MoneyBrief({
       {/* 1. Upcoming in 7 Days */}
       <Link
         href="/?tab=planning#upcoming-payments"
-        className="group relative flex flex-col justify-between rounded-xl border border-border/80 bg-card p-4 transition-colors hover:border-brand/40 hover:bg-muted/20 active:scale-[0.99] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-brand"
+        className="group relative flex flex-col justify-between rounded-[20px] border border-[var(--panel-edge)] bg-card p-4 transition-colors hover:border-brand/40 hover:bg-muted/20 active:scale-[0.99] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-brand"
       >
         <div>
           <div className="flex items-center justify-between text-muted-foreground">
@@ -71,7 +71,7 @@ export function MoneyBrief({
       {/* 2. Monthly Budgets */}
       <Link
         href="/?tab=planning#monthly-budgets"
-        className="group relative flex flex-col justify-between rounded-xl border border-border/80 bg-card p-4 transition-colors hover:border-brand/40 hover:bg-muted/20 active:scale-[0.99] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-brand"
+        className="group relative flex flex-col justify-between rounded-[20px] border border-[var(--panel-edge)] bg-card p-4 transition-colors hover:border-brand/40 hover:bg-muted/20 active:scale-[0.99] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-brand"
       >
         <div>
           <div className="flex items-center justify-between text-muted-foreground">
@@ -102,7 +102,7 @@ export function MoneyBrief({
       {/* 3. Spending Velocity */}
       <Link
         href={`/?${params}`}
-        className="group relative flex flex-col justify-between rounded-xl border border-border/80 bg-card p-4 transition-colors hover:border-brand/40 hover:bg-muted/20 active:scale-[0.99] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-brand"
+        className="group relative flex flex-col justify-between rounded-[20px] border border-[var(--panel-edge)] bg-card p-4 transition-colors hover:border-brand/40 hover:bg-muted/20 active:scale-[0.99] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-brand"
       >
         <div>
           <div className="flex items-center justify-between text-muted-foreground">

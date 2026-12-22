@@ -53,7 +53,7 @@ export function InstallAppButton({ className }: { className?: string }) {
         }}
       >
         <Download className="size-[18px] text-muted-foreground group-hover:text-foreground" />
-        <span>Install app</span>
+        <span className="nav-rail-name">Install app</span>
       </button>
       {mode === "ios" && showSteps && (
         <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">

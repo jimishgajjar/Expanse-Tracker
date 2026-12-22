@@ -12,6 +12,8 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { TrendChart } from "@/components/trend-chart";
+import { InsightPanels } from "@/components/overview-analysis";
+import { MoneyMapPanel } from "@/components/money-map";
 import { NetWorthChart } from "@/components/net-worth-chart";
 import { BudgetsCard } from "@/components/budgets-card";
 import { Icon } from "@/components/icon";
@@ -38,7 +40,7 @@ const VIEWS = [
   { key: "trends", label: "Year trends", icon: TrendingUp },
   { key: "budgets", label: "Category budgets", icon: PieChart },
   { key: "commitments", label: "Commitments", icon: CalendarDays },
-  { key: "patterns", label: "Spending Patterns", icon: Sparkles },
+  { key: "patterns", label: "Spending patterns", icon: Sparkles },
 ] as const;
 type View = (typeof VIEWS)[number]["key"];
 
@@ -81,6 +83,7 @@ function pctChange(cur: number, prev: number): number | null {
 }
 
 type AnalyticsTabProps = {
+  workspace: string;
   transactions: TransactionDTO[];
   rangeType: RangeType;
   rangeStart: string;
@@ -178,6 +181,8 @@ function SummaryView({
   comparison,
   canEdit,
   rangeLabel,
+  workspace,
+  analytics,
 }: AnalyticsTabProps) {
   const { money } = useFormat();
 
@@ -234,7 +239,7 @@ function SummaryView({
     return (
       <div className="space-y-6">
         <NetWorthChart series={netWorth} />
-        <div className="rounded-2xl border border-border/70 bg-card p-12 text-center text-sm text-muted-foreground shadow-xs">
+        <div className="rounded-[20px] border border-[var(--panel-edge)] bg-card p-12 text-center text-sm text-muted-foreground shadow-xs">
           No transactions in this period, widen the range, or try Trends and Patterns above, which look back across the entire year.
         </div>
       </div>
@@ -276,7 +281,7 @@ function SummaryView({
     { k: "Entries", v: String(transactions.length) },
     { k: "Average expense", v: money(a.avgExpense) },
     { k: "Largest expense", v: money(a.biggestExpense) },
-    { k: "Daily Burn Rate", v: money(a.avgPerDay) },
+    { k: "Average on spending days", v: money(a.avgPerDay) },
   ];
 
   return (
@@ -347,7 +352,7 @@ function SummaryView({
       </div>
 
       {/* Expandable Advanced Metrics */}
-      <details className="group rounded-2xl border border-border/80 bg-card px-5 py-3 shadow-2xs">
+      <details className="group rounded-[20px] border border-[var(--panel-edge)] bg-card px-5 py-3">
         <summary className="flex cursor-pointer items-center justify-between text-xs font-semibold text-foreground">
           <span>More figures for this period</span>
           <ChevronDown className="size-4 text-muted-foreground transition-transform group-open:rotate-180" />
@@ -361,6 +366,9 @@ function SummaryView({
           ))}
         </dl>
       </details>
+
+      <MoneyMapPanel transactions={transactions} rangeLabel={rangeLabel} />
+      <InsightPanels workspace={workspace} analytics={analytics} transactions={transactions} rangeType={rangeType} rangeLabel={rangeLabel} rangeStart={rangeStart} rangeEnd={rangeEnd} />
 
       {/* Charts Grid */}
       <div className="grid gap-4 lg:grid-cols-2">
@@ -589,7 +597,7 @@ function ListCard({
               return (
                 <li
                   key={r.key}
-                  className="flex items-center gap-2.5 rounded-xl border border-border/60 bg-card/60 p-2.5 text-xs transition-colors hover:bg-muted/40 hover:border-border"
+                  className="flex items-center gap-2.5 rounded-[20px] border border-[var(--panel-edge)] bg-card/60 p-2.5 text-xs transition-colors hover:bg-muted/40 hover:border-border"
                 >
                   <span
                     className={cn(

@@ -5,7 +5,6 @@ import { BrandMark } from "@/components/brand-mark";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { Guilloche } from "@/components/guilloche";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 /**
@@ -26,15 +25,15 @@ export function AuthShell({
     <div className="relative min-h-svh w-full overflow-x-clip bg-background text-foreground lg:grid lg:grid-cols-[1.1fr_1fr] xl:grid-cols-[1.2fr_1fr]">
       {/* Left: the engraving-green ground from the landing page, quiet and wordless but for the promise. */}
       <aside className="relative isolate hidden min-h-svh flex-col justify-between overflow-hidden bg-brand-deep p-10 text-brand-deep-foreground lg:flex xl:p-14">
-        <Guilloche className="absolute inset-x-0 bottom-0 -z-10 h-40 w-full text-brass opacity-40 [mask-image:linear-gradient(to_bottom,transparent,black_60%)]" />
         <Link href="/" className="inline-flex w-fit items-center gap-2.5 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-brand-deep-foreground" aria-label="Expense Tracker home">
           <BrandMark className="size-8" />
           <span className="font-display text-lg font-semibold">Expense Tracker</span>
         </Link>
-        <div className="max-w-md pb-40">
+        <div className="max-w-md">
           <h2 className="font-display text-[clamp(2.2rem,3.4vw,3.2rem)] leading-[1.05] font-semibold tracking-[-0.02em] text-balance">{headline}</h2>
           <p className="mt-5 text-lg leading-relaxed opacity-85">{sub}</p>
         </div>
+        <span aria-hidden className="h-2 w-24 rounded-full bg-lime" />
       </aside>
 
       {/* ── RIGHT SIDE: Clean, Unboxed Auth Container ─────────────────────── */}

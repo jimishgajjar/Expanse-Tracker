@@ -485,7 +485,7 @@ export function CategoryDetailView({
                     trigger={
                       <Button
                         size="sm"
-                        className="rounded-xl bg-brand font-medium text-brand-foreground hover:bg-brand/90 gap-1.5"
+                        className="add-button gap-1.5"
                       >
                         <Plus className="size-3.5" />
                         Add in {category.name}

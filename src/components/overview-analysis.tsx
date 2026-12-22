@@ -20,9 +20,9 @@ import type { NetWorthPoint, TransactionDTO } from "@/lib/queries";
 function Panel({ title, note, action, children, className }: { title: string; note?: ReactNode; action?: { href: string; label: string }; children: ReactNode; className?: string }) {
   return (
     <section aria-label={title} className={cn("dashboard-panel flex min-w-0 flex-col p-4 sm:p-5", className)}>
-      <div className="mb-3 flex items-start justify-between gap-3 border-b border-border/60 pb-3">
+      <div className="mb-4 flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-sm font-semibold tracking-tight text-foreground">{title}</h2>
+          <h2 className="text-base font-semibold tracking-tight text-foreground">{title}</h2>
           {note && <p className="mt-0.5 text-xs text-muted-foreground">{note}</p>}
         </div>
         {action && <Link href={action.href} className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-brand hover:underline focus-visible:outline-2">{action.label}<ArrowUpRight aria-hidden className="size-3.5" /></Link>}
@@ -218,6 +218,31 @@ function ForecastLine({ workspace, revision }: { workspace: string; revision: un
   );
 }
 
+/** One month for the calendar: daily totals reach back a year, so an older or longer period falls back to this month. */
+function calendarMonth(analytics: AnalyticsData, rangeType: RangeType, date: string) {
+  const now = todayISO().slice(0, 7);
+  const wanted = rangeType === "day" || rangeType === "week" || rangeType === "month" ? date.slice(0, 7) : now;
+  return `${wanted}-01` >= (analytics.daily[0]?.date ?? todayISO()) && wanted <= now ? wanted : now;
+}
+const changedNote = (rangeLabel: string, rangeEnd: string) => (rangeEnd > todayISO() ? `${rangeLabel} so far, against the whole period before` : `${rangeLabel} against the period before`);
+const span = (monthly: MonthTotal[]) => monthly.length ? `${format(addMonths(parseISO(`${monthly.at(-1)!.key}-01`), -5), "MMMM")} to ${format(parseISO(`${monthly.at(-1)!.key}-01`), "MMMM yyyy")}` : undefined;
+const calendarNote = (month: string) => `${format(parseISO(`${month}-01`), "MMMM yyyy")} · the deeper the green, the more you spent`;
+
+/** The four panels Insights shows under its summary, from data it has already loaded. */
+export function InsightPanels({ workspace, analytics, transactions, rangeType, rangeLabel, rangeStart, rangeEnd }: {
+  workspace: string; analytics: AnalyticsData; transactions: TransactionDTO[]; rangeType: RangeType; rangeLabel: string; rangeStart: string; rangeEnd: string;
+}) {
+  const month = calendarMonth(analytics, rangeType, rangeStart);
+  return (
+    <div className="grid gap-4 lg:grid-cols-2">
+      <Panel title="Income and spending" note={span(analytics.monthly)}><MonthsChart monthly={analytics.monthly} current={month} /></Panel>
+      <Panel title="Spending calendar" note={calendarNote(month)}><SpendingCalendar daily={analytics.daily} month={month} /></Panel>
+      <Panel title="What changed" note={changedNote(rangeLabel, rangeEnd)}><WhatChanged deltas={analytics.categoryDeltas} hasPrevious={analytics.hasPrevious} /></Panel>
+      <Panel title="Next 30 days" note="Your balance with known bills and income" action={{ href: "/?tab=planning#balance-forecast", label: "Forecast" }}><ForecastLine workspace={workspace} revision={transactions} /></Panel>
+    </div>
+  );
+}
+
 export function OverviewAnalysis({ workspace, transactions, rangeType, rangeLabel, rangeEnd, anchor }: {
   workspace: string; transactions: TransactionDTO[]; rangeType: RangeType; rangeLabel: string; rangeEnd: string; anchor: string;
 }) {
@@ -227,27 +252,23 @@ export function OverviewAnalysis({ workspace, transactions, rangeType, rangeLabe
   if (!data) return <p role="status" className="dashboard-panel p-4 text-sm text-muted-foreground">Loading your analysis…</p>;
 
   const { analytics, netWorth } = data;
-  // Daily totals reach back a year; an older or longer period falls back to this month.
-  const wanted = rangeType === "day" || rangeType === "week" || rangeType === "month" ? anchor.slice(0, 7) : todayISO().slice(0, 7);
-  const oldest = analytics.daily[0]?.date ?? todayISO();
-  const month = `${wanted}-01` >= oldest && wanted <= todayISO().slice(0, 7) ? wanted : todayISO().slice(0, 7);
-  const running = rangeEnd > todayISO();
+  const month = calendarMonth(analytics, rangeType, anchor);
   return (
     <div className="space-y-4">
       <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title="Income and spending" note={analytics.monthly.length ? `${format(addMonths(parseISO(`${analytics.monthly.at(-1)!.key}-01`), -5), "MMMM")} to ${format(parseISO(`${analytics.monthly.at(-1)!.key}-01`), "MMMM yyyy")}` : undefined} action={{ href: "/?tab=analytics", label: "All insights" }}>
+        <Panel title="Income and spending" note={span(analytics.monthly)} action={{ href: "/?tab=analytics", label: "All insights" }}>
           <MonthsChart monthly={analytics.monthly} current={month} />
         </Panel>
         <CategoryDonut transactions={transactions} />
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         {netWorth.length >= 2 ? <NetWorthChart series={netWorth} /> : <Panel title="Net worth over time"><Nothing>This fills in once you have two months of history.</Nothing></Panel>}
-        <Panel title="Spending calendar" note={`${format(parseISO(`${month}-01`), "MMMM yyyy")} · the deeper the green, the more you spent`}>
+        <Panel title="Spending calendar" note={calendarNote(month)}>
           <SpendingCalendar daily={analytics.daily} month={month} />
         </Panel>
       </div>
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <Panel title="What changed" note={running ? `${rangeLabel} so far, against the whole period before` : `${rangeLabel} against the period before`}>
+        <Panel title="What changed" note={changedNote(rangeLabel, rangeEnd)}>
           <WhatChanged deltas={analytics.categoryDeltas} hasPrevious={analytics.hasPrevious} />
         </Panel>
         <Panel title="Budgets this month" note={`Day ${analytics.budgets.dayOfMonth} of ${analytics.budgets.daysInMonth}`} action={{ href: "/?tab=planning#monthly-budgets", label: "Limits" }}>

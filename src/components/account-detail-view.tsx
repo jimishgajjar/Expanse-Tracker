@@ -1,6 +1,5 @@
 "use client";
 
-import { Guilloche } from "./guilloche";
 import Link from "next/link";
 import { ArrowLeft, Pencil, Plus, ArrowRightLeft, TrendingUp, TrendingDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -101,7 +100,7 @@ export function AccountDetailView({
               <AccountDialog
                 account={account}
                 trigger={
-                  <Button variant="outline" size="sm" className="h-9 rounded-xl px-3 text-xs font-medium gap-1.5 shadow-2xs hover:bg-muted/60">
+                  <Button variant="outline" size="sm" className="gap-1.5 hover:bg-muted/60">
                     <Pencil className="size-3.5" />
                     Edit account
                   </Button>
@@ -112,7 +111,7 @@ export function AccountDetailView({
                 categories={categories}
                 defaultAccountId={account.id}
                 trigger={
-                  <Button size="sm" className="h-9 rounded-xl px-3.5 text-xs font-semibold gap-1.5 bg-brand text-brand-foreground shadow-xs hover:bg-brand/90 active:scale-[0.98]">
+                  <Button size="sm" className="add-button gap-1.5 active:scale-[0.98]">
                     <Plus className="size-3.5" />
                     Add transaction
                   </Button>
@@ -125,8 +124,7 @@ export function AccountDetailView({
 
       {/* Balance: the one committed colour moment, same as Overview. */}
       <section aria-label="Account balance" className="grid gap-3 lg:grid-cols-[minmax(300px,1fr)_minmax(0,1.6fr)]">
-        <div className="relative isolate flex min-w-0 flex-col justify-between overflow-hidden rounded-xl bg-brand-deep p-5 text-brand-deep-foreground pt-12 sm:p-6 sm:pt-14">
-          <Guilloche className="absolute inset-x-0 top-0 -z-10 h-11 w-full text-brass opacity-60 [mask-image:linear-gradient(to_bottom,black_40%,transparent)]" />
+        <div className="flex min-w-0 flex-col justify-between rounded-3xl bg-brand-deep p-5 text-brand-deep-foreground sm:p-7">
           <div>
             <p className="text-sm font-medium opacity-85">Current balance</p>
             <p className="display-figure mt-2 break-words text-[clamp(2rem,3.2vw,2.75rem)]">

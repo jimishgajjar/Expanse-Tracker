@@ -9,6 +9,7 @@ import {CustomiseOverview, useOverviewLayout, type OverviewSectionId} from "./ov
 import {OverviewDecisions} from "./overview-decisions";
 import { AccountsSection } from "./accounts-section";
 import { OverviewCards } from "./overview-cards";
+import { OverviewGlance } from "./overview-glance";
 import { MoneyMapPanel } from "./money-map";
 import { OverviewAnalysis } from "./overview-analysis";
 import { SummaryCards } from "./summary-cards";
@@ -72,6 +73,9 @@ export function OverviewTab({
   const activityParams=new URLSearchParams(useSearchParams().toString());
   activityParams.set("tab","transactions");
   activityParams.set("type","expense");
+  const insights=new URLSearchParams(activityParams);
+  insights.set("tab","analytics");insights.delete("type");
+  const insightsHref=`/?${insights}`;
   const income = transactions
     .filter((t) => t.type === "income")
     .reduce((s, t) => s + t.amount, 0);
@@ -103,14 +107,14 @@ export function OverviewTab({
   const sections = renderSections({
     workspace, decisions, accounts, transactions, recentTransactions, transferCount, transfers, categories,
     totalBalance, rangeLabel, rangeType, rangeStart, rangeEnd, anchor, comparison, canEdit, budgets, recurring,
-    onActivity, onPlanning, activityParams, income, expense, net, watch, upcoming,
+    onActivity, onPlanning, activityParams, insightsHref, income, expense, net, watch, upcoming,
   });
 
   return (
-    <div className="overview-layout space-y-5">
+    <div className="overview-layout space-y-4 sm:space-y-5">
       {/* Onboarding State */}
       {fresh && canEdit && (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border/70 bg-card p-6 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-[20px] border border-[var(--panel-edge)] bg-card p-6 shadow-xs">
           <div>
             <h2 className="text-base font-semibold tracking-tight text-foreground">
               Welcome to your finances
@@ -145,12 +149,12 @@ function renderSections(p: {
   recentTransactions: TransactionDTO[]; transferCount?: number; transfers: TransferDTO[]; categories: CategoryDTO[];
   totalBalance: number; rangeLabel: string; rangeType: RangeType; rangeStart: string; rangeEnd: string; anchor: string;
   comparison?: { prevIncome: number; prevExpense: number } | null; canEdit: boolean; budgets: BudgetProgressDTO[];
-  recurring: RecurringDTO[]; onActivity: () => void; onPlanning: () => void; activityParams: URLSearchParams;
+  recurring: RecurringDTO[]; onActivity: () => void; onPlanning: () => void; activityParams: URLSearchParams; insightsHref: string;
   income: number; expense: number; net: number; watch: BudgetProgressDTO[]; upcoming: RecurringDTO[];
 }): Record<OverviewSectionId, ReactNode> {
   const { workspace, decisions, accounts, transactions, recentTransactions, transferCount, transfers, categories,
     totalBalance, rangeLabel, rangeType, rangeStart, rangeEnd, anchor, comparison, canEdit, budgets, recurring,
-    onActivity, onPlanning, activityParams, income, expense, net, watch, upcoming } = p;
+    onActivity, onPlanning, activityParams, insightsHref, income, expense, net, watch, upcoming } = p;
   return {
     summary: (
       <SummaryCards
@@ -169,6 +173,7 @@ function renderSections(p: {
         rangeEnd={rangeEnd}
       />
     ),
+    glance: <OverviewGlance transactions={transactions} categories={categories} recurring={recurring} insightsHref={insightsHref} />,
     cards: <OverviewCards key={workspace} accounts={accounts} categories={categories} canEdit={canEdit} />,
     accounts: (
       <AccountsSection
@@ -176,6 +181,7 @@ function renderSections(p: {
         categories={categories}
         canEdit={canEdit}
         showTotal={false}
+        compact
       />
     ),
     planning: decisions
@@ -186,9 +192,9 @@ function renderSections(p: {
         <div className="grid min-w-0">
           <section className="dashboard-panel flex flex-col justify-between p-4 sm:p-5">
             <div>
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-sm font-semibold tracking-tight text-foreground">
+                  <h2 className="text-base font-semibold tracking-tight text-foreground">
                     Recent activity
                   </h2>
                   <p className="text-xs text-muted-foreground mt-0.5">

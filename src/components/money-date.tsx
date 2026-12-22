@@ -121,7 +121,7 @@ export function MoneyDatePage() {
                   {data.lastAgreed.map((a) => <p key={a} className="px-4 py-3 text-sm">{a}</p>)}
                 </ToolSection>
               )}
-              <section className="rounded-xl border border-border bg-card" aria-labelledby="agreed-title">
+              <section className="rounded-[20px] border border-[var(--panel-edge)] bg-card" aria-labelledby="agreed-title">
                 <h3 id="agreed-title" className="border-b border-border px-4 py-3 text-sm font-semibold">3. What we agreed</h3>
                 <div className="space-y-3 p-4">
                   {agreed.length === 0 && <p className="text-sm text-muted-foreground">One or two concrete things, like &ldquo;Eating out under $300 in December&rdquo;.</p>}
@@ -163,7 +163,7 @@ function MonthLetter({ month }: { month: string }) {
   const [letter, setLetter] = useState<{ text: string; byAi: boolean } | null>(null);
   const [pending, start] = useTransition();
   return (
-    <section className="rounded-xl border border-border bg-card" aria-labelledby="letter-title">
+    <section className="rounded-[20px] border border-[var(--panel-edge)] bg-card" aria-labelledby="letter-title">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
         <h3 id="letter-title" className="text-sm font-semibold">The month in a letter</h3>
         <Button size="sm" variant={letter ? "ghost" : "default"} disabled={pending} onClick={() => start(async () => {

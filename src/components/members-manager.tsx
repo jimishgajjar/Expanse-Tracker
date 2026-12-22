@@ -28,7 +28,7 @@ function AccessGuide() {
     { role: "View only", text: "See accounts, entries and reports, without changing anything." },
   ];
   return (
-    <section aria-labelledby="access-guide" className="rounded-xl border border-border bg-card">
+    <section aria-labelledby="access-guide" className="rounded-[20px] border border-[var(--panel-edge)] bg-card">
       <h2 id="access-guide" className="border-b border-border px-4 py-3 text-sm font-semibold">What each person can do</h2>
       <dl className="divide-y divide-border">
         {rows.map((r) => (

@@ -49,7 +49,7 @@ export function NetWorthChart({ series }: { series: NetWorthPoint[] }) {
   const strokeColor = isUp ? "var(--positive)" : "var(--negative)";
 
   return (
-    <div className="dashboard-panel flex flex-col justify-between rounded-xl border border-border/80 bg-card p-4 sm:p-5 shadow-2xs">
+    <div className="dashboard-panel flex flex-col justify-between rounded-[20px] border border-[var(--panel-edge)] bg-card p-4 sm:p-5 shadow-2xs">
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3">
           <div>

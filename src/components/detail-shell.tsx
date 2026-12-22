@@ -60,12 +60,12 @@ export async function DetailShell({
       >
         Skip to content
       </a>
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 min-w-60 max-w-60 shrink-0 flex-col overflow-y-auto border-r border-border/80 bg-sidebar px-3 py-4 lg:flex">
-        <div className="mb-6 flex items-center justify-between px-3">
-          <Link href="/" className="flex items-center gap-2.5 group">
-            <BrandMark className="size-8 text-brand" />
-            <div>
-              <span className="font-display block text-base font-semibold text-foreground group-hover:text-brand transition-colors">
+      <aside className="nav-rail fixed inset-y-0 left-0 z-30 hidden flex-col px-3 py-4 lg:flex">
+        <div className="mb-3 px-2.5">
+          <Link href="/" className="group flex items-center gap-3" aria-label="Expense Tracker overview">
+            <BrandMark className="size-8 shrink-0 text-brand" />
+            <div className="nav-rail-name">
+              <span className="block text-base font-semibold text-foreground group-hover:text-brand transition-colors">
                 Expense Tracker
               </span>
               <span className="block text-[10px] font-medium text-muted-foreground">
@@ -75,9 +75,6 @@ export async function DetailShell({
           </Link>
         </div>
         <div>
-          <p className="px-3 pb-2 text-xs font-medium text-muted-foreground">
-            Navigation
-          </p>
           <nav aria-label="Main navigation" className="space-y-1">
             {links.map((link) => (
               <Link
@@ -91,26 +88,22 @@ export async function DetailShell({
                 )}
               >
                 <link.icon className="size-4" />
-                <span>{link.label}</span>
+                <span className="nav-rail-name">{link.label}</span>
               </Link>
             ))}
           </nav>
         </div>
-        <div className="mt-5 border-t border-border/60 pt-4">
-          <p className="px-3 pb-2 text-xs font-medium text-muted-foreground">Manage</p>
+        <div className="mt-2.5 border-t border-border/60 pt-2.5">
           <nav aria-label="Manage" className="space-y-1">
             {manage.map((link) => (
               <Link key={link.href} href={link.href} className="nav-item">
                 <link.icon className="size-4" />
-                <span>{link.label}</span>
+                <span className="nav-rail-name">{link.label}</span>
               </Link>
             ))}
           </nav>
         </div>
-        <div className="mt-5 min-h-0 flex-1 overflow-y-auto border-t border-border/60 pt-4">
-          <p className="px-3 pb-2 text-xs font-medium text-muted-foreground">
-            Your accounts
-          </p>
+        <div className="mt-2.5 border-t border-border/60 pt-2.5">
           <nav aria-label="Your accounts" className="space-y-1">
             {accounts
               .filter((a) => !a.archived || a.id === accountId)
@@ -124,34 +117,34 @@ export async function DetailShell({
                     a.id === accountId && "nav-item-active font-semibold",
                   )}
                 >
-                  <span style={{ color: a.color }}>
-                    <Icon name={a.icon} size={16} />
+                  <span className="shrink-0" style={{ color: a.color }}>
+                    <Icon name={a.icon} size={20} />
                   </span>
-                  <span className="truncate">{a.name}</span>
+                  <span className="nav-rail-name">{a.name}</span>
                 </Link>
               ))}
           </nav>
         </div>
-        <div className="mt-auto shrink-0 space-y-1 border-t border-border/60 pt-4">
+        <div className="mt-auto shrink-0 space-y-1 border-t border-border/60 pt-2.5">
           <Link href="/?tab=settings" className="nav-item group">
             <Settings className="size-[18px] text-muted-foreground group-hover:text-foreground transition-colors" />
-            <span>Settings</span>
+            <span className="nav-rail-name">Settings</span>
           </Link>
           <a href={trackerExportHref(workspace)} className="nav-item group">
             <Download className="size-[18px] text-muted-foreground group-hover:text-foreground transition-colors" />
-            <span>Export data</span>
+            <span className="nav-rail-name">Export data</span>
           </a>
         </div>
       </aside>
-      <div className="min-w-0 lg:pl-60">
-        <header className="flex h-12 items-center justify-between gap-3 border-b border-border/70 bg-card px-4 sm:px-6 pt-safe">
+      <div className="rail-offset">
+        <header className="pt-safe"><div className="mx-auto flex h-14 max-w-[1320px] items-center justify-between gap-3 px-4 sm:px-6 xl:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <Link
               href={
                 section === "Accounts" ? "/?tab=accounts" : "/?tab=transactions"
               }
               aria-label={`Back to ${section === "Accounts" ? "accounts" : "activity"}`}
-              className="grid size-9 shrink-0 place-items-center rounded-lg border border-border/70 hover:bg-muted transition-colors"
+              className="grid size-9 shrink-0 place-items-center rounded-full bg-card hover:bg-muted transition-colors"
             >
               <ArrowLeft className="size-4" />
             </Link>
@@ -163,7 +156,7 @@ export async function DetailShell({
           <div className="flex items-center gap-2">
             <Link
               href="/?tab=settings"
-              className="grid size-9 place-items-center rounded-lg border border-border/70 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+              className="grid size-9 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
               title="Settings"
               aria-label="Settings"
             >
@@ -171,10 +164,10 @@ export async function DetailShell({
             </Link>
             <ThemeToggle />
           </div>
-        </header>
+        </div></header>
         <main
           id="detail-content"
-          className="mobile-nav-content mx-auto max-w-[1440px] px-4 pt-5 pb-28 sm:px-6 sm:pt-6 lg:px-8 lg:pb-8"
+          className="mobile-nav-content mx-auto max-w-[1320px] px-4 pt-2 pb-28 sm:px-6 sm:pt-4 lg:pb-10 xl:px-8"
         >
           {children}
         </main>

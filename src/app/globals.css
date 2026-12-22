@@ -9,10 +9,13 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-mono: var(--font-sans);
   --font-heading: var(--font-sans);
-  --font-display: var(--font-display);
-  --color-brass: var(--brass);
+  --font-display: var(--font-sans);
+  --color-lime: var(--lime);
+  --color-lime-foreground: var(--lime-foreground);
+  --color-mint: var(--mint);
+  --color-mint-foreground: var(--mint-foreground);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -66,9 +69,9 @@
 }
 
 :root {
-  /* "Intaglio": the inks of a cheque or banknote. Cool green-white paper, deep
-     engraving green, a seal red for money going out, and brass used sparingly. */
-  --background: #f3f6f4;
+  /* "Fresh ledger": the household green kept, everything around it lighter. Soft green-white
+     ground, white panels without outlines, and one lime accent for adding and highlights. */
+  --background: #f1f5f2;
   --foreground: #10261f;
   --card: #ffffff;
   --card-foreground: #10261f;
@@ -78,10 +81,14 @@
   --primary-foreground: #ffffff;
   --brand: #0d6e55;
   --brand-foreground: #ffffff;
-  /* Engraving green: the one dark ground (balance panels, landing hero). */
-  --brand-deep: #0b3d31;
+  /* The one dark ground (balance panel, landing hero). */
+  --brand-deep: #0c4634;
   --brand-deep-foreground: #e9f3ee;
-  --brass: #a87a2f;
+  /* Lime is only ever a fill or a line on the deep green; it is too light for text on white. */
+  --lime: #c9f27b;
+  --lime-foreground: #1b3a0a;
+  --mint: #ddf0e5;
+  --mint-foreground: #0c4634;
   --hover: rgba(16, 38, 31, 0.05);
   --canvas-muted: rgba(16, 38, 31, 0.025);
   --secondary: #e8eeea;
@@ -95,8 +102,8 @@
   --positive-foreground: #ffffff;
   --negative: #b23a2e;
   --negative-foreground: #ffffff;
-  --border: #dbe3de;
-  --input: #ccd6d0;
+  --border: #e2e9e5;
+  --input: #cdd8d1;
   --ring: #0d6e55;
   /* Chart colours, validated for colour-blind readers on the card surface (lib/chart-colors.ts). */
   --flow-in: #16a374;
@@ -113,7 +120,7 @@
   --chart-3: #a87a2f;
   --chart-4: #b23a2e;
   --chart-5: #6b5b95;
-  --radius: 0.5rem;
+  --radius: 0.75rem;
   --sidebar: #ffffff;
   --sidebar-foreground: #10261f;
   --sidebar-primary: #0d6e55;
@@ -124,7 +131,7 @@
   --sidebar-ring: #0d6e55;
 }
 
-/* Dark: the same inks under lamplight. Green-black paper, pale engraving lines. */
+/* Dark: the same greens at night. */
 .dark {
   --background: #0a1512;
   --foreground: #e4eee8;
@@ -136,9 +143,12 @@
   --primary-foreground: #062019;
   --brand: #4fbf98;
   --brand-foreground: #062019;
-  --brand-deep: #0e3a2f;
+  --brand-deep: #0f4636;
   --brand-deep-foreground: #e9f3ee;
-  --brass: #d6a95e;
+  --lime: #c9f27b;
+  --lime-foreground: #1b3a0a;
+  --mint: #14382b;
+  --mint-foreground: #a9e4c8;
   --hover: rgba(228, 238, 232, 0.06);
   --canvas-muted: rgba(228, 238, 232, 0.03);
   --secondary: #16291f;
@@ -269,21 +279,21 @@
 /* Household workspace: content stays readable; navigation recedes. */
 .app-shell, .workspace-surface { background: var(--background); }
 
-/* Display voice: page titles and headline balances, set like engraved numerals. */
+/* Headline balances: the same face, larger and tighter. */
 .font-display, .display-figure {
-  font-family: var(--font-display), ui-serif, Georgia, serif;
-  font-optical-sizing: auto;
   font-variant-numeric: lining-nums tabular-nums;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.03em;
 }
-.display-figure { font-weight: 600; line-height: 1; }
+.display-figure { font-weight: 600; line-height: 1.05; }
 
 .dashboard-panel, .balance-summary {
   min-width: 0;
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  border: 1px solid var(--panel-edge);
+  border-radius: 20px;
   background: var(--card);
 }
+:root { --panel-edge: transparent; }
+.dark { --panel-edge: var(--border); }
 .balance-summary { overflow: hidden; }
 .balance-summary-main { display: grid; }
 .balance-summary-total { padding: 24px; }
@@ -330,7 +340,7 @@
   width: 100%;
   min-height: 40px;
   padding: 8px 12px;
-  border-radius: 8px;
+  border-radius: 12px;
   font-size: 13px;
   font-weight: 500;
   color: var(--muted-foreground);
@@ -347,10 +357,52 @@
 }
 .nav-item-active {
   color: var(--foreground);
-  background: color-mix(in srgb, var(--brand) 9%, transparent);
+  background: var(--mint);
   font-weight: 600;
 }
-.nav-item-active > svg { color: var(--brand); }
+.nav-item-active > svg { color: var(--mint-foreground); }
+.nav-item:hover:is(.nav-item-active) { background: var(--mint); }
+
+/* Slim menu: icons only, and the names slide out when it is pointed at or reached by keyboard.
+   Touch screens cannot point, so there it stays open. */
+:root { --rail: 15rem; }
+@media (hover: hover) { :root { --rail: 4.75rem; } }
+.nav-rail {
+  width: var(--rail);
+  overflow: hidden auto;
+  scrollbar-width: none;
+  background: var(--sidebar);
+  transition: width 220ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 220ms;
+}
+.nav-rail::-webkit-scrollbar { display: none; }
+.nav-rail .nav-item { min-height: 38px; gap: 14px; padding: 8px 16px; overflow: hidden; white-space: nowrap; }
+.nav-rail .nav-item > svg { width: 20px; height: 20px; flex-shrink: 0; }
+.nav-rail-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: opacity 160ms; }
+@media (hover: hover) {
+  .nav-rail:not(:hover):not(:has(:focus-visible)) .nav-rail-name { opacity: 0; }
+  .nav-rail:is(:hover, :has(:focus-visible)) { width: 16.5rem; box-shadow: 0 24px 60px -20px rgb(6 40 29 / 0.35); }
+  .nav-rail:hover { transition-delay: 90ms; }
+}
+.rail-offset { min-width: 0; }
+@media (min-width: 1024px) { .rail-offset { padding-left: var(--rail); } }
+
+/* The lime Add button: the one bright control on a page. */
+.add-button { background: var(--lime); color: var(--lime-foreground); font-weight: 600; }
+.add-button:hover { background: color-mix(in srgb, var(--lime) 86%, var(--lime-foreground)); color: var(--lime-foreground); }
+
+/* Figures and bars settle in when the period changes. */
+.settle { animation: settle 320ms cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes settle { from { opacity: 0; transform: translateY(6px); } }
+.grow-x { transform-origin: left; animation: grow-x 520ms cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes grow-x { from { transform: scaleX(0); } }
+
+/* Phone rows that swipe sideways instead of stacking. */
+@media (max-width: 639px) {
+  .swipe-row { display: flex; gap: 12px; margin-inline: -1rem; padding-inline: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 1rem; scrollbar-width: none; }
+  .swipe-row::-webkit-scrollbar { display: none; }
+  .swipe-row > * { flex: 0 0 min(92%, 21rem); scroll-snap-align: start; }
+  .swipe-row > :only-child { flex-basis: 100%; }
+}
 button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid var(--ring); outline-offset:3px; }
 
 /* Standalone tool pages (imports, exports, help, setup…) share one quiet shell. */
@@ -381,15 +433,17 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid
   flex-wrap: wrap;
   gap: 2px;
   padding: 3px;
-  border-radius: 10px;
+  border-radius: 21px;
   background: var(--muted);
 }
+.segmented.flex-nowrap { flex-wrap: nowrap; }
+.segmented.flex-nowrap > * { flex-shrink: 0; }
 .segmented > :is(a, button) {
   display: inline-flex;
   align-items: center;
   min-height: 32px;
-  padding: 4px 12px;
-  border-radius: 7px;
+  padding: 4px 14px;
+  border-radius: 999px;
   font-size: 13px;
   font-weight: 500;
   color: var(--muted-foreground);
@@ -477,8 +531,8 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid
   .mobile-tab-item:is([aria-current="page"], [data-active="true"]) .mobile-tab-icon { stroke-width: 2.3; }
   .mobile-tab-add {
     margin-inline: 3px;
-    background: var(--brand-deep);
-    color: var(--brand-deep-foreground);
+    background: var(--lime);
+    color: var(--lime-foreground);
     font-weight: 650;
   }
   .mobile-tab-add .mobile-tab-icon { stroke-width: 2.2; }
@@ -493,7 +547,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid
   }
   @media (hover: hover) and (pointer: fine) {
     .mobile-tab-item:not(.mobile-tab-add):hover { background: var(--muted); color: var(--foreground); }
-    .mobile-tab-add:hover { background: color-mix(in srgb, var(--brand-deep) 90%, var(--foreground)); }
+    .mobile-tab-add:hover { background: color-mix(in srgb, var(--lime) 86%, var(--lime-foreground)); }
   }
   @media (prefers-reduced-motion: no-preference) {
     .mobile-tab-item { transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1); }
@@ -515,7 +569,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid
  [data-slot="input"], [data-slot="textarea"] { min-height:44px; font-size:16px; }
  :is(.transaction-sheet, .form-dialog) { top:auto; bottom:0; left:0; width:100%; max-width:100%; max-height:92dvh; transform:none; translate:none; animation:none; --tw-translate-x:0px; --tw-translate-y:0px; border-radius:20px 20px 0 0; padding:20px 20px max(20px,env(safe-area-inset-bottom)); }
 }
-@media (prefers-reduced-motion:reduce) { .surface-enter { animation:none; } }
+@media (prefers-reduced-motion:reduce) { .surface-enter, .settle, .grow-x { animation:none; } }
 
 /* Shared form rhythm and touch targets across editing surfaces. */
 .form-layout { display:grid; min-width:0; gap:16px; }
@@ -543,7 +597,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid
 
 /* Compact desktop workspace; touch devices retain comfortable targets. */
 @media (min-width: 640px) and (pointer: fine) {
-  .nav-item { min-height:38px; padding:8px 10px; font-size:13px; gap:10px; border-radius:8px; }
+  .nav-item { min-height:38px; font-size:14px; }
   .manager-panel [data-slot="button"],
   .manager-panel [data-slot="input"],
   .manager-panel [data-slot="select-trigger"],
@@ -553,16 +607,13 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid
   .manager-panel [data-slot="sheet-close"] { width:36px; height:36px; }
   .manager-panel [data-slot="tabs-list"] { padding:2px; }
 }
-/* Every page title speaks in the display voice; everything below it stays in Plex. */
 .app-shell h1 {
-  font-family: var(--font-display), ui-serif, Georgia, serif;
-  font-optical-sizing: auto;
-  font-size: clamp(1.625rem, 1.2vw + 1.2rem, 2rem);
+  font-size: clamp(1.5rem, 1vw + 1.15rem, 1.875rem);
   font-weight: 600;
   line-height: 1.15;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.03em;
 }
-.app-shell [data-slot="card"] { border-radius:12px; box-shadow:none; }
+.app-shell [data-slot="card"] { border-radius:20px; border-color:var(--panel-edge); box-shadow:none; }
 .app-shell [data-slot="card-title"] { font-weight:600; }
 
 /* Denser detail ledgers without changing overview or touch controls. */

@@ -10,7 +10,7 @@ import { ManagerPage } from "./manager-panel";
 import { TransferSuggestions, UnusualCharges } from "./smart-suggestions";
 import { MoneyDatePage } from "./money-date";
 import { PagedActivity } from "./paged-activity";
-import { CommandPalette, CommandSearchTrigger, ShortcutHint } from "./command-palette";
+import { CommandPalette, ShortcutHint } from "./command-palette";
 import {
   CalendarCheck,
   CalendarDays,
@@ -264,7 +264,7 @@ export function Dashboard({
         className={cn("nav-item relative group focus-visible:outline-2 focus-visible:outline-brand", tab === id && "nav-item-active font-semibold")}
       >
         <item.icon className="size-[18px] shrink-0" />
-        <span className="truncate">{item.label}</span>
+        <span className="nav-rail-name">{item.label}</span>
       </button>
     );
   };
@@ -286,125 +286,51 @@ export function Dashboard({
         >
           Skip to content
         </a>
-        <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 min-w-60 max-w-60 shrink-0 flex-col overflow-y-auto border-r border-border bg-sidebar px-3 py-5 lg:flex">
-          {/* Brand & Workspace Hub */}
-          <div className="mb-4 px-2">
-            <div className="flex items-center gap-2.5">
-              <BrandMark className="size-8 text-brand" />
-              <div className="min-w-0">
-                <span className="font-display block text-base font-semibold text-foreground truncate">
-                  Expense Tracker
-                </span>
-                <span className="block text-[11px] text-muted-foreground truncate">
-                  {workspaceName}
-                </span>
-              </div>
+        <aside className="nav-rail fixed inset-y-0 left-0 z-30 hidden flex-col px-3 py-4 lg:flex">
+          <div className="mb-3 flex items-center gap-3 px-2.5">
+            <BrandMark className="size-8 shrink-0 text-brand" />
+            <div className="nav-rail-name">
+              <span className="block truncate text-base font-semibold tracking-tight text-foreground">Expense Tracker</span>
+              <span className="block truncate text-xs text-muted-foreground">{workspaceName}</span>
             </div>
-
-            {/* Quick Command Search in sidebar */}
-            <div className="mt-3">
-              <CommandSearchTrigger onClick={() => setCommandOpen(true)} />
+          </div>
+          {canEdit && (
+            <div className="mb-3">
+              <TransactionDialog
+                accounts={liveAccounts}
+                categories={categories}
+                trigger={
+                  <button type="button" className="nav-item add-button cursor-pointer">
+                    <Plus />
+                    <span className="nav-rail-name">Add transaction</span>
+                  </button>
+                }
+              />
             </div>
-
-            {/* Quick Action Button right in sidebar */}
-            {canEdit && (
-              <div className="mt-2">
-                <TransactionDialog
-                  accounts={liveAccounts}
-                  categories={categories}
-                  trigger={
-                    <button
-                      type="button"
-                      className="group flex w-full items-center justify-between rounded-lg border border-border/80 bg-card hover:bg-muted/60 px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors cursor-pointer shadow-2xs"
-                    >
-                      <span className="flex items-center gap-2">
-                        <Plus className="size-3.5 text-brand" />
-                        <span>New transaction</span>
-                      </span>
-                    </button>
-                  }
-                />
-              </div>
-            )}
-          </div>
-
-          <div>
-            <p className="px-3 pb-2 text-[11px] font-medium text-muted-foreground">
-              Workspace
-            </p>
-            {navigation}
-          </div>
-
-          <div className="mt-5 border-t border-border/50 pt-3.5">
-            <p className="px-3 pb-2 text-[11px] font-medium text-muted-foreground">
-              Manage
-            </p>
-            <div className="grid gap-1">{tools}</div>
-          </div>
-
-          <div className="mt-auto shrink-0 space-y-1.5 border-t border-border/50 pt-3.5">
-            <button
-              type="button"
-              onClick={() => changeTab("settings")}
-              aria-current={tab === "settings" ? "page" : undefined}
-              className={cn(
-                "nav-item group w-full text-left cursor-pointer",
-                tab === "settings" && "nav-item-active font-semibold",
-              )}
-            >
-              <Settings className={cn("size-[18px] transition-colors", tab === "settings" ? "text-brand" : "text-muted-foreground group-hover:text-foreground")} />
-              <span>Settings</span>
-            </button>
-            <a href={trackerExportHref(activeWorkspaceId)} className="nav-item group">
-              <Download className="size-[18px] text-muted-foreground group-hover:text-foreground transition-colors" />
-              <span>Export data</span>
-            </a>
+          )}
+          {navigation}
+          <div aria-hidden className="mx-3 my-2.5 h-px shrink-0 bg-border" />
+          <div className="grid gap-1">{tools}</div>
+          <div className="mt-auto grid shrink-0 gap-1 pt-3">
+            {navButton("settings")}
             <InstallAppButton />
-            <div className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-border/70 bg-card/60 p-2 shadow-2xs">
-              <button
-                type="button"
-                onClick={() => changeTab("settings")}
-                className="flex min-w-0 flex-1 items-center gap-2 text-left hover:opacity-85 transition-opacity cursor-pointer"
-              >
-                <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-muted text-xs font-semibold text-foreground">
-                  {userEmail[0]?.toUpperCase()}
+            <form action={logout}>
+              <button type="submit" title={`Log out ${userEmail}`} className="nav-item cursor-pointer hover:bg-negative/10 hover:text-negative">
+                <LogOut />
+                <span className="nav-rail-name">
+                  Log out <span className="text-xs font-normal text-muted-foreground">{userEmail}</span>
                 </span>
-                <div className="min-w-0 flex-1">
-                  <span
-                    className="block truncate text-xs font-medium text-foreground"
-                    title={userEmail}
-                  >
-                    {userEmail}
-                  </span>
-                  <span className="block text-[10px] text-muted-foreground">
-                    Preferences
-                  </span>
-                </div>
               </button>
-              <form action={logout}>
-                <button
-                  type="submit"
-                  title="Log out"
-                  aria-label="Log out"
-                  className="grid size-7 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-negative/10 hover:text-negative transition-colors cursor-pointer"
-                >
-                  <LogOut className="size-3.5" />
-                </button>
-              </form>
-            </div>
+            </form>
           </div>
         </aside>
-        <div className="min-w-0 lg:pl-60">
-          <header className="border-b border-border bg-card pt-safe">
-            <div className="mx-auto flex h-12 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 xl:px-8">
+        <div className="rail-offset">
+          <header className="pt-safe">
+            <div className="mx-auto flex h-14 max-w-[1320px] items-center justify-between gap-3 px-4 sm:px-6 xl:px-8">
               <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
                 <BrandMark className="size-6 text-brand lg:hidden" />
                 <span className="truncate text-sm font-semibold text-foreground">
                   {workspaceName}
-                </span>
-                <span className="text-muted-foreground/40 font-normal">/</span>
-                <span className="truncate text-xs font-medium text-muted-foreground">
-                  {page.label}
                 </span>
                 {workspaces.length > 1 && (
                   <WorkspaceSwitcher
@@ -423,7 +349,7 @@ export function Dashboard({
                 <button
                   type="button"
                   onClick={() => setCommandOpen(true)}
-                  className="hidden sm:inline-flex items-center gap-2 rounded-lg border border-border/80 bg-card/60 hover:bg-muted/70 px-2.5 py-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer active:scale-[0.98] disabled:opacity-50"
+                  className="hidden sm:inline-flex items-center gap-2 rounded-full bg-card hover:bg-muted px-3.5 py-2 text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer active:scale-[0.98] disabled:opacity-50"
                   aria-label="Open command palette (Ctrl+K or Cmd+K)"
                 >
                   <Search className="size-3.5" />
@@ -439,29 +365,21 @@ export function Dashboard({
                   <Search className="size-4" />
                 </button>
                 <ThemeToggle />
-                <button
-                  type="button"
-                  className="grid size-9 place-items-center rounded-lg hover:bg-muted lg:hidden"
-                  onClick={() => changeTab("more")}
-                  aria-label="Open navigation"
-                >
-                  <Menu className="size-5" />
-                </button>
               </div>
             </div>
           </header>
           <main
             id="main-content"
-            className="mobile-nav-content mx-auto max-w-[1440px] space-y-5 px-4 pt-5 pb-28 sm:px-6 sm:pt-6 lg:pb-8 xl:px-8"
+            className="mobile-nav-content mx-auto max-w-[1320px] space-y-4 px-4 pt-1 pb-28 sm:space-y-5 sm:px-6 sm:pt-3 lg:pb-10 xl:px-8"
           >
             {!emailVerified && <VerifyBanner email={userEmail} />}
             {canEdit && <OfflineOutbox workspace={activeWorkspaceId} actor={currentUserId} />}
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <h1 className="text-2xl font-semibold tracking-[-0.035em] text-foreground">
+                <h1 className="text-foreground">
                   {page.label}
                 </h1>
-                <p className="mt-0.5 text-xs text-muted-foreground">
+                <p className="mt-1 hidden text-sm text-muted-foreground sm:block">
                   {page.description}
                 </p>
               </div>
@@ -471,8 +389,8 @@ export function Dashboard({
                   accounts={liveAccounts}
                   categories={categories}
                   trigger={
-                    <Button className="hidden h-9 rounded-lg px-3.5 sm:inline-flex text-xs font-medium bg-brand text-brand-foreground shadow-none hover:bg-brand/90">
-                      <Plus className="size-3.5 mr-1.5" />
+                    <Button className="add-button hidden sm:inline-flex">
+                      <Plus />
                       Add transaction
                     </Button>
                   }
@@ -489,7 +407,7 @@ export function Dashboard({
               />
             )}
             <div key={tab} className="surface-enter space-y-3">
-              {finance && (finance.position ? ["overview","analytics","accounts","planning","transactions"].includes(tab) : tab === "overview") && <PositionSummary data={finance}/>}
+              {finance && (finance.position || tab !== "overview") && (finance.position ? ["overview","analytics","accounts","planning","transactions"].includes(tab) : tab === "overview") && <PositionSummary data={finance}/>}
               {(tab === "overview" || tab === "analytics") && showOriginalTools && (
                 <CardBillAdvice workspace={activeWorkspaceId} categories={categories} transactions={transactions} canEdit={canEdit} />
               )}
@@ -518,6 +436,7 @@ export function Dashboard({
                   onPlanning={() => changeTab("planning")}
                 />
               )}
+              {finance && !finance.position && tab === "overview" && <PositionSummary data={finance}/>}
               {tab === "transactions" && thread && <section className="dashboard-panel mb-4 space-y-3 p-4">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="text-sm font-semibold">Transaction conversation</h2>

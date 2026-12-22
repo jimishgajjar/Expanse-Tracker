@@ -37,7 +37,7 @@ self.addEventListener("notificationclick", (event) => {
 
 // Offline fallback. Only the static offline page is cached: financial pages and API
 // responses are never stored, so nothing private is kept by the service worker.
-const OFFLINE_CACHE = "offline-v3";
+const OFFLINE_CACHE = "offline-v4";
 const OFFLINE_URL = "/offline.html";
 
 self.addEventListener("install", (event) => {
