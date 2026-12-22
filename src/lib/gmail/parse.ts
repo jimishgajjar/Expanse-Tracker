@@ -28,8 +28,8 @@ const number = (raw: string | undefined) => {
   return Number.isFinite(n) && n > 0 && n < 100_000_000 ? Math.round(n * 100) / 100 : null;
 };
 const firstMoney = (s: string) => number(new RegExp(MONEY, "i").exec(s)?.[1] ?? new RegExp(MONEY_AFTER, "i").exec(s)?.[1]);
-/** The amount that follows a label such as "Minimum payment:". */
-const labelled = (s: string, label: string) => number(new RegExp(`${label}[^\\d$₹€£\\n]{0,40}${MONEY}`, "i").exec(s)?.[1]);
+/** The amount that follows a label such as "Minimum payment:", on the same line or the next one. */
+const labelled = (s: string, label: string) => number(new RegExp(`${label}[^\\d$₹€£\\n]{0,40}\\n?\\s{0,3}${MONEY}`, "i").exec(s)?.[1]);
 
 function isoDate(raw: string | undefined): string | null {
   if (!raw) return null;
@@ -50,17 +50,19 @@ function isoDate(raw: string | undefined): string | null {
 const dateAfter = (s: string, label: string) => isoDate(new RegExp(`${label}[^\\n]{0,25}?${DATE}`, "i").exec(s)?.[1]);
 
 // Checked in this order: a statement email often also says "payment", and a refund says "purchase".
-const NOT_MONEY = /\b(declined|was not approved|not approved|unsuccessful|pre-?approved|limit increase|one-time (pass)?code|verification code|security code|suspicious|fraud alert)\b/i;
+const NOT_MONEY = /\b(declined|was not approved|not approved|unsuccessful|pre-?approved|limit increase|one-time (pass)?code|verification code|security code|suspicious|fraud alert|upcoming)\b/i;
 const STATEMENT = /\b(e-?statement|statement (is |is now |now )?(ready|available)|new statement|statement balance|bill (is |has been )?(generated|ready))\b/i;
 const PAYMENT = /\b(payment (of [^.\n]{0,30})?(was |has been |is )?(received|posted|processed|applied|credited)|thank you for your payment|(we|we've|we have) received (your|a) payment|payment confirmation|payment received)\b/i;
 const REFUND = /\b(refund(ed)?|reversal|reversed|credit (of [^.\n]{0,30})?(was |has been )?(posted|applied|issued))\b/i;
-const PURCHASE = /\b(purchase|transaction|charged|charge of|spent|debited|authori[sz]ed|authori[sz]ation|was used|was made)\b/i;
+const PURCHASE = /\b(purchase|transaction|charged|charge of|spent|debited|authori[sz]ed|authori[sz]ation|was used|was made|recurring (payment|charge))\b/i;
 const CARD_WORDS = /\b(credit card|debit card|mastercard|visa|american express|amex|rupay|card ending|card number)\b/i;
 
 function merchantOf(text: string): string {
   const label = /(?:^|\n)\s*(?:merchant(?: name)?|where|description|vendor|store)\s*[:\-]\s*([^\n]{2,60})/i.exec(text)?.[1];
+  // Some banks write "... ending in 4321. Details: SHOP NAME." in the middle of a sentence.
+  const details = /\bdetails\s*:\s*([^\n|]{2,80}?)(?=\.(?:\s|$)|\s*(?:\n|\||$))/i.exec(text)?.[1];
   const inline = /\b(?:at|with)\s+([A-Z0-9][\w&'’.*#/-]*(?:\s+[A-Z0-9&#][\w&'’.*#/-]*){0,5})/.exec(text)?.[1];
-  const found = (label ?? inline ?? "").replace(/\s+(on|for|was|has|using|ending|in the amount)\b.*$/i, "").replace(/[.,;:]+$/, "").trim();
+  const found = (label ?? details ?? inline ?? "").replace(/\s+(on|for|was|has|using|ending|in the amount)\b.*$/i, "").replace(/[.,;:]+$/, "").trim();
   return found.slice(0, 60);
 }
 
@@ -84,7 +86,7 @@ export function readMail(mail: Mail, cards: KnownCard[]): Reading | null {
 
   const base = { last4, accountId: matched?.id ?? null, merchant: "", due: null, minimum: null };
   if (kind === "statement") {
-    const amount = labelled(all, "(?:new|statement|total|closing|current) balance") ?? labelled(all, "amount (?:due|owing)") ?? labelled(all, "total (?:amount )?due");
+    const amount = labelled(all, "(?:new|statement|total|closing|current) balance") ?? labelled(all, "(?<!minimum )amount (?:due|owing)") ?? labelled(all, "total (?:amount )?due");
     return {
       ...base, kind, amount,
       date: dateAfter(all, "statement (?:date|period ending|closing date)") ?? mail.receivedOn,
