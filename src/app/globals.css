@@ -332,6 +332,8 @@
 .nav-item > svg { flex-shrink: 0; }
 /* The menu is itself a sign: ink board, yellow for "you are here". */
 .sign-rail { background: var(--sidebar); color: var(--sidebar-foreground); }
+/* Long names and email addresses shorten; they never widen the menu. */
+.sign-rail .grid { grid-template-columns: minmax(0, 1fr); }
 .sign-rail .nav-item:not(.nav-item-active) { color: var(--sidebar-foreground); }
 .sign-rail .nav-item:not(.nav-item-active):hover { background: var(--sidebar-accent); color: var(--sidebar-accent-foreground); }
 .sign-rail :is(a, button, summary):focus-visible { outline-color: var(--sidebar-ring); }
