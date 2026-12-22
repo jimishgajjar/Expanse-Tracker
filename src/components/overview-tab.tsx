@@ -9,7 +9,6 @@ import {CustomiseOverview, useOverviewLayout, type OverviewSectionId} from "./ov
 import {OverviewDecisions} from "./overview-decisions";
 import { AccountsSection } from "./accounts-section";
 import { OverviewCards } from "./overview-cards";
-import { SafeToSpendStrip } from "./safe-to-spend";
 import { SummaryCards } from "./summary-cards";
 import { CategoryDonut } from "./category-donut";
 import { TrendChart } from "./trend-chart";
@@ -106,12 +105,12 @@ export function OverviewTab({
   });
 
   return (
-    <div className="overview-layout space-y-5">
+    <div className="overview-layout space-y-8">
       {/* Onboarding State */}
       {fresh && canEdit && (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border/70 bg-card p-6 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card p-6">
           <div>
-            <h2 className="text-base font-semibold tracking-tight text-foreground">
+            <h2 className="text-lg font-semibold tracking-tight text-foreground">
               Welcome to your finances
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -122,7 +121,7 @@ export function OverviewTab({
             accounts={activeAccounts}
             categories={categories}
             trigger={
-              <Button className="rounded-xl font-semibold shadow-xs">
+              <Button className="rounded-xl font-semibold">
                 <Plus className="size-4" />
                 Add transaction
               </Button>
@@ -152,22 +151,16 @@ function renderSections(p: {
     onActivity, onPlanning, activityParams, income, expense, net, watch, upcoming } = p;
   return {
     summary: (
-      <div className="space-y-3">
       <SummaryCards
+        accounts={accounts}
+        recurring={recurring}
         totalBalance={totalBalance}
         income={income}
         expense={expense}
         net={net}
         rangeLabel={rangeLabel}
-        accountsCount={accounts.length}
         comparison={comparison}
-        decisionView={decisions}
-        transactions={transactions}
-        rangeStart={rangeStart}
-        rangeEnd={rangeEnd}
       />
-      <SafeToSpendStrip accounts={accounts} recurring={recurring} />
-      </div>
     ),
     cards: <OverviewCards key={workspace} accounts={accounts} categories={categories} canEdit={canEdit} />,
     accounts: (
@@ -188,20 +181,20 @@ function renderSections(p: {
             <div>
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3">
                 <div>
-                  <h2 className="text-sm font-semibold tracking-tight text-foreground">
+                  <h2 className="text-xl font-bold">
                     Recent activity
                   </h2>
-                  <p className="text-xs text-muted-foreground mt-0.5">
+                  <p className="text-sm text-muted-foreground">
                     Income and expenses · {rangeLabel}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                {decisions&&<Link href={`/?${activityParams}`} className="text-xs font-medium text-brand hover:underline">View expenses</Link>}
+                {decisions&&<Link href={`/?${activityParams}`} className="inline-flex min-h-11 items-center text-sm font-medium text-brand hover:underline">View expenses</Link>}
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={onActivity}
-                  className="group/btn gap-1 text-xs font-medium text-muted-foreground hover:text-foreground rounded-lg focus-visible:outline-2 focus-visible:outline-brand active:scale-[0.98] disabled:opacity-50"
+                  className="group/btn gap-1 text-sm font-medium text-brand focus-visible:outline-2 focus-visible:outline-brand active:scale-[0.98] disabled:opacity-50"
                 >
                   <span>View all</span>
                   <ArrowRight className="size-3.5 transition-transform motion-reduce:transition-none motion-reduce:transform-none group-hover/btn:translate-x-0.5" />
@@ -220,7 +213,7 @@ function renderSections(p: {
               <button
                 type="button"
                 onClick={onActivity}
-                className="mt-3 flex min-h-11 items-center gap-1.5 text-xs font-medium text-brand hover:underline cursor-pointer sm:min-h-8 focus-visible:outline-2 focus-visible:outline-brand active:scale-[0.98] disabled:opacity-50"
+                className="mt-3 flex min-h-11 items-center gap-1.5 text-sm font-medium text-brand hover:underline cursor-pointer focus-visible:outline-2 focus-visible:outline-brand active:scale-[0.98] disabled:opacity-50"
               >
                 <span>
                   View {transferCount ?? transfers.length} transfer

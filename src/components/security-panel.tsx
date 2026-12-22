@@ -35,7 +35,7 @@ export function SecurityPanel() {
       <div className="flex items-center gap-2.5 border-b border-border px-4 py-3 sm:px-5">
         <span className="grid size-8 place-items-center rounded-lg bg-brand/10 text-brand"><ShieldCheck className="size-4" aria-hidden /></span>
         <div>
-          <h2 id="security-title" className="text-base font-semibold">Sign-in security</h2>
+          <h2 id="security-title" className="text-lg font-semibold">Sign-in security</h2>
           <p className="text-xs text-muted-foreground">Two-step sign-in, and every device that is signed in to your account.</p>
         </div>
       </div>

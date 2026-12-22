@@ -5,7 +5,7 @@ body {
   margin: 0;
   background: var(--color-paper, var(--background));
   color: var(--color-ink, var(--foreground));
-  font-family: var(--font-body, var(--font-sans));
+  font-family: "Sign Dot", var(--font-sans), system-ui, sans-serif;
   font-size: 1rem;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
@@ -23,7 +23,7 @@ a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.16e
 h1, h2, h3 {
   margin: 0;
   /* Headings default to the interface face; titles opt into the display face. */
-  font-family: var(--font-sans);
+  font-family: "Sign Dot", var(--font-sans), system-ui, sans-serif;
   font-weight: var(--display-weight, 600);
   font-synthesis: none;
   letter-spacing: -0.02em;

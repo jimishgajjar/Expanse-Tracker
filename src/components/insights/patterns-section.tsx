@@ -191,13 +191,13 @@ export function PatternsSection({
                   <li className="flex items-baseline gap-2 text-sm">
                     <span className="size-2 shrink-0 rounded-full bg-brand" />
                     <span className="flex-1">Matched to a commitment</span>
-                    <span className="text-[11px] text-muted-foreground">{committed.committedCount}×</span>
+                    <span className="text-xs text-muted-foreground">{committed.committedCount}×</span>
                     <span className="amount w-24 text-right text-xs font-medium tabular-nums">{money(committed.committedTotal)}</span>
                   </li>
                   <li className="flex items-baseline gap-2 text-sm">
                     <span className="size-2 shrink-0 rounded-full bg-muted-foreground/40" />
                     <span className="flex-1">One-off spending</span>
-                    <span className="text-[11px] text-muted-foreground">{committed.oneOffCount}×</span>
+                    <span className="text-xs text-muted-foreground">{committed.oneOffCount}×</span>
                     <span className="amount w-24 text-right text-xs font-medium tabular-nums">{money(committed.oneOffTotal)}</span>
                   </li>
                 </ul>
@@ -226,14 +226,14 @@ export function PatternsSection({
                     <li key={m.userId ?? "none"}>
                       <div className="mb-1 flex items-baseline gap-2 text-sm">
                         <span className="flex-1 truncate">{m.name}</span>
-                        <span className="text-[11px] text-muted-foreground">
+                        <span className="text-xs text-muted-foreground">
                           {m.count}× · {total ? Math.round((m.expense / total) * 100) : 0}%
                         </span>
                         <span className="amount w-24 text-right text-xs font-medium tabular-nums">{money(m.expense)}</span>
                       </div>
                       <Meter pct={(m.expense / peak) * 100} color="var(--brand)" />
                       {m.income > 0 && (
-                        <div className="mt-1 text-[11px] text-positive">+{money(m.income)} logged as income</div>
+                        <div className="mt-1 text-xs text-positive">+{money(m.income)} logged as income</div>
                       )}
                     </li>
                   ))}
@@ -296,7 +296,7 @@ function Heatmap({ daily, money }: { daily: DayTotal[]; money: (n: number) => st
           {monthTicks.map((t) => (
             <span
               key={`${t.col}-${t.label}`}
-              className="text-[10px] leading-3 text-muted-foreground"
+              className="text-xs leading-3 text-muted-foreground"
               style={{ gridColumn: t.col + 1 }}
             >
               {t.label}
@@ -306,7 +306,7 @@ function Heatmap({ daily, money }: { daily: DayTotal[]; money: (n: number) => st
         <div className="mt-1 flex gap-1.5">
           <div className="grid shrink-0 grid-rows-7 gap-[3px]">
             {DAY_NAMES.map((d, i) => (
-              <span key={d} className="h-[11px] text-[10px] leading-[11px] text-muted-foreground">
+              <span key={d} className="h-[11px] text-xs leading-[11px] text-muted-foreground">
                 {i % 2 === 1 ? d : ""}
               </span>
             ))}
@@ -332,7 +332,7 @@ function Heatmap({ daily, money }: { daily: DayTotal[]; money: (n: number) => st
             })}
           </div>
         </div>
-        <div className="mt-2.5 flex items-center gap-1.5 text-[10px] text-muted-foreground">
+        <div className="mt-2.5 flex items-center gap-1.5 text-xs text-muted-foreground">
           <span>Less</span>
           {alpha.map((a, i) => (
             <span

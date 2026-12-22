@@ -8,9 +8,6 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
-  ArrowDownLeft,
-  ArrowUpRight,
-  ArrowRightLeft,
   Receipt,
   RotateCcw,
 } from "lucide-react";
@@ -102,8 +99,8 @@ export function PagedActivity({
       {/* 1. Command Filter Bar */}
       <div className="space-y-3">
         {/* Segmented Type Picker */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3">
-          <div className="inline-flex gap-1 rounded-xl border border-border/70 bg-muted/30 p-1">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="segmented">
             {types.map(({ value, label }) => {
               const isActive = type === value;
               return (
@@ -117,17 +114,7 @@ export function PagedActivity({
                     })
                   }
                   aria-pressed={isActive}
-                  className={cn(
-                    "rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors duration-150 cursor-pointer motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-brand active:scale-[0.98] disabled:opacity-50",
-                    isActive
-                      ? value === "income"
-                        ? "bg-card text-positive shadow-xs border border-positive/25 font-bold"
-                        : value === "expense"
-                          ? "bg-card text-negative shadow-xs border border-negative/25 font-bold"
-                          : "bg-card text-foreground shadow-xs border border-border font-bold"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
+                                  >
                   {label}
                 </button>
               );
@@ -139,7 +126,7 @@ export function PagedActivity({
               variant="ghost"
               size="sm"
               onClick={clearAllFilters}
-              className="h-8 gap-1 rounded-lg text-xs font-medium text-muted-foreground hover:text-foreground"
+              className="gap-1.5"
             >
               <RotateCcw className="size-3" />
               <span>Reset filters</span>
@@ -157,7 +144,7 @@ export function PagedActivity({
               placeholder="Search notes, accounts, categories, tags…"
               value={search}
               onChange={(e) => reset(() => setSearch(e.target.value))}
-              className="h-10 rounded-xl border-border/80 bg-background pl-9 pr-8 text-xs font-medium"
+              className="h-11 pl-9 pr-10 text-base"
             />
             {search && (
               <button
@@ -175,7 +162,7 @@ export function PagedActivity({
           <div className="relative">
             <select
               aria-label="Filter account"
-              className="h-10 w-full rounded-xl border border-border/80 bg-background px-3 text-xs font-medium text-foreground transition-colors hover:border-brand/40 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 cursor-pointer"
+              className="h-11 w-full rounded-md border border-input bg-card px-3 text-base text-foreground transition-colors hover:border-brand/40 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 cursor-pointer"
               value={account}
               onChange={(e) => reset(() => setAccount(e.target.value))}
             >
@@ -193,7 +180,7 @@ export function PagedActivity({
             <select
               aria-label="Filter category"
               disabled={type === "transfer"}
-              className="h-10 w-full rounded-xl border border-border/80 bg-background px-3 text-xs font-medium text-foreground transition-colors hover:border-brand/40 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
+              className="h-11 w-full rounded-md border border-input bg-card px-3 text-base text-foreground transition-colors hover:border-brand/40 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
               value={category}
               onChange={(e) => reset(() => setCategory(e.target.value))}
             >
@@ -231,27 +218,25 @@ export function PagedActivity({
       ) : (
         <>
           {/* Executive Ledger Summary Ribbon */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/70 bg-card/70 px-4 py-2.5 text-xs shadow-2xs">
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-xl border border-border bg-card px-4 py-3 text-base">
             <span className="font-semibold text-foreground">
               {data.total} {data.total === 1 ? "entry" : "entries"} recorded
             </span>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5 text-muted-foreground">
               <span className="flex items-center gap-1.5">
-                <ArrowDownLeft className="size-3.5 text-positive" />
-                <span>Inflow:</span>
+                <span>Came in</span>
                 <strong className="amount font-bold text-positive">
                   {money(data.income)}
                 </strong>
               </span>
               <span className="flex items-center gap-1.5">
-                <ArrowUpRight className="size-3.5 text-negative" />
-                <span>Outflow:</span>
-                <strong className="amount font-bold text-negative">
+                <span>Went out</span>
+                <strong className="amount font-bold text-foreground">
                   {money(data.expense)}
                 </strong>
               </span>
-              <span className="flex items-center gap-1.5 border-l border-border/80 pl-3">
-                <span>Net:</span>
+              <span className="flex items-center gap-1.5">
+                <span>Left over</span>
                 <strong
                   className={cn(
                     "amount font-bold",
@@ -263,8 +248,7 @@ export function PagedActivity({
               </span>
               {type === "transfer" && (
                 <span className="flex items-center gap-1.5">
-                  <ArrowRightLeft className="size-3.5 text-brand" />
-                  <span>Transferred:</span>
+                  <span>Moved</span>
                   <strong className="amount font-bold text-foreground">
                     {money(data.transferred)}
                   </strong>
@@ -289,18 +273,18 @@ export function PagedActivity({
               <div className="mx-auto mb-3 grid size-10 place-items-center rounded-xl bg-muted text-muted-foreground">
                 <Receipt className="size-5" />
               </div>
-              <h3 className="text-sm font-semibold text-foreground">
-                No matching ledger activity
+              <h3 className="text-lg font-bold">
+                Nothing here yet
               </h3>
-              <p className="mt-1 text-xs text-muted-foreground max-w-sm">
-                No transactions or transfers match your current filter criteria.
+              <p className="mt-1 max-w-sm text-base text-muted-foreground">
+                {hasActiveFilters ? "No entries match your filters." : "Entries you add for this period show up here."}
               </p>
               {hasActiveFilters && (
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={clearAllFilters}
-                  className="mt-4 rounded-lg text-xs font-semibold"
+                  className="mt-4"
                 >
                   Clear all filters
                 </Button>
@@ -309,12 +293,12 @@ export function PagedActivity({
           )}
 
           {/* Pagination Toolbar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-3.5 text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-sm text-muted-foreground">
             <div className="flex items-center gap-2">
               <span>Rows per page</span>
               <select
                 aria-label="Rows per page"
-                className="h-8 rounded-lg border border-border/80 bg-background px-2 text-xs font-semibold text-foreground focus:border-brand focus:outline-none cursor-pointer"
+                className="h-10 rounded-md border border-input bg-card px-2 text-sm font-semibold text-foreground focus:border-brand focus:outline-none cursor-pointer"
                 value={pageSize}
                 onChange={(e) => reset(() => setPageSize(Number(e.target.value)))}
               >
@@ -327,7 +311,7 @@ export function PagedActivity({
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-xs text-muted-foreground" aria-live="polite">
+              <span aria-live="polite">
                 Page <strong className="text-foreground">{data.page}</strong> of{" "}
                 <strong className="text-foreground">{data.pages || 1}</strong>
               </span>
@@ -335,22 +319,22 @@ export function PagedActivity({
                 <Button
                   variant="outline"
                   size="icon"
-                  className="size-8 rounded-lg"
+                  className="size-10"
                   disabled={data.page <= 1}
                   onClick={() => setPage(data.page - 1)}
                   aria-label="Previous page"
                 >
-                  <ChevronLeft className="size-3.5" />
+                  <ChevronLeft className="size-5" />
                 </Button>
                 <Button
                   variant="outline"
                   size="icon"
-                  className="size-8 rounded-lg"
+                  className="size-10"
                   disabled={data.page >= data.pages}
                   onClick={() => setPage(data.page + 1)}
                   aria-label="Next page"
                 >
-                  <ChevronRight className="size-3.5" />
+                  <ChevronRight className="size-5" />
                 </Button>
               </div>
             </div>

@@ -404,7 +404,7 @@ export function CategoryDetailView({
             </span>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground ">
+                <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground ">
                   {category.kind} category
                 </span>
                 <span className="text-xs text-muted-foreground">
@@ -427,7 +427,7 @@ export function CategoryDetailView({
                         <Button
                           variant="outline"
                           size="sm"
-                          className="rounded-xl border-border/80 text-xs font-semibold gap-1.5 shadow-2xs hover:bg-muted/60"
+                          className="rounded-xl border-border/80 text-xs font-semibold gap-1.5 hover:bg-muted/60"
                         />
                       }
                     >
@@ -469,7 +469,7 @@ export function CategoryDetailView({
                           size="sm"
                           disabled={pending || !editName.trim()}
                           onClick={handleSaveCategory}
-                          className="rounded-xl bg-brand font-semibold text-brand-foreground"
+                          className="rounded-xl bg-primary font-semibold text-primary-foreground"
                         >
                           Save changes
                         </Button>
@@ -485,7 +485,7 @@ export function CategoryDetailView({
                     trigger={
                       <Button
                         size="sm"
-                        className="rounded-xl bg-brand font-medium text-brand-foreground hover:bg-brand/90 gap-1.5"
+                        className="rounded-xl bg-primary font-medium text-primary-foreground hover:bg-primary-hover gap-1.5"
                       >
                         <Plus className="size-3.5" />
                         Add in {category.name}
@@ -499,7 +499,7 @@ export function CategoryDetailView({
                 variant="outline"
                 size="sm"
                 onClick={exportCSV}
-                className="rounded-xl border-border/80 text-xs font-semibold gap-1.5 shadow-2xs hover:bg-muted/60"
+                className="rounded-xl border-border/80 text-xs font-semibold gap-1.5 hover:bg-muted/60"
                 title="Export filtered transactions to CSV"
               >
                 <Download className="size-3.5" />
@@ -512,9 +512,9 @@ export function CategoryDetailView({
       {/* 2. Primary Financial Calculations Metric Cards */}
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {/* Card 1: Filtered / Total Volume */}
-        <div className="flex flex-col justify-between rounded-xl bg-brand-deep p-4 text-brand-deep-foreground">
+        <div className="flex flex-col justify-between sign-board p-4">
           <div>
-            <span className="text-[11px] font-semibold opacity-80">
+            <span className="text-xs font-semibold opacity-80">
               {hasActiveFilters ? "Filtered total" : "All-time total"}
             </span>
             <p
@@ -523,7 +523,7 @@ export function CategoryDetailView({
               {money(hasActiveFilters ? filteredTotal : lifetimeStats.totalLifetime)}
             </p>
           </div>
-          <div className="mt-3 text-[11px] opacity-80 border-t border-current/20 pt-2 flex items-center justify-between">
+          <div className="mt-3 text-xs opacity-80 border-t border-current/20 pt-2 flex items-center justify-between">
             <span>
               {filteredTransactions.length} transaction
               {filteredTransactions.length === 1 ? "" : "s"}
@@ -539,19 +539,19 @@ export function CategoryDetailView({
         {/* Card 2: Current Month Volume & MoM Delta */}
         <div className="dashboard-panel p-4 flex flex-col justify-between">
           <div>
-            <span className="text-[11px] font-semibold  text-muted-foreground">
+            <span className="text-xs font-semibold  text-muted-foreground">
               This month
             </span>
             <p className="amount mt-2 truncate text-xl font-bold tracking-tight text-foreground sm:text-2xl">
               {money(lifetimeStats.curMonthTotal)}
             </p>
           </div>
-          <div className="mt-3 text-[11px] text-muted-foreground border-t border-border/60 pt-2 flex items-center justify-between">
+          <div className="mt-3 text-xs text-muted-foreground border-t border-border/60 pt-2 flex items-center justify-between">
             <span>Prior: {money(lifetimeStats.prevMonthTotal)}</span>
             {lifetimeStats.momDelta !== null && (
               <span
                 className={cn(
-                  "font-bold text-[10px] px-1.5 py-0.5 rounded",
+                  "font-bold text-xs px-1.5 py-0.5 rounded",
                   lifetimeStats.momDelta <= 0
                     ? "bg-positive/10 text-positive"
                     : "bg-negative/10 text-negative",
@@ -567,14 +567,14 @@ export function CategoryDetailView({
         {/* Card 3: Average Ticket Size & Category Share */}
         <div className="dashboard-panel p-4 flex flex-col justify-between">
           <div>
-            <span className="text-[11px] font-semibold  text-muted-foreground">
+            <span className="text-xs font-semibold  text-muted-foreground">
               Average transaction
             </span>
             <p className="amount mt-2 truncate text-xl font-bold tracking-tight text-foreground sm:text-2xl">
               {money(lifetimeStats.avgAmount)}
             </p>
           </div>
-          <div className="mt-3 text-[11px] text-muted-foreground border-t border-border/60 pt-2 flex items-center justify-between">
+          <div className="mt-3 text-xs text-muted-foreground border-t border-border/60 pt-2 flex items-center justify-between">
             <span>Share of spend</span>
             <span className="font-semibold text-foreground">
               {lifetimeStats.categoryShare}% of total
@@ -585,7 +585,7 @@ export function CategoryDetailView({
         {/* Card 4: Largest Single Transaction */}
         <div className="dashboard-panel p-4 flex flex-col justify-between">
           <div>
-            <span className="text-[11px] font-semibold  text-muted-foreground">
+            <span className="text-xs font-semibold  text-muted-foreground">
               Largest transaction
             </span>
             <p className="amount mt-2 truncate text-xl font-bold tracking-tight text-foreground sm:text-2xl">
@@ -594,7 +594,7 @@ export function CategoryDetailView({
                 : "—"}
             </p>
           </div>
-          <div className="mt-3 text-[11px] text-muted-foreground border-t border-border/60 pt-2 truncate">
+          <div className="mt-3 text-xs text-muted-foreground border-t border-border/60 pt-2 truncate">
             {lifetimeStats.largestTx
               ? `${lifetimeStats.largestTx.note || "Transaction"} · ${lifetimeStats.largestTx.date}`
               : "No transactions yet"}
@@ -623,7 +623,7 @@ export function CategoryDetailView({
                       categoryBudget.spent >= categoryBudget.budget
                         ? "bg-negative/15 text-negative"
                         : categoryBudget.spent / categoryBudget.budget >= 0.8
-                          ? "bg-amber-500/15 text-amber-500"
+                          ? "bg-caution-surface text-caution"
                           : "bg-positive/15 text-positive",
                     )}
                   >
@@ -638,7 +638,7 @@ export function CategoryDetailView({
                       categoryBudget.spent >= categoryBudget.budget
                         ? "bg-negative"
                         : categoryBudget.spent / categoryBudget.budget >= 0.8
-                          ? "bg-amber-500"
+                          ? "bg-caution"
                           : "bg-positive",
                     )}
                     style={{
@@ -686,7 +686,7 @@ export function CategoryDetailView({
                     key={m.label}
                     className="group flex-1 flex flex-col items-center gap-1.5 h-full justify-end"
                   >
-                    <span className="text-[10px] font-medium text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity truncate max-w-full">
+                    <span className="text-xs font-medium text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity truncate max-w-full">
                       {money(m.total)}
                     </span>
                     <div
@@ -697,7 +697,7 @@ export function CategoryDetailView({
                         opacity: m.total > 0 ? 0.9 : 0.2,
                       }}
                     />
-                    <span className="text-[10px] font-medium text-muted-foreground">
+                    <span className="text-xs font-medium text-muted-foreground">
                       {m.label}
                     </span>
                   </div>
@@ -729,7 +729,7 @@ export function CategoryDetailView({
                       <div className="flex items-center justify-between text-xs">
                         <div className="flex items-center gap-2">
                           <span
-                            className="grid size-6 place-items-center rounded-lg shadow-2xs"
+                            className="grid size-6 place-items-center rounded-lg"
                             style={{
                               backgroundColor: `${item.account.color}20`,
                               color: item.account.color,
@@ -740,15 +740,15 @@ export function CategoryDetailView({
                           <span className="font-semibold text-foreground">
                             {item.account.name}
                           </span>
-                          <span className="text-muted-foreground text-[10px]">
+                          <span className="text-muted-foreground text-xs">
                             ({item.count}×)
                           </span>
                         </div>
                         <div className="flex items-center gap-2">
-                          <span className="text-muted-foreground text-[10px]">
+                          <span className="text-muted-foreground text-xs">
                             {pct}%
                           </span>
-                          <span className="font-bold text-foreground font-mono">
+                          <span className="font-bold text-foreground tabular-nums">
                             {money(item.total)}
                           </span>
                         </div>
@@ -790,21 +790,21 @@ export function CategoryDetailView({
                       className="flex items-center justify-between rounded-xl border border-border/60 bg-muted/20 p-2.5 text-xs transition-colors hover:bg-muted/40"
                     >
                       <div className="flex items-center gap-2 min-w-0 flex-1">
-                        <span className="grid size-5 shrink-0 place-items-center rounded-full bg-muted text-[10px] font-bold text-muted-foreground">
+                        <span className="grid size-5 shrink-0 place-items-center rounded-full bg-muted text-xs font-bold text-muted-foreground">
                           #{idx + 1}
                         </span>
                         <span className="font-semibold text-foreground truncate">
                           {m.name}
                         </span>
-                        <span className="text-[10px] text-muted-foreground shrink-0">
+                        <span className="text-xs text-muted-foreground shrink-0">
                           ({m.count}×)
                         </span>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
-                        <span className="text-[10px] text-muted-foreground">
+                        <span className="text-xs text-muted-foreground">
                           {pct}%
                         </span>
-                        <span className="font-bold text-foreground font-mono">
+                        <span className="font-bold text-foreground tabular-nums">
                           {money(m.total)}
                         </span>
                       </div>
@@ -820,7 +820,7 @@ export function CategoryDetailView({
       <section className="dashboard-panel p-4 sm:p-5 space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="text-base font-bold tracking-tight text-foreground flex items-center gap-2">
+              <h2 className="text-lg font-bold tracking-tight text-foreground flex items-center gap-2">
                 <span>Category activity</span>
                 <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">
                   {filteredTransactions.length} of {transactions.length}
@@ -838,7 +838,7 @@ export function CategoryDetailView({
                 onClick={() => setShowFilters((v) => !v)}
                 aria-expanded={showFilters}
                 className={cn(
-                  "rounded-xl gap-1.5 text-xs font-semibold shadow-2xs hover:bg-muted/60",
+                  "rounded-xl gap-1.5 text-xs font-semibold hover:bg-muted/60",
                   showFilters && "bg-muted border-foreground/30",
                 )}
               >
@@ -867,7 +867,7 @@ export function CategoryDetailView({
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search description, account, or tags…"
                 aria-label="Search category transactions"
-                className="h-10 pl-9 rounded-xl bg-background border-border/80 text-xs shadow-2xs"
+                className="h-10 pl-9 rounded-xl bg-background border-border/80 text-xs"
               />
               {search && (
                 <button
@@ -898,7 +898,7 @@ export function CategoryDetailView({
                   onClick={() => setDatePreset(key)}
                   aria-pressed={datePreset === key}
                   className={cn(
-                    "rounded-lg px-2.5 py-1.5 font-medium whitespace-nowrap transition-colors border shadow-2xs",
+                    "rounded-lg px-2.5 py-1.5 font-medium whitespace-nowrap transition-colors border",
                     datePreset === key
                       ? "bg-foreground text-background font-bold border-foreground"
                       : "border-border/70 bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -929,14 +929,14 @@ export function CategoryDetailView({
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {/* Account Filter */}
                 <div>
-                  <label className="block text-[11px] font-bold text-muted-foreground mb-1">
+                  <label className="block text-xs font-bold text-muted-foreground mb-1">
                     Account Filter
                   </label>
                   <select
                     aria-label="Filter by account"
                     value={selectedAccountId}
                     onChange={(e) => setSelectedAccountId(e.target.value)}
-                    className="h-9 w-full rounded-xl border border-border/80 bg-background px-3 text-xs text-foreground focus:ring-1 focus:ring-brand shadow-2xs"
+                    className="h-9 w-full rounded-xl border border-border/80 bg-background px-3 text-xs text-foreground focus:ring-1 focus:ring-brand"
                   >
                     <option value="all">All Accounts ({accounts.length})</option>
                     {accounts.map((a) => (
@@ -949,14 +949,14 @@ export function CategoryDetailView({
 
                 {/* Tag Filter */}
                 <div>
-                  <label className="block text-[11px] font-bold text-muted-foreground mb-1">
+                  <label className="block text-xs font-bold text-muted-foreground mb-1">
                     Tag Filter
                   </label>
                   <select
                     aria-label="Filter by tag"
                     value={selectedTagId}
                     onChange={(e) => setSelectedTagId(e.target.value)}
-                    className="h-9 w-full rounded-xl border border-border/80 bg-background px-3 text-xs text-foreground focus:ring-1 focus:ring-brand shadow-2xs"
+                    className="h-9 w-full rounded-xl border border-border/80 bg-background px-3 text-xs text-foreground focus:ring-1 focus:ring-brand"
                   >
                     <option value="all">All Tags ({tags.length})</option>
                     {tags.map((tg) => (
@@ -969,14 +969,14 @@ export function CategoryDetailView({
 
                 {/* Sort Order */}
                 <div>
-                  <label className="block text-[11px] font-bold text-muted-foreground mb-1">
+                  <label className="block text-xs font-bold text-muted-foreground mb-1">
                     Sort Order
                   </label>
                   <select
                     aria-label="Sort category transactions"
                     value={sortOption}
                     onChange={(e) => setSortOption(e.target.value as SortOption)}
-                    className="h-9 w-full rounded-xl border border-border/80 bg-background px-3 text-xs text-foreground focus:ring-1 focus:ring-brand shadow-2xs"
+                    className="h-9 w-full rounded-xl border border-border/80 bg-background px-3 text-xs text-foreground focus:ring-1 focus:ring-brand"
                   >
                     <option value="date_desc">Date: Newest First</option>
                     <option value="date_asc">Date: Oldest First</option>
@@ -989,7 +989,7 @@ export function CategoryDetailView({
 
               {/* Amount Tiers & Custom Range */}
               <div>
-                <label className="block text-[11px] font-bold text-muted-foreground mb-1.5">
+                <label className="block text-xs font-bold text-muted-foreground mb-1.5">
                   Amount Tier & Bounds
                 </label>
                 <div className="flex flex-wrap items-center gap-2">
@@ -1008,7 +1008,7 @@ export function CategoryDetailView({
                       onClick={() => setAmountTier(tier)}
                       aria-pressed={amountTier === tier}
                       className={cn(
-                        "rounded-lg px-2.5 py-1 text-xs font-medium border transition-colors shadow-2xs",
+                        "rounded-lg px-2.5 py-1 text-xs font-medium border transition-colors",
                         amountTier === tier
                           ? "bg-foreground text-background font-bold border-foreground"
                           : "border-border/70 bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -1025,7 +1025,7 @@ export function CategoryDetailView({
                       aria-label="Minimum amount"
                       value={minAmount}
                       onChange={(e) => setMinAmount(e.target.value)}
-                      className="h-8 w-20 text-xs rounded-lg shadow-2xs"
+                      className="h-8 w-20 text-xs rounded-lg"
                     />
                     <span className="text-xs text-muted-foreground">–</span>
                     <Input
@@ -1034,7 +1034,7 @@ export function CategoryDetailView({
                       aria-label="Maximum amount"
                       value={maxAmount}
                       onChange={(e) => setMaxAmount(e.target.value)}
-                      className="h-8 w-20 text-xs rounded-lg shadow-2xs"
+                      className="h-8 w-20 text-xs rounded-lg"
                     />
                   </div>
                 </div>
@@ -1045,11 +1045,11 @@ export function CategoryDetailView({
           {/* Active Filter Chips Pillbox */}
           {hasActiveFilters && (
             <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-border/50 text-xs">
-              <span className="text-[11px] font-semibold text-muted-foreground">
+              <span className="text-xs font-semibold text-muted-foreground">
                 Active Filters:
               </span>
               {search && (
-                <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium">
+                <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-xs font-medium">
                   Search: &ldquo;{search}&rdquo;
                   <button type="button" onClick={() => setSearch("")}>
                     <X className="size-3 text-muted-foreground hover:text-foreground" />
@@ -1057,7 +1057,7 @@ export function CategoryDetailView({
                 </span>
               )}
               {datePreset !== "all" && (
-                <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium">
+                <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-xs font-medium">
                   Date: {datePreset.replace("_", " ")}
                   <button type="button" onClick={() => setDatePreset("all")}>
                     <X className="size-3 text-muted-foreground hover:text-foreground" />
@@ -1065,7 +1065,7 @@ export function CategoryDetailView({
                 </span>
               )}
               {selectedAccountId !== "all" && (
-                <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium">
+                <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-xs font-medium">
                   Account: {accounts.find((a) => a.id === selectedAccountId)?.name}
                   <button
                     type="button"
@@ -1076,7 +1076,7 @@ export function CategoryDetailView({
                 </span>
               )}
               {selectedTagId !== "all" && (
-                <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium">
+                <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-xs font-medium">
                   Tag: {tags.find((tg) => tg.id === selectedTagId)?.name}
                   <button type="button" onClick={() => setSelectedTagId("all")}>
                     <X className="size-3 text-muted-foreground hover:text-foreground" />
@@ -1084,7 +1084,7 @@ export function CategoryDetailView({
                 </span>
               )}
               {amountTier !== "all" && (
-                <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium">
+                <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-xs font-medium">
                   Tier: {amountTier}
                   <button type="button" onClick={() => setAmountTier("all")}>
                     <X className="size-3 text-muted-foreground hover:text-foreground" />
@@ -1092,7 +1092,7 @@ export function CategoryDetailView({
                 </span>
               )}
               {(minAmount || maxAmount) && (
-                <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium">
+                <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-xs font-medium">
                   Range: ${minAmount || "0"} - ${maxAmount || "∞"}
                   <button
                     type="button"
@@ -1108,7 +1108,7 @@ export function CategoryDetailView({
               <button
                 type="button"
                 onClick={clearAllFilters}
-                className="text-[11px] font-bold text-brand hover:underline ml-1"
+                className="text-xs font-bold text-brand hover:underline ml-1"
               >
                 Clear all
               </button>
@@ -1122,7 +1122,7 @@ export function CategoryDetailView({
             <span className="text-xs font-semibold  text-muted-foreground">
               Transactions
             </span>
-            <span className="amount text-xs font-semibold text-foreground font-mono">
+            <span className="amount text-xs font-semibold text-foreground tabular-nums">
               Filtered total: {money(filteredTotal)}
             </span>
           </div>
@@ -1140,7 +1140,7 @@ export function CategoryDetailView({
                   variant="outline"
                   size="sm"
                   onClick={clearAllFilters}
-                  className="rounded-xl mt-2 text-xs shadow-2xs hover:bg-muted/60"
+                  className="rounded-xl mt-2 text-xs hover:bg-muted/60"
                 >
                   Reset Filters
                 </Button>

@@ -132,7 +132,7 @@ export function CategoryDonut({
     <Card className="dashboard-panel min-w-0 flex flex-col justify-between rounded-xl border border-border/80 bg-card p-4 sm:p-5 shadow-none">
       <CardHeader className="flex flex-wrap items-center justify-between gap-y-2 border-b border-border/60 pb-3 p-0">
         <div>
-          <h2 className="text-sm font-semibold tracking-tight text-foreground">
+          <h2 className="text-lg font-semibold tracking-tight text-foreground">
             {kind === "expense" ? "Spending by category" : "Income by category"}
           </h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
@@ -153,8 +153,8 @@ export function CategoryDonut({
                 "rounded-md px-3 py-1 text-xs font-semibold capitalize transition-colors duration-150 cursor-pointer motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-brand active:scale-[0.98]",
                 kind === k
                   ? k === "expense"
-                    ? "bg-card text-negative shadow-xs border border-negative/25 font-bold"
-                    : "bg-card text-positive shadow-xs border border-positive/25 font-bold"
+                    ? "bg-card text-negative border border-negative/25 font-bold"
+                    : "bg-card text-positive border border-positive/25 font-bold"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
@@ -185,14 +185,14 @@ export function CategoryDonut({
                 onHover={setHoveredId}
               />
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center p-2 text-center">
-                <span className="text-[11px] font-medium text-muted-foreground truncate max-w-[100px]">
+                <span className="text-xs font-medium text-muted-foreground truncate max-w-[100px]">
                   {activeSegment ? activeSegment.name : kind === "expense" ? "Total spent" : "Total earned"}
                 </span>
                 <span className="amount mt-0.5 max-w-[120px] break-words text-center text-sm sm:text-base font-bold text-foreground">
                   {money(activeSegment ? activeSegment.value : total)}
                 </span>
                 {activeSegment && total > 0 && (
-                  <span className="mt-0.5 rounded-full bg-brand/10 px-1.5 py-0.2 text-[10px] font-semibold text-brand">
+                  <span className="mt-0.5 rounded-full bg-brand/10 px-1.5 py-0.2 text-xs font-semibold text-brand">
                     {Math.round((activeSegment.value / total) * 100)}%
                   </span>
                 )}
@@ -201,7 +201,7 @@ export function CategoryDonut({
 
             {/* Category rows with bidirectional hover sync */}
             <div className="min-w-0 w-full flex-1">
-              <p className="mb-2 text-[11px] font-medium text-muted-foreground">
+              <p className="mb-2 text-xs font-medium text-muted-foreground">
                 Hover or select a category to inspect its share
               </p>
 
@@ -233,7 +233,7 @@ export function CategoryDonut({
                         <span className="min-w-0 flex-1 truncate text-xs font-semibold text-foreground">
                           {s.name}
                         </span>
-                        <span className="rounded bg-muted px-1.5 py-0.2 text-[10px] font-semibold text-muted-foreground">
+                        <span className="rounded bg-muted px-1.5 py-0.2 text-xs font-semibold text-muted-foreground">
                           {percent}%
                         </span>
                         <span className="amount shrink-0 text-right text-xs font-bold text-foreground">

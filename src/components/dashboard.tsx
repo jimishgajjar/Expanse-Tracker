@@ -10,10 +10,11 @@ import { ManagerPage } from "./manager-panel";
 import { TransferSuggestions, UnusualCharges } from "./smart-suggestions";
 import { MoneyDatePage } from "./money-date";
 import { PagedActivity } from "./paged-activity";
-import { CommandPalette, CommandSearchTrigger, ShortcutHint } from "./command-palette";
+import { CommandPalette, ShortcutHint } from "./command-palette";
 import {
   CalendarCheck,
   CalendarDays,
+  ChevronDown,
   CreditCard,
   Download,
   Handshake,
@@ -34,7 +35,7 @@ import {
 } from "lucide-react";
 import { logout } from "@/lib/auth";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { CommentsAvailable, SettingsProvider } from "@/components/settings-provider";
 import { isPersonalLedger, trackerExportHref } from "@/lib/household-access";
@@ -132,7 +133,11 @@ function categoryUsage(entries: TransactionDTO[]) {
   }
   return out;
 }
-const MAIN: Tab[] = ["overview", "transactions", "accounts", "cards", "planning", "review", "analytics"];
+const MAIN: Tab[] = ["overview", "transactions", "accounts", "cards", "planning", "analytics"];
+/** Pages whose original tools step aside once a reviewed book exists. */
+const REPORTS: Tab[] = [...MAIN, "review"];
+/** Used less often, so they share one fold in the menu. */
+const TOOLS: Tab[] = ["review", ...MANAGE];
 export function Dashboard({
   accounts,
   categories,
@@ -261,20 +266,23 @@ export function Dashboard({
         type="button"
         onClick={() => changeTab(id)}
         aria-current={tab === id ? "page" : undefined}
-        className={cn("nav-item relative group focus-visible:outline-2 focus-visible:outline-brand", tab === id && "nav-item-active font-semibold")}
+        className={cn("nav-item", tab === id && "nav-item-active")}
       >
-        <item.icon className="size-[18px] shrink-0" />
+        <item.icon className="size-5" />
         <span className="truncate">{item.label}</span>
       </button>
     );
   };
   const manageTabs = MANAGE.filter((id) => canEdit || id === "members" || id === "split");
-  const tools = <>{manageTabs.map(navButton)}</>;
+  const tools = <>{navButton("review")}{manageTabs.map(navButton)}</>;
   const navigation = (
     <nav aria-label="Main navigation" className="grid gap-1">
       {MAIN.map(navButton)}
     </nav>
   );
+
+  // A reviewed book replaces "Add transaction" on the main pages until the original tools are shown.
+  const bookOnly = canEdit && REPORTS.includes(tab) && reviewedBook && !showOriginal;
 
   return (
     <SettingsProvider workspace={activeWorkspaceId} actor={currentUserId} currency={currency} locale={locale} currencyCode={currencyCode} country={country}>
@@ -286,109 +294,29 @@ export function Dashboard({
         >
           Skip to content
         </a>
-        <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 min-w-60 max-w-60 shrink-0 flex-col overflow-y-auto border-r border-border bg-sidebar px-3 py-5 lg:flex">
-          {/* Brand & Workspace Hub */}
-          <div className="mb-4 px-2">
-            <div className="flex items-center gap-2.5">
-              <BrandMark className="size-8 text-brand" />
-              <div className="min-w-0">
-                <span className="font-display block text-base font-semibold text-foreground truncate">
-                  Expense Tracker
-                </span>
-                <span className="block text-[11px] text-muted-foreground truncate">
-                  {workspaceName}
-                </span>
-              </div>
-            </div>
-
-            {/* Quick Command Search in sidebar */}
-            <div className="mt-3">
-              <CommandSearchTrigger onClick={() => setCommandOpen(true)} />
-            </div>
-
-            {/* Quick Action Button right in sidebar */}
-            {canEdit && (
-              <div className="mt-2">
-                <TransactionDialog
-                  accounts={liveAccounts}
-                  categories={categories}
-                  trigger={
-                    <button
-                      type="button"
-                      className="group flex w-full items-center justify-between rounded-lg border border-border/80 bg-card hover:bg-muted/60 px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors cursor-pointer shadow-2xs"
-                    >
-                      <span className="flex items-center gap-2">
-                        <Plus className="size-3.5 text-brand" />
-                        <span>New transaction</span>
-                      </span>
-                    </button>
-                  }
-                />
-              </div>
-            )}
+        <aside className="sign-rail fixed inset-y-0 left-0 z-30 hidden w-60 flex-col overflow-y-auto px-3 py-5 lg:flex">
+          <div className="mb-6 flex items-center gap-3 px-2">
+            <BrandMark className="size-9" />
+            <span className="text-lg font-bold leading-tight text-white">Expense Tracker</span>
           </div>
+          {navigation}
+          <details className="disclosure mt-1" open={TOOLS.includes(tab) || undefined}>
+            <summary className="nav-item">More tools <ChevronDown className="size-4" aria-hidden /></summary>
+            <div className="grid gap-1 pt-1">{tools}</div>
+          </details>
 
-          <div>
-            <p className="px-3 pb-2 text-[11px] font-medium text-muted-foreground">
-              Workspace
-            </p>
-            {navigation}
-          </div>
-
-          <div className="mt-5 border-t border-border/50 pt-3.5">
-            <p className="px-3 pb-2 text-[11px] font-medium text-muted-foreground">
-              Manage
-            </p>
-            <div className="grid gap-1">{tools}</div>
-          </div>
-
-          <div className="mt-auto shrink-0 space-y-1.5 border-t border-border/50 pt-3.5">
-            <button
-              type="button"
-              onClick={() => changeTab("settings")}
-              aria-current={tab === "settings" ? "page" : undefined}
-              className={cn(
-                "nav-item group w-full text-left cursor-pointer",
-                tab === "settings" && "nav-item-active font-semibold",
-              )}
-            >
-              <Settings className={cn("size-[18px] transition-colors", tab === "settings" ? "text-brand" : "text-muted-foreground group-hover:text-foreground")} />
-              <span>Settings</span>
-            </button>
-            <a href={trackerExportHref(activeWorkspaceId)} className="nav-item group">
-              <Download className="size-[18px] text-muted-foreground group-hover:text-foreground transition-colors" />
+          <div className="mt-auto grid shrink-0 gap-1 border-t border-sidebar-border pt-3">
+            {navButton("settings")}
+            <a href={trackerExportHref(activeWorkspaceId)} className="nav-item">
+              <Download className="size-5" />
               <span>Export data</span>
             </a>
             <InstallAppButton />
-            <div className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-border/70 bg-card/60 p-2 shadow-2xs">
-              <button
-                type="button"
-                onClick={() => changeTab("settings")}
-                className="flex min-w-0 flex-1 items-center gap-2 text-left hover:opacity-85 transition-opacity cursor-pointer"
-              >
-                <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-muted text-xs font-semibold text-foreground">
-                  {userEmail[0]?.toUpperCase()}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <span
-                    className="block truncate text-xs font-medium text-foreground"
-                    title={userEmail}
-                  >
-                    {userEmail}
-                  </span>
-                  <span className="block text-[10px] text-muted-foreground">
-                    Preferences
-                  </span>
-                </div>
-              </button>
+            <div className="flex items-center gap-1 pl-3">
+              <span className="rail-label min-w-0 flex-1 truncate text-sm" title={userEmail}>{userEmail}</span>
               <form action={logout}>
-                <button
-                  type="submit"
-                  title="Log out"
-                  aria-label="Log out"
-                  className="grid size-7 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-negative/10 hover:text-negative transition-colors cursor-pointer"
-                >
-                  <LogOut className="size-3.5" />
+                <button type="submit" title="Log out" aria-label="Log out" className="nav-item !w-11 justify-center !px-0">
+                  <LogOut className="size-5" />
                 </button>
               </form>
             </div>
@@ -396,88 +324,45 @@ export function Dashboard({
         </aside>
         <div className="min-w-0 lg:pl-60">
           <header className="border-b border-border bg-card pt-safe">
-            <div className="mx-auto flex h-12 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 xl:px-8">
-              <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
-                <BrandMark className="size-6 text-brand lg:hidden" />
-                <span className="truncate text-sm font-semibold text-foreground">
-                  {workspaceName}
-                </span>
-                <span className="text-muted-foreground/40 font-normal">/</span>
-                <span className="truncate text-xs font-medium text-muted-foreground">
-                  {page.label}
-                </span>
-                {workspaces.length > 1 && (
-                  <WorkspaceSwitcher
-                    workspaces={workspaces}
-                    activeId={activeWorkspaceId}
-                    currentUserId={currentUserId}
+            <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-3 px-4 sm:px-6 xl:px-8">
+              <div className="flex min-w-0 items-center gap-3">
+                <BrandMark className="size-8 lg:hidden" />
+                {workspaces.length > 1 ? (
+                  <WorkspaceSwitcher workspaces={workspaces} activeId={activeWorkspaceId} currentUserId={currentUserId} />
+                ) : (
+                  <span className="truncate text-base font-semibold">{workspaceName}</span>
+                )}
+                {!canEdit && <span className="shrink-0 rounded-md bg-muted px-2 py-1 text-xs font-medium">View only</span>}
+              </div>
+              <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+                <Button variant="outline" className="hidden text-muted-foreground sm:inline-flex" onClick={() => setCommandOpen(true)} aria-label="Search (Ctrl+K or Cmd+K)">
+                  <Search />
+                  Search
+                  <ShortcutHint className="ml-2 hidden md:inline-flex" />
+                </Button>
+                <Button variant="ghost" size="icon" className="sm:hidden" onClick={() => setCommandOpen(true)} aria-label="Search"><Search className="size-5" /></Button>
+                <ThemeToggle />
+                {bookOnly ? (
+                  <Link href="/financial-position" className={cn(buttonVariants(), "font-semibold")}>Book activity</Link>
+                ) : canEdit && (
+                  <TransactionDialog
+                    accounts={liveAccounts}
+                    categories={categories}
+                    trigger={<Button className="hidden font-semibold lg:inline-flex"><Plus strokeWidth={2.5} />Add transaction</Button>}
                   />
                 )}
-                {!canEdit && (
-                  <span className="shrink-0 rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                    View only
-                  </span>
-                )}
-              </div>
-              <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-                <button
-                  type="button"
-                  onClick={() => setCommandOpen(true)}
-                  className="hidden sm:inline-flex items-center gap-2 rounded-lg border border-border/80 bg-card/60 hover:bg-muted/70 px-2.5 py-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer active:scale-[0.98] disabled:opacity-50"
-                  aria-label="Open command palette (Ctrl+K or Cmd+K)"
-                >
-                  <Search className="size-3.5" />
-                  <span className="font-medium">Search</span>
-                  <ShortcutHint className="bg-muted/70" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCommandOpen(true)}
-                  className="grid size-9 place-items-center rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground sm:hidden cursor-pointer active:scale-[0.98] disabled:opacity-50"
-                  aria-label="Search"
-                >
-                  <Search className="size-4" />
-                </button>
-                <ThemeToggle />
-                <button
-                  type="button"
-                  className="grid size-9 place-items-center rounded-lg hover:bg-muted lg:hidden"
-                  onClick={() => changeTab("more")}
-                  aria-label="Open navigation"
-                >
-                  <Menu className="size-5" />
-                </button>
               </div>
             </div>
           </header>
           <main
             id="main-content"
-            className="mobile-nav-content mx-auto max-w-[1440px] space-y-5 px-4 pt-5 pb-28 sm:px-6 sm:pt-6 lg:pb-8 xl:px-8"
+            className="mobile-nav-content mx-auto max-w-[1280px] space-y-6 px-4 pt-6 pb-28 sm:px-6 sm:pt-8 lg:pb-12 xl:px-8"
           >
             {!emailVerified && <VerifyBanner email={userEmail} />}
             {canEdit && <OfflineOutbox workspace={activeWorkspaceId} actor={currentUserId} />}
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <h1 className="text-2xl font-semibold tracking-[-0.035em] text-foreground">
-                  {page.label}
-                </h1>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  {page.description}
-                </p>
-              </div>
-              {canEdit && MAIN.includes(tab) && reviewedBook && !showOriginal && <Link href="/financial-position" className="inline-flex h-9 items-center rounded-lg bg-brand px-3.5 text-xs font-medium text-brand-foreground transition-colors hover:bg-brand/90">Book activity</Link>}
-              {canEdit && MAIN.includes(tab) && showOriginalTools && (
-                <TransactionDialog
-                  accounts={liveAccounts}
-                  categories={categories}
-                  trigger={
-                    <Button className="hidden h-9 rounded-lg px-3.5 sm:inline-flex text-xs font-medium bg-brand text-brand-foreground shadow-none hover:bg-brand/90">
-                      <Plus className="size-3.5 mr-1.5" />
-                      Add transaction
-                    </Button>
-                  }
-                />
-              )}
+            <div>
+              <h1>{page.label}</h1>
+              <p className="mt-1 max-w-[65ch] text-base text-muted-foreground">{page.description}</p>
             </div>
             {showOriginalTools && (tab === "overview" ||
               tab === "transactions" ||
@@ -488,12 +373,15 @@ export function Dashboard({
                 rangeLabel={rangeLabel}
               />
             )}
-            <div key={tab} className="surface-enter space-y-3">
-              {finance && (finance.position ? ["overview","analytics","accounts","planning","transactions"].includes(tab) : tab === "overview") && <PositionSummary data={finance}/>}
+            <div key={tab} className="surface-enter flex flex-col gap-4">
+              {finance && (finance.position ? ["overview","analytics","accounts","planning","transactions"].includes(tab) : tab === "overview") && (
+                // The invitation to set this up waits below the page; the figures themselves lead it.
+                <div className={finance.position ? undefined : "order-last"}><PositionSummary data={finance}/></div>
+              )}
               {(tab === "overview" || tab === "analytics") && showOriginalTools && (
                 <CardBillAdvice workspace={activeWorkspaceId} categories={categories} transactions={transactions} canEdit={canEdit} />
               )}
-              {reviewedBook && MAIN.includes(tab) && <div className="space-y-2 text-xs text-muted-foreground"><p>Original tracker reports, budgets and forecasts use a single display currency ({currencyCode}). They may combine accounts with different denominations.</p>
+              {reviewedBook && REPORTS.includes(tab) && <div className="space-y-2 text-xs text-muted-foreground"><p>Original tracker reports, budgets and forecasts use a single display currency ({currencyCode}). They may combine accounts with different denominations.</p>
                 <button type="button" aria-expanded={showOriginal} className="font-medium text-brand underline" onClick={()=>setShowOriginal(!showOriginal)}>{showOriginal?"Hide":"Show"} original tracker tools</button></div>}
               {tab === "overview" && showOriginalTools && (
                 <OverviewTab
@@ -519,7 +407,7 @@ export function Dashboard({
               )}
               {tab === "transactions" && thread && <section className="dashboard-panel mb-4 space-y-3 p-4">
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-sm font-semibold">Transaction conversation</h2>
+                  <h2 className="text-lg font-semibold">Transaction conversation</h2>
                   <Link className="text-xs text-brand underline" href="/?tab=transactions">Close conversation</Link>
                 </div>
                 {searchParams.get("household") === activeWorkspaceId ? <Conversation key={thread} id={thread}/> :
@@ -533,18 +421,18 @@ export function Dashboard({
               {tab === "accounts" && showOriginalTools && (
                 <div className="space-y-4">
                   {bankInboxAvailable && isOwner && <div className="dashboard-panel flex flex-wrap items-center justify-between gap-3 p-4">
-                    <div><h2 className="text-sm font-semibold">Bank inbox</h2><p className="text-xs text-muted-foreground">Connect one Sandbox account to view bank activity separately.</p></div>
-                    <Link href="/bank-inbox" className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-brand-foreground">Connect bank</Link>
+                    <div><h2 className="text-lg font-semibold">Bank inbox</h2><p className="text-xs text-muted-foreground">Connect one Sandbox account to view bank activity separately.</p></div>
+                    <Link href="/bank-inbox" className={cn(buttonVariants())}>Connect bank</Link>
                   </div>}
                   {bankDemoAvailable && !bankInboxAvailable && isOwner && (
                     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
                       <div>
-                        <h2 className="text-sm font-semibold">Bank connections · local demo</h2>
+                        <h2 className="text-lg font-semibold">Bank connections · local demo</h2>
                         <p className="mt-1 text-xs text-muted-foreground">
                           Try reviewing RBC and TD sample payments in a separate demo ledger.
                         </p>
                       </div>
-                      <Link href="/bank-demo" className="inline-flex min-h-10 items-center rounded-lg bg-brand px-4 text-sm font-medium text-brand-foreground hover:bg-brand/90">
+                      <Link href="/bank-demo" className={cn(buttonVariants())}>
                         Try bank demo
                       </Link>
                     </div>
@@ -597,18 +485,18 @@ export function Dashboard({
               {tab === "review" && <MoneyDatePage key={activeWorkspaceId} />}
               {tab === "more" && (
                 <div className="grid max-w-xl gap-5">
-                  <section className="dashboard-panel p-2" aria-label="Workspace">{navigation}</section>
-                  <section className="dashboard-panel grid gap-1 p-2" aria-label="Manage">{tools}</section>
+                  <section className="dashboard-panel p-2" aria-label="Main pages">{navigation}</section>
+                  <section className="dashboard-panel grid gap-1 p-2" aria-label="More tools">{tools}</section>
                   <section className="dashboard-panel grid gap-1 p-2" aria-label="Account">
                     {navButton("settings")}
                     <a href={trackerExportHref(activeWorkspaceId)} className="nav-item">
-                      <Download className="size-[18px]" />
+                      <Download className="size-5" />
                       <span>Export data</span>
                     </a>
                     <InstallAppButton />
                     <form action={logout}>
                       <button type="submit" className="nav-item w-full font-medium text-negative hover:bg-negative/10">
-                        <LogOut className="size-[18px]" />
+                        <LogOut className="size-5" />
                         <span>Log out</span>
                       </button>
                     </form>

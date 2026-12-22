@@ -62,7 +62,7 @@ export function MoneyBrief({
             {money(due.reduce((sum, r) => sum + r.amount, 0))}
           </p>
         </div>
-        <p className="mt-2 text-[11px] text-muted-foreground">
+        <p className="mt-2 text-xs text-muted-foreground">
           {due.length} scheduled {due.length === 1 ? "payment" : "payments"}
           {due.some((r) => !r.autoPost) ? " · manual estimates" : ""}
         </p>
@@ -90,7 +90,7 @@ export function MoneyBrief({
             {budgets.length ? money(Math.abs(remaining)) : "Set a budget"}
           </p>
         </div>
-        <p className="mt-2 text-[11px] text-muted-foreground">
+        <p className="mt-2 text-xs text-muted-foreground">
           {budgets.length
             ? remaining < 0
               ? "Over combined category limits"
@@ -122,7 +122,7 @@ export function MoneyBrief({
               : `${Math.abs(change).toFixed(1)}% ${change > 0 ? "higher" : change < 0 ? "lower" : "flat"}`}
           </p>
         </div>
-        <p className="mt-2 text-[11px] text-muted-foreground">
+        <p className="mt-2 text-xs text-muted-foreground">
           {change === null
             ? `Total spent during ${rangeLabel}`
             : `Versus prior ${rangeLabel}`}

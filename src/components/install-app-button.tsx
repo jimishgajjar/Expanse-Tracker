@@ -52,7 +52,7 @@ export function InstallAppButton({ className }: { className?: string }) {
           listeners.forEach((fn) => fn());
         }}
       >
-        <Download className="size-[18px] text-muted-foreground group-hover:text-foreground" />
+        <Download className="size-5" />
         <span>Install app</span>
       </button>
       {mode === "ios" && showSteps && (

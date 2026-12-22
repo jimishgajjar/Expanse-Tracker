@@ -17,7 +17,6 @@ import {
   Download,
   Moon,
   Sun,
-  Search,
 } from "lucide-react";
 import {
   CommandDialog,
@@ -203,7 +202,7 @@ export function CommandPalette({
                   <Icon name={a.icon} size={15} />
                 </span>
                 <span>{a.name}</span>
-                <span className="text-[11px] text-muted-foreground capitalize">
+                <span className="text-xs text-muted-foreground capitalize">
                   {a.type}
                 </span>
               </CommandItem>
@@ -226,7 +225,7 @@ export function CommandPalette({
                   <Icon name={c.icon} size={15} />
                 </span>
                 <span>{c.name}</span>
-                <span className="text-[11px] text-muted-foreground capitalize">
+                <span className="text-xs text-muted-foreground capitalize">
                   {c.kind}
                 </span>
               </CommandItem>
@@ -235,23 +234,6 @@ export function CommandPalette({
         )}
       </CommandList>
     </CommandDialog>
-  );
-}
-
-export function CommandSearchTrigger({ onClick }: { onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="group flex w-full items-center justify-between rounded-lg border border-border/80 bg-muted/30 hover:bg-muted/60 px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors duration-150 cursor-pointer shadow-2xs motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-brand active:scale-[0.98]"
-      aria-label="Open command palette (Ctrl+K or Cmd+K)"
-    >
-      <span className="flex min-w-0 items-center gap-2">
-        <Search className="size-3.5 shrink-0 text-muted-foreground group-hover:text-foreground" />
-        <span className="truncate">Search…</span>
-      </span>
-      <ShortcutHint />
-    </button>
   );
 }
 
@@ -266,7 +248,7 @@ export function ShortcutHint({ className }: { className?: string }) {
     <kbd
       aria-hidden
       className={cn(
-        "inline-flex h-5 shrink-0 select-none items-center rounded border border-border/80 bg-card px-1.5 font-sans text-[10px] font-semibold text-muted-foreground",
+        "inline-flex h-5 shrink-0 select-none items-center rounded border border-border/80 bg-card px-1.5 font-sans text-xs font-semibold text-muted-foreground",
         className,
       )}
     >

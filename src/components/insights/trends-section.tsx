@@ -197,7 +197,7 @@ function RunningBalance({
               {balanceMoney(activePoint?.value ?? opening)}
             </span>
             {hoverIndex !== null && activePoint && (
-              <span className="block text-[10px] text-muted-foreground">
+              <span className="block text-xs text-muted-foreground">
                 {format(parseISO(activePoint.date), "MMM d, yyyy")}
               </span>
             )}
@@ -308,11 +308,11 @@ function RunningBalance({
                   })}
                 </svg>
 
-                <div className="mt-2 flex justify-between text-[11px] font-medium text-muted-foreground">
+                <div className="mt-2 flex justify-between text-xs font-medium text-muted-foreground">
                   <span>
                     {format(parseISO(start), "d MMM")} · {money(opening)}
                   </span>
-                  <span className="text-[10px] text-muted-foreground/60">
+                  <span className="text-xs text-muted-foreground/60">
                     Hover to track balance
                   </span>
                   <span>{format(parseISO(end), "d MMM yyyy")}</span>
@@ -438,7 +438,7 @@ function MonthlyRhythm({ monthly }: { monthly: AnalyticsData["monthly"] }) {
             <span
               key={m.key}
               className={cn(
-                "min-w-0 flex-1 truncate text-center text-[10px] leading-3 text-muted-foreground",
+                "min-w-0 flex-1 truncate text-center text-xs leading-3 text-muted-foreground",
                 selectedKey === m.key && "font-bold text-foreground",
               )}
             >
@@ -491,7 +491,7 @@ function MovementTable({
             <Tile color={r.color} icon={r.icon} />
             <div className="min-w-0 flex-1">
               <div className="truncate text-sm font-medium text-foreground">{r.name}</div>
-              <div className="text-[11px] text-muted-foreground">
+              <div className="text-xs text-muted-foreground">
                 {r.count}x · {total ? Math.round((r.current / total) * 100) : 0}% of total
               </div>
             </div>
@@ -509,7 +509,7 @@ function MovementTable({
                   {r.previous > 0 ? (
                     <DeltaPill pct={delta} goodWhen={goodWhen} />
                   ) : (
-                    <span className="text-[11px] text-muted-foreground">new</span>
+                    <span className="text-xs text-muted-foreground">new</span>
                   )}
                 </div>
               )}
@@ -577,7 +577,7 @@ function CategoryMix({
             <span className="text-xs font-semibold text-foreground">
               {monthLong(activeMonth)}
             </span>
-            <span className="amount block text-[11px] text-muted-foreground">
+            <span className="amount block text-xs text-muted-foreground">
               Total: {money(activeTotal)}
             </span>
           </div>
@@ -638,7 +638,7 @@ function CategoryMix({
                 <span
                   key={m}
                   className={cn(
-                    "min-w-0 flex-1 truncate text-center text-[10px] leading-3 text-muted-foreground",
+                    "min-w-0 flex-1 truncate text-center text-xs leading-3 text-muted-foreground",
                     hoveredIdx === i && "font-bold text-foreground",
                   )}
                 >

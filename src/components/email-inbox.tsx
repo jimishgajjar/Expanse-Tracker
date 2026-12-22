@@ -67,7 +67,7 @@ export function EmailInbox(props: { configured: boolean; connections: Connection
               <li>You can disconnect at any time, here or in your Google account.</li>
             </ul>
             {/* A plain link: this must be a full page load so the browser follows the redirect to Google. */}
-            <a href="/api/gmail/connect" className="inline-flex h-10 w-fit items-center rounded-lg bg-brand px-4 text-sm font-medium text-brand-foreground hover:opacity-90">Connect Gmail</a>
+            <a href="/api/gmail/connect" className="inline-flex h-10 w-fit items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90">Connect Gmail</a>
           </>
         ) : (
           <>

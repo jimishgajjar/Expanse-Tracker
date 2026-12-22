@@ -9,8 +9,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Track income, expenses, accounts, subscriptions and bills — personal and shared.",
     start_url: "/",
     display: "standalone",
-    background_color: "#0b3d31",
-    theme_color: "#0b3d31",
+    background_color: "#16202c",
+    theme_color: "#16202c",
     icons: [
       { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },

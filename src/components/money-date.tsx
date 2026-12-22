@@ -64,7 +64,7 @@ export function MoneyDatePage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="outline" size="icon-sm" aria-label="Previous month" onClick={() => setMonth(shift(month, -1))}><ChevronLeft className="size-4" /></Button>
-        <h2 className="min-w-40 text-center text-base font-semibold">{label(month)}</h2>
+        <h2 className="min-w-40 text-center text-lg font-semibold">{label(month)}</h2>
         <Button variant="outline" size="icon-sm" aria-label="Next month" disabled={month >= thisMonth()} onClick={() => setMonth(shift(month, 1))}><ChevronRight className="size-4" /></Button>
         <p className="ml-auto text-xs text-muted-foreground">About ten minutes together, once a month.</p>
       </div>

@@ -100,7 +100,7 @@ export function FinanceWorkspace({workspace,data,debtOnly}:{workspace:string;dat
   }
   const [generation,setGeneration]=useState(0);
   return <div className="space-y-4">
-    <section className="dashboard-panel p-4 sm:p-5"><h2 className="mb-2 text-sm font-semibold">Account balances</h2>
+    <section className="dashboard-panel p-4 sm:p-5"><h2 className="mb-2 text-lg font-semibold">Account balances</h2>
       {data.accounts.map(a=><div key={a.id} className="flex flex-wrap items-baseline justify-between gap-1 border-t border-border/70 py-2.5 text-sm">
         <span className="min-w-0"><span className="font-medium">{a.name}</span> <small className="text-xs text-muted-foreground">{a.role??"Awaiting owner review"}{a.archived?" · archived":""}</small></span>
         <span className="amount text-right">{a.uncertain?"Transfer or precision review needed":a.currency?displayMoney(a.balance,a.currency):<>{groupDigits(a.raw)} <small className="text-xs text-muted-foreground">· currency unconfirmed</small></>}
@@ -154,7 +154,7 @@ export function FinanceWorkspace({workspace,data,debtOnly}:{workspace:string;dat
           {mode==="terms" && <><Input name="apr" label="Annual nominal rate (%)"/><Input name="payment" label="Monthly payment"/><Input name="fee" label="Monthly fee" initial="0"/>
             <label className="text-sm"><input name="variable" type="checkbox"/> Variable rate</label></>}
         </div>
-        <button type="submit" disabled={pending || (mode!=="quote" && !account)} className="rounded-md bg-brand px-3 py-2 text-sm font-medium text-brand-foreground disabled:opacity-50">{pending?"Saving…":mode==="review"?"Confirm account":"Save"}</button>
+        <button type="submit" disabled={pending || (mode!=="quote" && !account)} className="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50">{pending?"Saving…":mode==="review"?"Confirm account":"Save"}</button>
         <p role="status" className="text-sm">{message}</p>
       </form>
     </section>}

@@ -25,11 +25,11 @@ export default async function Exports({searchParams}:{searchParams:Promise<{work
     <section className="dashboard-panel page-section">
       <div className="flex items-center gap-3">
         <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"><FileSpreadsheet className="size-4" aria-hidden/></span>
-        <div className="min-w-0"><h2 className="text-sm font-semibold">{part.rows.length} {kind} in this part</h2>
+        <div className="min-w-0"><h2 className="text-lg font-semibold">{part.rows.length} {kind} in this part</h2>
           <p className="text-xs text-muted-foreground">{cursor?"Continues from the previous part.":"First part."}</p></div>
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        {part.rows.length>0?<a className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-brand px-4 text-sm font-medium text-brand-foreground transition-colors hover:bg-brand/90" href={"/api/export/activity?"+query}><Download className="size-4" aria-hidden/>Download this CSV</a>:<p className="text-sm text-muted-foreground">No entries to download.</p>}
+        {part.rows.length>0?<a className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover" href={"/api/export/activity?"+query}><Download className="size-4" aria-hidden/>Download this CSV</a>:<p className="text-sm text-muted-foreground">No entries to download.</p>}
         {part.next && <Link className="text-link text-sm" href={"/exports?"+new URLSearchParams({workspace:workspace.id,kind,after:part.next})}>Next part →</Link>}
       </div>
     </section>

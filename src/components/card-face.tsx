@@ -1,7 +1,6 @@
 "use client";
 
 import { Nfc } from "lucide-react";
-import { Guilloche } from "./guilloche";
 import { cn } from "@/lib/utils";
 import { useSettings } from "./settings-provider";
 import { cardLook, type CardFace as Face } from "@/lib/card-look";
@@ -18,11 +17,11 @@ export function CardFace({ card, small = false }: { card: Face; small?: boolean 
       role="img"
       aria-label={[title, product, network, card.last4 && `ending ${card.last4}`, card.holder && `name on card ${card.holder}`].filter(Boolean).join(", ")}
     >
-      <Guilloche className="absolute inset-x-0 top-[22%] -z-10 h-[62%] w-full text-white opacity-[0.13]" />
+      <svg viewBox="0 0 158 100" preserveAspectRatio="xMaxYMid slice" className="absolute inset-0 -z-10 size-full text-white opacity-10" aria-hidden><path d="M96 0h34l28 50-28 50H96l28-50z" fill="currentColor" /></svg>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className={cn("truncate leading-tight font-semibold tracking-tight", small ? "text-sm" : "text-lg")}>{title}</p>
-          {product && <p className={cn("truncate", small ? "text-[11px] leading-tight" : "text-xs")}>{product}</p>}
+          {product && <p className={cn("truncate", small ? "text-xs leading-tight" : "text-xs")}>{product}</p>}
         </div>
         <Nfc className={cn("shrink-0", small ? "size-4" : "size-5")} />
       </div>

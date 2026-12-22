@@ -27,12 +27,12 @@ export function DeltaPill({
   className?: string;
 }) {
   if (pct === null || pct === 0) {
-    return <span className={cn("text-[11px] text-muted-foreground", className)}>{pct === 0 ? "no change" : "new"}</span>;
+    return <span className={cn("text-xs text-muted-foreground", className)}>{pct === 0 ? "no change" : "new"}</span>;
   }
   const rising = pct > 0;
   const good = goodWhen === "up" ? rising : !rising;
   return (
-    <span className={cn("text-[11px] font-medium tabular-nums", good ? "text-positive" : "text-negative", className)}>
+    <span className={cn("text-xs font-medium tabular-nums", good ? "text-positive" : "text-negative", className)}>
       {rising ? "▲" : "▼"} {Math.abs(pct)}%{suffix ? ` ${suffix}` : ""}
     </span>
   );
@@ -144,5 +144,5 @@ export function Empty({ children }: { children: ReactNode }) {
 /** Explains where a derived number comes from, so a reader can trust or
  *  discount it. Used wherever a figure is projected or heuristic. */
 export function Caveat({ children }: { children: ReactNode }) {
-  return <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">{children}</p>;
+  return <p className="mt-3 text-xs leading-relaxed text-muted-foreground">{children}</p>;
 }

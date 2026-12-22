@@ -637,12 +637,12 @@ function RuleRow({
       : daysUntil === 0
         ? {
             label: "due today",
-            tone: "text-amber-600 dark:text-amber-400 font-medium",
+            tone: "text-caution font-medium",
           }
         : daysUntil === 1
           ? {
               label: "due tomorrow",
-              tone: "text-amber-600 dark:text-amber-400 font-medium",
+              tone: "text-caution font-medium",
             }
           : { label: `in ${daysUntil} days`, tone: "text-muted-foreground" };
 
@@ -670,7 +670,7 @@ function RuleRow({
             </span>
             {rule.alertsEnabled && (
               <Bell
-                className="size-3 shrink-0 text-amber-500"
+                className="size-3 shrink-0 text-caution"
                 aria-label="Alerts on"
               />
             )}
@@ -728,7 +728,7 @@ function RuleRow({
 
       {isEmi && (
         <div className="mt-2">
-          <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span>
               {paid} of {total} paid
             </span>
@@ -756,7 +756,7 @@ function RuleRow({
               <span className="amount font-medium">
                 {money(h.amount)}
                 {i === 0 && (
-                  <span className="ml-1.5 rounded bg-muted px-1 text-[10px] font-normal text-muted-foreground">
+                  <span className="ml-1.5 rounded bg-muted px-1 text-xs font-normal text-muted-foreground">
                     current
                   </span>
                 )}

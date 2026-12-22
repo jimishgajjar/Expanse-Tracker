@@ -20,7 +20,7 @@ function reopenTracker(path: string) {
 export function PrivateAccountsButton({ household }: { household: string }) {
   const [pending, start] = useTransition();
   return <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
-    <div><h2 className="text-sm font-semibold">Private accounts</h2>
+    <div><h2 className="text-lg font-semibold">Private accounts</h2>
       <p className="text-xs text-muted-foreground">Only you can see these accounts. The first time you open this tracker, it starts empty.</p></div>
     <Button variant="outline" size="sm" disabled={pending} onClick={() => start(async () => {
       const res = await enterPersonalTracker(household);

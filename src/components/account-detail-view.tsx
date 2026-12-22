@@ -1,6 +1,5 @@
 "use client";
 
-import { Guilloche } from "./guilloche";
 import Link from "next/link";
 import { ArrowLeft, Pencil, Plus, ArrowRightLeft, TrendingUp, TrendingDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -60,14 +59,14 @@ export function AccountDetailView({
         <div>
           <Link
             href={isCard ? "/?tab=cards" : "/?tab=accounts"}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors mb-2"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors mb-2"
           >
             <ArrowLeft className="size-3.5" />
             <span>{isCard ? "Back to credit cards" : "Back to accounts"}</span>
           </Link>
           <div className="flex items-center gap-3">
             <span
-              className="grid size-11 shrink-0 place-items-center rounded-xl shadow-xs"
+              className="grid size-11 shrink-0 place-items-center rounded-xl"
               style={{
                 backgroundColor: `${account.color}15`,
                 color: account.color,
@@ -95,13 +94,13 @@ export function AccountDetailView({
 
         <div className="flex flex-wrap items-center gap-2">
           <ReconcileAccount account={account} transactions={transactions} transfers={transfers} />
-          {reviewsEnabled && <Link href={`/accounts/${account.id}/reconcile`} className="inline-flex min-h-9 items-center rounded-lg border px-3 text-xs font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring">Review statement</Link>}
+          {reviewsEnabled && <Link href={`/accounts/${account.id}/reconcile`} className="inline-flex min-h-9 items-center rounded-md border border-input bg-card px-3 text-sm font-semibold hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring">Review statement</Link>}
           {canEdit && (
             <>
               <AccountDialog
                 account={account}
                 trigger={
-                  <Button variant="outline" size="sm" className="h-9 rounded-xl px-3 text-xs font-medium gap-1.5 shadow-2xs hover:bg-muted/60">
+                  <Button variant="outline" size="sm" className="gap-1.5">
                     <Pencil className="size-3.5" />
                     Edit account
                   </Button>
@@ -112,7 +111,7 @@ export function AccountDetailView({
                 categories={categories}
                 defaultAccountId={account.id}
                 trigger={
-                  <Button size="sm" className="h-9 rounded-xl px-3.5 text-xs font-semibold gap-1.5 bg-brand text-brand-foreground shadow-xs hover:bg-brand/90 active:scale-[0.98]">
+                  <Button size="sm" className="gap-1.5">
                     <Plus className="size-3.5" />
                     Add transaction
                   </Button>
@@ -125,14 +124,13 @@ export function AccountDetailView({
 
       {/* Balance: the one committed colour moment, same as Overview. */}
       <section aria-label="Account balance" className="grid gap-3 lg:grid-cols-[minmax(300px,1fr)_minmax(0,1.6fr)]">
-        <div className="relative isolate flex min-w-0 flex-col justify-between overflow-hidden rounded-xl bg-brand-deep p-5 text-brand-deep-foreground pt-12 sm:p-6 sm:pt-14">
-          <Guilloche className="absolute inset-x-0 top-0 -z-10 h-11 w-full text-brass opacity-60 [mask-image:linear-gradient(to_bottom,black_40%,transparent)]" />
+        <div className="sign-board flex flex-col justify-between p-5 sm:p-7">
           <div>
-            <p className="text-sm font-medium opacity-85">Current balance</p>
-            <p className="display-figure mt-2 break-words text-[clamp(2rem,3.2vw,2.75rem)]">
+            <p className="text-lg font-semibold">Current balance</p>
+            <p className="display-figure mt-2 break-words text-[clamp(2.25rem,4vw,3.25rem)]">
               {balanceMoney(account.balance)}
             </p>
-            <p className="mt-2 text-xs opacity-80">{history.length ? `Running balance over ${history.length} entries` : "No entries yet"}</p>
+            <p className="sign-note mt-2 text-base">{history.length ? `Running balance over ${history.length} entries` : "No entries yet"}</p>
           </div>
           <div className="mt-5">{history.length > 1 ? <Sparkline values={history} /> : <div className="h-14" />}</div>
         </div>

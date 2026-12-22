@@ -1,36 +1,13 @@
 "use client";
 
-import { useMemo } from "react";
-import { ArrowDownLeft, ArrowUpRight, Scale, TrendingDown, TrendingUp } from "lucide-react";
+import { useMemo, type ReactNode } from "react";
+import { format, parseISO } from "date-fns";
+import { ChevronDown } from "lucide-react";
 import { useFormat } from "./settings-provider";
+import { safeToSpend } from "@/lib/safe-to-spend";
+import { todayISO } from "@/lib/dates";
 import { cn } from "@/lib/utils";
-import { Guilloche } from "./guilloche";
-
-type Entry = { type: string; amount: number; date: string };
-const BINS = 24;
-const day = (iso: string) => Date.parse(iso.slice(0, 10) + "T00:00:00Z");
-
-/** Split the period into equal slices and total income and spending in each. */
-function series(entries: Entry[], start?: string, end?: string) {
-  const dated = entries.filter((e) => /^\d{4}-\d{2}-\d{2}/.test(e.date));
-  if (!dated.length) return null;
-  const times = dated.map((e) => day(e.date));
-  const valid = (s?: string) => (s && /^\d{4}-\d{2}-\d{2}/.test(s) ? day(s) : NaN);
-  let from = valid(start), to = valid(end);
-  if (!Number.isFinite(from) || from < Date.UTC(1990, 0, 1)) from = Math.min(...times);
-  // Stop the line at today (or the last entry) so a running period has no flat tail.
-  const lastEntry = Math.max(...times) + 86400000;
-  to = Number.isFinite(to) ? Math.min(to, Math.max(Date.now() + 86400000, lastEntry)) : lastEntry;
-  const span = Math.max(to - from, 86400000);
-  const income = Array<number>(BINS).fill(0), expense = Array<number>(BINS).fill(0);
-  for (const e of dated) {
-    const i = Math.min(BINS - 1, Math.max(0, Math.floor(((day(e.date) - from) / span) * BINS)));
-    (e.type === "income" ? income : expense)[i] += e.amount;
-  }
-  let running = 0;
-  const cumulative = income.map((v, i) => (running += v - expense[i]));
-  return { income, expense, cumulative };
-}
+import type { AccountDTO, RecurringDTO } from "@/lib/queries";
 
 export function Sparkline({ values }: { values: number[] }) {
   const min = Math.min(0, ...values), max = Math.max(0, ...values);
@@ -39,139 +16,108 @@ export function Sparkline({ values }: { values: number[] }) {
   const zero = 30 - ((0 - min) / range) * 28;
   return (
     <svg viewBox="0 0 100 32" preserveAspectRatio="none" className="h-14 w-full" aria-hidden>
-      <line x1="0" x2="100" y1={zero} y2={zero} stroke="currentColor" strokeOpacity="0.25" strokeDasharray="2 3" vectorEffect="non-scaling-stroke" />
+      <line x1="0" x2="100" y1={zero} y2={zero} stroke="currentColor" strokeOpacity="0.25" vectorEffect="non-scaling-stroke" />
       <polygon points={`0,${zero} ${points.join(" ")} 100,${zero}`} fill="currentColor" fillOpacity="0.14" />
       <polyline points={points.join(" ")} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
 
-function MiniBars({ values, tone }: { values: number[]; tone: (v: number) => string }) {
-  // Twelve bars read better than twenty-four at tile width.
-  const merged = Array.from({ length: values.length / 2 }, (_, i) => values[i * 2] + values[i * 2 + 1]);
-  const max = Math.max(1, ...merged.map(Math.abs));
+
+/** One line on the money board: what it is on the left, how much on the right. */
+function Row({ label, note, value, tone }: { label: string; note?: ReactNode; value: string; tone?: string }) {
   return (
-    <div className="flex h-8 items-end gap-[3px]" aria-hidden>
-      {merged.map((v, i) => (
-        <span key={i} className={cn("flex-1 rounded-sm", v === 0 ? "bg-border" : tone(v))} style={{ height: v === 0 ? 2 : `${Math.max(8, (Math.abs(v) / max) * 100)}%` }} />
-      ))}
+    <div className="flex items-baseline justify-between gap-4 py-3">
+      <dt className="min-w-0 text-base font-medium">
+        {label}
+        {note && <span className="block text-sm font-normal text-muted-foreground">{note}</span>}
+      </dt>
+      <dd className={cn("amount shrink-0 text-xl font-bold", tone)}>{value}</dd>
     </div>
   );
 }
 
+/**
+ * The top of Overview. The sign board answers "what can we spend?"; the board beside it
+ * has the period's figures. Households with no everyday account see their balance instead.
+ */
 export function SummaryCards({
+  accounts,
+  recurring,
   totalBalance,
   income,
   expense,
   net,
   rangeLabel,
-  accountsCount,
   comparison,
-  decisionView = false,
-  transactions = [],
-  rangeStart,
-  rangeEnd,
 }: {
+  accounts: AccountDTO[];
+  recurring: RecurringDTO[];
   totalBalance: number;
   income: number;
   expense: number;
   net: number;
   rangeLabel: string;
-  accountsCount: number;
-  decisionView?: boolean;
   comparison?: { prevIncome: number; prevExpense: number } | null;
-  transactions?: Entry[];
-  rangeStart?: string;
-  rangeEnd?: string;
 }) {
   const { money, signedMoney, balanceMoney } = useFormat();
-  const data = useMemo(() => series(transactions, rangeStart, rangeEnd), [transactions, rangeStart, rangeEnd]);
+  const safe = useMemo(() => safeToSpend(accounts, recurring, todayISO()), [accounts, recurring]);
+  const everyday = accounts.some((a) => ["bank", "cash", "wallet"].includes(a.type) && !a.archived);
+  const across = `Across ${accounts.length} ${accounts.length === 1 ? "account" : "accounts"}, all dates`;
 
-  const delta = (current: number, previous?: number) =>
-    previous ? Math.round(((current - previous) / Math.abs(previous)) * 100) : null;
-  const incomeDelta = delta(income, comparison?.prevIncome);
-  const expenseDelta = delta(expense, comparison?.prevExpense);
-  const prevNet = comparison ? comparison.prevIncome - comparison.prevExpense : undefined;
-  const netDelta = delta(net, prevNet);
-  const retained = income > 0 ? Math.round((net / income) * 100) : null;
-
-  const tiles = [
-    { label: "Income", value: money(income), icon: ArrowDownLeft, tone: "text-positive", chip: "bg-positive/10 text-positive",
-      change: incomeDelta, good: (d: number) => d >= 0, bars: data?.income, bar: () => "bg-flow-in" },
-    { label: "Expenses", value: money(expense), icon: ArrowUpRight, tone: "text-foreground", chip: "bg-negative/10 text-negative",
-      change: expenseDelta, good: (d: number) => d <= 0, bars: data?.expense, bar: () => "bg-flow-out" },
-    { label: "Net cash flow", value: signedMoney(net), icon: Scale, tone: net < 0 ? "text-negative" : "text-positive",
-      chip: net < 0 ? "bg-negative/10 text-negative" : "bg-positive/10 text-positive",
-      change: netDelta, good: (d: number) => d >= 0, bars: data ? data.income.map((v, i) => v - data.expense[i]) : undefined,
-      bar: (v: number) => (v < 0 ? "bg-flow-out" : "bg-flow-in") },
-  ];
+  const versus = (current: number, previous?: number) => {
+    if (!previous) return "Nothing earlier to compare";
+    const change = Math.round(((current - previous) / Math.abs(previous)) * 100);
+    return change === 0 ? "Same as the period before" : `${Math.abs(change)}% ${change > 0 ? "more" : "less"} than the period before`;
+  };
+  const kept = income > 0 ? Math.round((net / income) * 100) : null;
+  const leftNote = kept === null ? "No income recorded in this period"
+    : kept >= 0 ? `You kept ${kept}% of what came in` : "You spent more than came in";
 
   return (
-    <section aria-label={decisionView ? "Current position" : "Financial summary"} className="grid gap-3 xl:grid-cols-[minmax(320px,1fr)_minmax(0,2fr)]">
-      {/* The one committed moment on this screen: the household's position. */}
-      <div className="relative isolate flex min-w-0 flex-col justify-between overflow-hidden rounded-xl bg-brand-deep p-5 text-brand-deep-foreground pt-12 sm:p-6 sm:pt-14">
-        <Guilloche className="absolute inset-x-0 top-0 -z-10 h-11 w-full text-brass opacity-60 [mask-image:linear-gradient(to_bottom,black_40%,transparent)]" />
-        <div>
-          <p className="text-sm font-medium opacity-85">{decisionView ? "Current position" : "Total balance"}</p>
-          <h2 className="display-figure mt-2 break-words text-[clamp(2.2rem,3.4vw,3rem)]">
-            {balanceMoney(totalBalance)}
-          </h2>
-          <p className="mt-2 text-xs opacity-80">
-            Across {accountsCount} {accountsCount === 1 ? "account" : "accounts"} · all dates
-          </p>
-        </div>
-        <div className="mt-5">
-          {data ? <Sparkline values={data.cumulative} /> : <div className="h-14" />}
-          <p className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-3 text-xs">
-            <span className="opacity-80">Net cash flow · {rangeLabel}</span>
-            <span className="amount font-semibold">{signedMoney(net)}</span>
-          </p>
-        </div>
-      </div>
+    <div className="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+      <section aria-label={everyday ? "Safe to spend" : "Total balance"} className="sign-board flex flex-col justify-between gap-6 p-5 sm:p-8">
+        {everyday ? (
+          <>
+            <div>
+              <h2 className="text-lg font-semibold">
+                Safe to spend until {safe.basis === "income" ? `payday, ${format(parseISO(safe.payday), "EEE d MMM")}` : "the end of the month"}
+              </h2>
+              <p className={cn("display-figure mt-3 text-[clamp(2.5rem,5.2vw,4.25rem)] [overflow-wrap:anywhere]", safe.safe < 0 && "text-[#ffb4ab]")}>{money(safe.safe)}</p>
+              <p className="mt-3 text-lg font-semibold text-signal">
+                {safe.safe < 0
+                  ? "That's more than you have. Move money in or hold off on spending."
+                  : `About ${money(safe.perDay)} a day for ${safe.days} ${safe.days === 1 ? "day" : "days"}`}
+              </p>
+            </div>
+            <details className="disclosure border-t border-white/20">
+              <summary>How this is worked out <ChevronDown className="size-5" aria-hidden /></summary>
+              <dl className="grid gap-2 pb-1 text-base">
+                <div className="flex justify-between gap-4"><dt className="sign-note">In your everyday accounts</dt><dd className="amount font-semibold">{money(safe.available)}</dd></div>
+                <div className="flex justify-between gap-4"><dt className="sign-note">{safe.billCount} {safe.billCount === 1 ? "bill" : "bills"} due before then</dt><dd className="amount font-semibold">−{money(safe.bills)}</dd></div>
+                {safe.cards > 0 && <div className="flex justify-between gap-4"><dt className="sign-note">Owed on credit cards</dt><dd className="amount font-semibold">−{money(safe.cards)}</dd></div>}
+              </dl>
+              {safe.basis === "month-end" && <p className="sign-note pt-2 text-sm">Add your pay as recurring income to count to your real payday.</p>}
+            </details>
+          </>
+        ) : (
+          <div>
+            <h2 className="text-lg font-semibold">Total balance</h2>
+            <p className="display-figure mt-3 text-[clamp(2.5rem,5.2vw,4.25rem)] [overflow-wrap:anywhere]">{balanceMoney(totalBalance)}</p>
+            <p className="sign-note mt-3 text-base">{across}</p>
+          </div>
+        )}
+      </section>
 
-      <div className="grid min-w-0 gap-3">
-        <dl className="grid gap-3 sm:grid-cols-3">
-          {tiles.map(({ label, value, icon: TileIcon, tone, chip, change, good, bars, bar }) => (
-            <div key={label} className="dashboard-panel flex min-w-0 flex-col justify-between gap-3 p-4">
-              <div>
-                <dt className="flex items-center justify-between gap-2 text-xs font-medium text-muted-foreground">
-                  <span>{label}</span>
-                  <span className={cn("grid size-6 place-items-center rounded-md", chip)}><TileIcon className="size-3.5" aria-hidden /></span>
-                </dt>
-                <dd className={cn("amount mt-1.5 break-words text-xl font-bold tracking-tight", tone)}>{value}</dd>
-                <dd className="mt-1 text-[11px] text-muted-foreground">
-                  {change === null ? "No prior period to compare" : (
-                    <span className={cn("inline-flex items-center gap-1 font-medium", good(change) ? "text-positive" : "text-negative")}>
-                      {change >= 0 ? <TrendingUp className="size-3" aria-hidden /> : <TrendingDown className="size-3" aria-hidden />}
-                      {change > 0 ? "+" : ""}{change}%
-                      <span className="font-normal text-muted-foreground">vs prior period</span>
-                    </span>
-                  )}
-                </dd>
-              </div>
-              {bars && <MiniBars values={bars} tone={bar} />}
-            </div>
-          ))}
+      <section aria-label="Financial summary" className="dashboard-panel px-5 py-4 sm:px-6">
+        <h2 className="text-lg font-bold">{rangeLabel}</h2>
+        <dl className="sign-rows mt-1">
+          <Row label="Came in" note={versus(income, comparison?.prevIncome)} value={money(income)} tone={income > 0 ? "text-positive" : undefined} />
+          <Row label="Went out" note={versus(expense, comparison?.prevExpense)} value={money(expense)} />
+          <Row label="Left over" note={leftNote} value={signedMoney(net)} tone={net < 0 ? "text-negative" : "text-positive"} />
+          {everyday && <Row label="Total balance" note={across} value={balanceMoney(totalBalance)} tone={totalBalance < 0 ? "text-negative" : undefined} />}
         </dl>
-        <div className="dashboard-panel flex flex-wrap items-center gap-x-5 gap-y-2 p-4">
-          <div className="min-w-32">
-            <p className="text-xs font-medium text-muted-foreground">Savings rate</p>
-            <p className={cn("amount text-xl font-bold tracking-tight", retained !== null && retained < 0 ? "text-negative" : "text-foreground")}>
-              {retained === null ? "—" : `${retained < 0 ? "−" : ""}${Math.abs(retained)}%`}
-            </p>
-          </div>
-          <div className="min-w-40 flex-1">
-            <div className="h-2 overflow-hidden rounded-full bg-muted" role="img" aria-label={retained === null ? "No income in this period" : `${retained}% of income kept`}>
-              <div className={cn("h-full rounded-full", retained !== null && retained < 0 ? "bg-negative" : "bg-brand")} style={{ width: `${Math.max(0, Math.min(100, Math.abs(retained ?? 0)))}%` }} />
-            </div>
-            <p className="mt-1.5 text-[11px] text-muted-foreground">
-              {retained === null ? "No income recorded in this period."
-                : retained >= 0 ? <>Kept <span className="amount font-medium text-foreground">{money(net)}</span> of <span className="amount">{money(income)}</span> earned. Transfers between your accounts are not counted.</>
-                : <>Spent <span className="amount font-medium text-negative">{money(-net)}</span> more than you earned. Transfers between your accounts are not counted.</>}
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }
