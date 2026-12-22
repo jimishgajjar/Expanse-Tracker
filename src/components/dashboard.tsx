@@ -4,7 +4,7 @@ import { BrandMark } from "@/components/brand-mark";
 import { useSearchParams } from "next/navigation";
 import { Conversation } from "./transaction-comments";
 import Link from "next/link";
-import { use, useEffect, useState } from "react";
+import { Fragment, use, useEffect, useState } from "react";
 import { DeferredToolPage, DeferredPlanning, DeferredAnalytics } from "./deferred-sections";
 import { ManagerPage } from "./manager-panel";
 import { TransferSuggestions, UnusualCharges } from "./smart-suggestions";
@@ -48,6 +48,7 @@ import { PeriodBar } from "@/components/period-bar";
 import { OverviewTab } from "@/components/overview-tab";
 import { PositionSummary } from "./position-summary";
 import { CardsPage } from "./cards-manager";
+import { CardEmailsLink } from "./card-emails-link";
 import { AdoptTimezone } from "./region-settings";
 import { CardBillAdvice } from "./card-bill-advice";
 import { OfflineOutbox } from "./offline-outbox";
@@ -154,6 +155,7 @@ export function Dashboard({
   budgetProgress,
   comparison,
   recurring,
+  emailsWaiting = 0,
   userEmail,
   workspaces,
   activeWorkspaceId,
@@ -189,6 +191,7 @@ export function Dashboard({
   budgetProgress: BudgetProgressDTO[];
   comparison: Comparison;
   recurring: RecurringDTO[];
+  emailsWaiting?: number;
   userEmail: string;
   workspaces: WorkspaceSummary[];
   activeWorkspaceId: string;
@@ -272,7 +275,9 @@ export function Dashboard({
   const tools = <>{manageTabs.map(navButton)}</>;
   const navigation = (
     <nav aria-label="Main navigation" className="grid gap-1">
-      {MAIN.map(navButton)}
+      {MAIN.map((id) => id === "cards" && canEdit
+        ? <Fragment key={id}>{navButton(id)}<CardEmailsLink waiting={emailsWaiting} /></Fragment>
+        : navButton(id))}
     </nav>
   );
 
@@ -432,6 +437,7 @@ export function Dashboard({
                   canEdit={canEdit}
                   budgets={budgetProgress}
                   recurring={recurring}
+                  emailsWaiting={emailsWaiting}
                   onActivity={() => changeTab("transactions")}
                   onPlanning={() => changeTab("planning")}
                 />
@@ -570,7 +576,7 @@ export function Dashboard({
               <button
                 key={id}
                 type="button"
-                aria-label={isAdd ? "Add transaction" : label}
+                aria-label={isAdd ? "Add transaction" : id === "more" && emailsWaiting > 0 ? `More, ${emailsWaiting} card ${emailsWaiting === 1 ? "email" : "emails"} waiting` : label}
                 aria-current={tab === id ? "page" : undefined}
                 data-active={isActive || undefined}
                 onClick={
@@ -583,7 +589,9 @@ export function Dashboard({
                   isAdd && "mobile-tab-add",
                 )}
               >
-                <Icon aria-hidden="true" className="mobile-tab-icon" />
+                {id === "more" && emailsWaiting > 0
+                  ? <span className="relative"><Icon aria-hidden="true" className="mobile-tab-icon" /><span aria-hidden className="absolute -top-0.5 -right-1 size-2.5 rounded-full border-2 border-card bg-brand" /></span>
+                  : <Icon aria-hidden="true" className="mobile-tab-icon" />}
                 <span>{label}</span>
               </button>
             );

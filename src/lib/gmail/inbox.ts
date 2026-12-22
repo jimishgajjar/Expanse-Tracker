@@ -113,6 +113,11 @@ export async function listEntries(db: AppDb, m: Member): Promise<Entry[]> {
   }));
 }
 
+export async function countWaiting(db: AppDb, m: Member): Promise<number> {
+  const r = (await db.execute(sql`SELECT count(*)::int AS n FROM email_entries WHERE workspace_id=${m.workspace} AND user_id=${m.user} AND status='pending'`)).rows[0] as { n: number };
+  return Number(r.n);
+}
+
 export async function pendingKind(db: AppDb, m: Member, id: string): Promise<Kind | null> {
   const r = (await db.execute(sql`SELECT kind FROM email_entries WHERE id=${id} AND workspace_id=${m.workspace} AND user_id=${m.user} AND status='pending'`)).rows[0] as { kind: Kind } | undefined;
   return r?.kind ?? null;

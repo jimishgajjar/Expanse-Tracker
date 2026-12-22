@@ -19,6 +19,8 @@ import {
 import { ThemeToggle } from "./theme-toggle";
 import { Icon } from "./icon";
 import { cn } from "@/lib/utils";
+import { CardEmailsLink } from "./card-emails-link";
+import { emailsWaiting } from "@/lib/gmail/waiting";
 import type { AccountDTO } from "@/lib/queries";
 import { getActiveWorkspaceId } from "@/lib/workspace";
 import { isPersonalLedger, trackerExportHref } from "@/lib/household-access";
@@ -51,7 +53,7 @@ export async function DetailShell({
   section: "Accounts" | "Categories" | "Tags";
   title: string;
 }) {
-  const workspace = await getActiveWorkspaceId();
+  const [workspace, waiting] = await Promise.all([getActiveWorkspaceId(), emailsWaiting()]);
   return (
     <div className="app-shell min-h-dvh">
       <a
@@ -95,6 +97,7 @@ export async function DetailShell({
         </div>
         <div className="mt-2.5 border-t border-border/60 pt-2.5">
           <nav aria-label="Manage" className="space-y-1">
+            {waiting !== null && <CardEmailsLink waiting={waiting} />}
             {manage.map((link) => (
               <Link key={link.href} href={link.href} className="nav-item">
                 <link.icon className="size-4" />
