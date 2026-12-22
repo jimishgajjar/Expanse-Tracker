@@ -46,6 +46,7 @@ export function OverviewTab({
   canEdit = true,
   budgets,
   recurring,
+  emailsWaiting = 0,
   onActivity,
   onPlanning,
 }: {
@@ -66,6 +67,7 @@ export function OverviewTab({
   canEdit?: boolean;
   budgets: BudgetProgressDTO[];
   recurring: RecurringDTO[];
+  emailsWaiting?: number;
   onActivity: () => void;
   onPlanning: () => void;
 }) {
@@ -106,7 +108,7 @@ export function OverviewTab({
   const { layout } = useOverviewLayout(workspace, actor ?? "me");
   const sections = renderSections({
     workspace, decisions, accounts, transactions, recentTransactions, transferCount, transfers, categories,
-    totalBalance, rangeLabel, rangeType, rangeStart, rangeEnd, anchor, comparison, canEdit, budgets, recurring,
+    totalBalance, rangeLabel, rangeType, rangeStart, rangeEnd, anchor, comparison, canEdit, budgets, recurring, emailsWaiting,
     onActivity, onPlanning, activityParams, insightsHref, income, expense, net, watch, upcoming,
   });
 
@@ -149,11 +151,11 @@ function renderSections(p: {
   recentTransactions: TransactionDTO[]; transferCount?: number; transfers: TransferDTO[]; categories: CategoryDTO[];
   totalBalance: number; rangeLabel: string; rangeType: RangeType; rangeStart: string; rangeEnd: string; anchor: string;
   comparison?: { prevIncome: number; prevExpense: number } | null; canEdit: boolean; budgets: BudgetProgressDTO[];
-  recurring: RecurringDTO[]; onActivity: () => void; onPlanning: () => void; activityParams: URLSearchParams; insightsHref: string;
+  recurring: RecurringDTO[]; emailsWaiting: number; onActivity: () => void; onPlanning: () => void; activityParams: URLSearchParams; insightsHref: string;
   income: number; expense: number; net: number; watch: BudgetProgressDTO[]; upcoming: RecurringDTO[];
 }): Record<OverviewSectionId, ReactNode> {
   const { workspace, decisions, accounts, transactions, recentTransactions, transferCount, transfers, categories,
-    totalBalance, rangeLabel, rangeType, rangeStart, rangeEnd, anchor, comparison, canEdit, budgets, recurring,
+    totalBalance, rangeLabel, rangeType, rangeStart, rangeEnd, anchor, comparison, canEdit, budgets, recurring, emailsWaiting,
     onActivity, onPlanning, activityParams, insightsHref, income, expense, net, watch, upcoming } = p;
   return {
     summary: (
@@ -185,7 +187,7 @@ function renderSections(p: {
       />
     ),
     planning: decisions
-      ? <OverviewDecisions key={workspace} workspace={workspace} budgets={budgets} categories={categories} recurring={recurring}/>
+      ? <OverviewDecisions key={workspace} workspace={workspace} budgets={budgets} categories={categories} recurring={recurring} emailsWaiting={emailsWaiting}/>
       : <MoneyBrief recurring={recurring} budgets={budgets} expense={expense} comparison={comparison} rangeLabel={rangeLabel} />,
     activity: (
       <div className={decisions?"min-w-0":"grid items-start gap-4 min-[1200px]:items-stretch min-[1200px]:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)]"}>

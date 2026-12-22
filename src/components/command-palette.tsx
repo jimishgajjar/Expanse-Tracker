@@ -17,6 +17,7 @@ import {
   Download,
   Moon,
   Sun,
+  Mail,
 } from "lucide-react";
 import {
   CommandDialog,
@@ -164,6 +165,15 @@ export function CommandPalette({
             <Wallet className="size-4" />
             <span>Credit cards</span>
           </CommandItem>
+          {onOpenNewTransaction && (
+            <CommandItem
+              value="card emails gmail review waiting purchases payments"
+              onSelect={() => runCommand(() => router.push("/email-inbox"))}
+            >
+              <Mail className="size-4" />
+              <span>Card emails</span>
+            </CommandItem>
+          )}
           <CommandItem
             value="planning bills subscriptions recurring savings goals"
             onSelect={() => runCommand(() => onNavigateTab("planning"))}

@@ -5,7 +5,7 @@ import { migrate } from "drizzle-orm/pglite/migrator";
 import type { AppDb } from "../db";
 import { createCard, payCard } from "../card-store";
 import { consentUrl, gmailConfigured, htmlToText } from "../gmail/google";
-import { decide, getConnections, listEntries, removeConnection, saveConnection, syncEveryone, syncMember } from "../gmail/inbox";
+import { countWaiting, decide, getConnections, listEntries, removeConnection, saveConnection, syncEveryone, syncMember } from "../gmail/inbox";
 
 // Google is replaced by a stub; everything else (sealing, reading, storing) is the real code.
 let client: PGlite, db: AppDb;
@@ -95,6 +95,7 @@ describe("card emails", () => {
     await payCard(db, { workspace: "w", actor: "u" }, { id: "t1", card: "c1", from: "bank", amount: 300, date: "2026-12-09" });
     expect((await listEntries(db, me))[0].recorded).toBe(true);
     expect(await listEntries(db, other)).toEqual([]);
+    expect([await countWaiting(db, me), await countWaiting(db, other)]).toEqual([1, 0]);
     expect(await decide(db, other, (await listEntries(db, me))[0].id, "ignored")).toBe(false);
   });
 
@@ -105,6 +106,7 @@ describe("card emails", () => {
     expect(await decide(db, me, e.id, "ignored")).toBe(true);
     expect(await decide(db, me, e.id, "added")).toBe(false);
     expect(await listEntries(db, me)).toEqual([]);
+    expect(await countWaiting(db, me)).toBe(0);
     // Ignored mail does not come back on the next check.
     expect(await syncMember(db, me)).toBe(0);
   });

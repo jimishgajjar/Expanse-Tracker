@@ -42,6 +42,7 @@ export async function checkGmail(): Promise<Result<View & { found: number }>> {
   try {
     const m = await member();
     const found = await syncMember(await getDb(), m);
+    revalidatePath("/");
     return { ok: true, found, ...(await view(m)) };
   } catch (e) { return failure(e); }
 }
@@ -50,6 +51,7 @@ export async function disconnectGmail(email: string): Promise<Result<View>> {
   try {
     const m = await member();
     await removeConnection(await getDb(), m, z.string().min(3).max(320).parse(email));
+    revalidatePath("/");
     return { ok: true, ...(await view(m)) };
   } catch (e) { return failure(e); }
 }
@@ -58,6 +60,7 @@ export async function ignoreEmailEntry(id: string): Promise<Result<View>> {
   try {
     const m = await member();
     await decide(await getDb(), m, ref.parse(id), "ignored");
+    revalidatePath("/");
     return { ok: true, ...(await view(m)) };
   } catch (e) { return failure(e); }
 }

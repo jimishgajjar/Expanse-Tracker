@@ -24,8 +24,8 @@ function Jump({href,children}:{href:string;children:string}){
   return <Link className={linkStyle} href={href}>{children}<ArrowUpRight aria-hidden className="size-3.5"/></Link>;
 }
 
-export function OverviewDecisions({workspace,budgets,categories,recurring}:{
-  workspace:string;budgets:BudgetProgressDTO[];categories:CategoryDTO[];recurring:RecurringDTO[];
+export function OverviewDecisions({workspace,budgets,categories,recurring,emailsWaiting=0}:{
+  workspace:string;budgets:BudgetProgressDTO[];categories:CategoryDTO[];recurring:RecurringDTO[];emailsWaiting?:number;
 }){
   const trackerReady=useTrackerReady();
   const [data,setData]=useState<Outlook|null>(null),[revision,refresh]=useState(0),[error,setError]=useState("");
@@ -52,6 +52,8 @@ export function OverviewDecisions({workspace,budgets,categories,recurring}:{
   const amount=(value:string)=>balanceMoney(Number(value));
   const categoryName=(id:string)=>categories.find(c=>c.id===id)?.name??"Category";
   const alerts:Item[]=[];
+  const emails=emailsWaiting?`${emailsWaiting} card ${emailsWaiting===1?"email":"emails"} from Gmail`:"";
+  if(emails)alerts.push({title:emails,detail:"Check each one, then add or ignore it",href:"/email-inbox"});
   if(data.spendable!==null&&Number(data.spendable)<0)alerts.push({title:"Projected cash shortfall",detail:`${money(-Number(data.spendable))} below your buffer on ${data.lowDate}`,href:forecastHref});
   for(const b of data.coverage.bills)alerts.push({title:`Check ${b.label}`,detail:`Possible missing bill · ${b.accountName} · Around ${b.expected}`,href:`/accounts/${encodeURIComponent(b.account)}`});
   for(const a of data.coverage.accounts)alerts.push({title:a.name,detail:`Review account activity · Latest dated evidence ${[a.lastActivity,a.statementEnd].filter(Boolean).sort().at(-1)??"unavailable"}`,href:`/accounts/${encodeURIComponent(a.id)}`});
@@ -74,7 +76,7 @@ export function OverviewDecisions({workspace,budgets,categories,recurring}:{
     <summary className="dashboard-panel flex min-h-14 cursor-pointer list-none items-center gap-3 px-5 py-3 [&::-webkit-details-marker]:hidden">
       <span className="grid size-9 shrink-0 place-items-center rounded-[12px] bg-mint text-mint-foreground"><Bell className="size-[18px]" aria-hidden/></span>
       <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{waiting?`${waiting} ${waiting===1?"thing":"things"} to review`:"Nothing to review"}</span>
-        <span className="block truncate text-xs text-muted-foreground">Reminders, upcoming cash needs, budgets and goals</span></span>
+        <span className="block truncate text-xs text-muted-foreground">{emails?`Includes ${emails}`:"Reminders, upcoming cash needs, budgets and goals"}</span></span>
       <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open/review:rotate-180 motion-reduce:transition-none" aria-hidden/>
     </summary>
     <div className="mt-4 space-y-4">

@@ -25,6 +25,7 @@ import { householdFeaturesEnabled } from "@/lib/household-features";
 import { isPersonalLedger } from "@/lib/household-access";
 import { financeDatabase } from "@/lib/finance-release";
 import { financeReport } from "@/lib/finance-position";
+import { emailsWaiting } from "@/lib/gmail/waiting";
 
 // DB-backed dashboard: always render with fresh data (Cache Components is off).
 export const dynamic = "force-dynamic";
@@ -102,12 +103,13 @@ async function DashboardData({
     <form action={logout}><button className="text-sm underline">Sign out</button></form>
   </main>;
 
-  const [accounts, overview, budgetProgress, recurring, prevTotals, finance] = await Promise.all([
+  const [accounts, overview, budgetProgress, recurring, prevTotals, finance, cardEmails] = await Promise.all([
     getAccountsWithBalances(),
     getOverviewData(range.start, range.end, rangeType),
     getBudgetProgress(), getRecurring(),
     prevRange ? getRangeTotals(prevRange.start, prevRange.end) : Promise.resolve(null),
     financeDatabase().then(db=>db ? financeReport(db,{workspace:activeWorkspace.id,actor:user.id}):null),
+    emailsWaiting(),
   ]);
 
   const totalBalance = recordedBalance(accounts);
@@ -137,6 +139,7 @@ async function DashboardData({
       budgetProgress={budgetProgress}
       comparison={comparison}
       recurring={recurring}
+      emailsWaiting={cardEmails ?? 0}
       userEmail={user.email}
       workspaces={workspaces}
       activeWorkspaceId={activeWorkspace?.id ?? ""}
