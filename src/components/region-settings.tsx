@@ -67,7 +67,7 @@ export function RegionSettings({ currencyCode, country, timezone, canEdit }: { c
         <div className="flex items-center gap-2.5">
           <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand/10 text-brand"><Globe className="size-4" aria-hidden /></span>
           <div>
-            <h2 id={`${id}-title`} className="text-base font-semibold">Country, currency and time zone</h2>
+            <h2 id={`${id}-title`} className="text-lg font-semibold">Country, currency and time zone</h2>
             <p className="text-xs text-muted-foreground">Where this tracker is used. It decides suggestions, how numbers are written, and what counts as today.</p>
           </div>
         </div>

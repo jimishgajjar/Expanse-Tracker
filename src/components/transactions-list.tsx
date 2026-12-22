@@ -6,8 +6,6 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { format, parseISO } from "date-fns";
 import {
-  ArrowDownLeft,
-  ArrowUpRight,
   ArrowRightLeft,
   Pencil,
   Copy,
@@ -214,10 +212,10 @@ function Row({
         <Icon name={t.category?.icon ?? "circle-help"} size={14} />
       </span>
       <div className="min-w-0 flex-1 leading-relaxed">
-        <div className="break-words text-sm font-medium [overflow-wrap:anywhere]">
+        <div className="break-words text-base font-semibold [overflow-wrap:anywhere]">
           {t.note || t.category?.name || (t.allocations?.length?"Split purchase":"Transaction")}
         </div>
-        <div className="flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-x-1 text-sm text-muted-foreground">
           {/* When there's no note the title already shows the category — don't repeat it here. */}
           {t.allocations?.length ? (<span>Split · {t.allocations.map(line=>`${categories.find(c=>c.id===line.categoryId)?.name??"Category"} ${money(Number(line.amount))}`).join(" / ")} · </span>) : t.note ? (
             <>
@@ -252,9 +250,9 @@ function Row({
               <Link
                 key={tag.id}
                 href={`/tags/${tag.id}`}
-                className="inline-flex items-center rounded-full px-1.5 text-xs font-medium leading-4 transition hover:brightness-110"
-                style={{ backgroundColor: `${tag.color}22`, color: tag.color }}
+                className="inline-flex items-center gap-1.5 rounded bg-muted px-2 py-0.5 text-xs font-medium text-foreground hover:underline"
               >
+                <span className="size-2 rounded-full" style={{ backgroundColor: tag.color }} aria-hidden />
                 {tag.name}
               </Link>
             ))}
@@ -263,15 +261,10 @@ function Row({
       </div>
       <div
         className={cn(
-          "col-start-2 row-start-2 flex items-center gap-1.5 text-sm font-semibold sm:ml-auto sm:justify-end",
-          isIncome ? "text-positive" : "text-negative",
+          "col-start-2 row-start-2 flex items-center gap-1.5 text-base font-bold sm:ml-auto sm:justify-end",
+          isIncome ? "text-positive" : "text-foreground",
         )}
       >
-        {isIncome ? (
-          <ArrowDownLeft className="size-3.5 shrink-0" aria-hidden />
-        ) : (
-          <ArrowUpRight className="size-3.5 shrink-0" aria-hidden />
-        )}
         <span className="sr-only">{isIncome ? "Income" : "Expense"}: </span>
         <span className="amount break-all sm:min-w-28 sm:text-right">
           {isIncome ? "+" : "−"}
@@ -468,7 +461,7 @@ export function ActivityRows({
     <div className="activity-date-groups space-y-5">
       {dates.map((date) => (
         <section key={date}>
-          <h3 className="mb-2 border-b pb-2 text-xs font-medium text-muted-foreground">
+          <h3 className="mb-2 border-b pb-2 text-sm font-medium text-muted-foreground">
             {format(parseISO(date), "EEE, d MMM yyyy")}
           </h3>
           <div className="divide-y">

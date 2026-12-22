@@ -106,7 +106,7 @@ export function PanelCreate({
     // On a wide page the form is always open: it is the page's second column, not a hidden extra.
     return (
       <section aria-label={title} className="rounded-xl border border-border bg-card">
-        <h2 className="flex items-center gap-2 border-b border-border px-4 py-3 text-sm font-semibold">
+        <h2 className="flex items-center gap-2 border-b border-border px-4 py-3 text-lg font-semibold">
           <Plus className="size-4 text-brand" aria-hidden />
           {title}
         </h2>

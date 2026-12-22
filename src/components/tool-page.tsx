@@ -30,9 +30,9 @@ export function ToolSummary({ items }: { items: { label: string; value: ReactNod
     <dl className="grid overflow-hidden rounded-xl border border-border bg-card sm:grid-flow-col sm:auto-cols-fr">
       {items.map((it, i) => (
         <div key={it.label} className={cn("flex min-w-0 items-baseline justify-between gap-3 px-4 py-3 sm:block sm:px-5 sm:py-3.5", i > 0 && "border-t border-border sm:border-t-0 sm:border-l")}>
-          <dt className="text-xs text-muted-foreground">{it.label}</dt>
-          <dd className={cn("amount truncate text-base font-semibold tracking-tight sm:mt-1 sm:text-xl", it.tone === "positive" && "text-positive", it.tone === "negative" && "text-negative")}>{it.value}</dd>
-          {it.hint && <dd className="mt-0.5 hidden truncate text-xs text-muted-foreground sm:block">{it.hint}</dd>}
+          <dt className="text-sm font-medium text-muted-foreground">{it.label}</dt>
+          <dd className={cn("amount text-lg font-bold [overflow-wrap:anywhere] sm:mt-1 sm:text-2xl", it.tone === "positive" && "text-positive", it.tone === "negative" && "text-negative")}>{it.value}</dd>
+          {it.hint && <dd className="mt-0.5 hidden text-sm text-muted-foreground sm:block">{it.hint}</dd>}
         </div>
       ))}
     </dl>
@@ -44,8 +44,8 @@ export function ToolSection({ title, meta, actions, children, className }: { tit
   return (
     <section className={cn("min-w-0", className)}>
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-1">
-        <h2 className="text-sm font-semibold">{title}</h2>
-        {meta && <span className="amount text-xs text-muted-foreground">{meta}</span>}
+        <h2 className="text-xl font-bold">{title}</h2>
+        {meta && <span className="amount text-sm text-muted-foreground">{meta}</span>}
         {actions}
       </div>
       <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">{children}</div>
@@ -57,8 +57,8 @@ export function ToolSection({ title, meta, actions, children, className }: { tit
 export function ToolEmpty({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="rounded-xl border border-dashed border-border px-6 py-10 text-center">
-      <p className="text-sm font-medium">{title}</p>
-      {children && <div className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">{children}</div>}
+      <p className="text-lg font-semibold">{title}</p>
+      {children && <div className="mx-auto mt-1 max-w-md text-base text-muted-foreground">{children}</div>}
     </div>
   );
 }

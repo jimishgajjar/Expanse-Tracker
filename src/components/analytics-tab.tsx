@@ -234,7 +234,7 @@ function SummaryView({
     return (
       <div className="space-y-6">
         <NetWorthChart series={netWorth} />
-        <div className="rounded-2xl border border-border/70 bg-card p-12 text-center text-sm text-muted-foreground shadow-xs">
+        <div className="rounded-xl border border-border bg-card p-12 text-center text-sm text-muted-foreground">
           No transactions in this period, widen the range, or try Trends and Patterns above, which look back across the entire year.
         </div>
       </div>
@@ -347,7 +347,7 @@ function SummaryView({
       </div>
 
       {/* Expandable Advanced Metrics */}
-      <details className="group rounded-2xl border border-border/80 bg-card px-5 py-3 shadow-2xs">
+      <details className="group rounded-xl border border-border bg-card px-5 py-3">
         <summary className="flex cursor-pointer items-center justify-between text-xs font-semibold text-foreground">
           <span>More figures for this period</span>
           <ChevronDown className="size-4 text-muted-foreground transition-transform group-open:rotate-180" />
@@ -355,7 +355,7 @@ function SummaryView({
         <dl className="grid grid-cols-2 gap-4 pt-4 pb-2 sm:grid-cols-4 border-t border-border/50 mt-3">
           {stats.slice(4).map((s) => (
             <div key={s.k}>
-              <dt className="text-[11px] font-medium text-muted-foreground">{s.k}</dt>
+              <dt className="text-xs font-medium text-muted-foreground">{s.k}</dt>
               <dd className="mt-1 text-sm font-bold text-foreground">{s.v}</dd>
             </div>
           ))}
@@ -481,7 +481,7 @@ function BreakdownCard({
 
               const content = (
                 <div className="flex items-center gap-2.5 text-xs">
-                  <span className="text-[10px] font-bold text-muted-foreground/70 w-4 text-center">
+                  <span className="text-xs font-bold text-muted-foreground/70 w-4 text-center">
                     #{idx + 1}
                   </span>
                   <span
@@ -497,10 +497,10 @@ function BreakdownCard({
                   <span className="flex-1 truncate font-semibold text-foreground group-hover:text-brand transition-colors">
                     {it.name}
                   </span>
-                  <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                  <span className="rounded bg-muted px-1.5 py-0.5 text-xs font-semibold text-muted-foreground">
                     {pct}%
                   </span>
-                  <span className="text-[11px] font-medium text-muted-foreground">
+                  <span className="text-xs font-medium text-muted-foreground">
                     {it.count}×
                   </span>
                   <span className="w-24 text-right amount font-bold text-foreground">
@@ -579,11 +579,11 @@ function ListCard({
               const combo = getColorCombo(r.color);
               const rankColor =
                 r.rank === 1
-                  ? "bg-amber-500/15 text-amber-500 ring-amber-500/30"
+                  ? "bg-caution-surface text-caution ring-caution/30"
                   : r.rank === 2
                     ? "bg-slate-400/15 text-slate-400 ring-slate-400/30"
                     : r.rank === 3
-                      ? "bg-amber-700/15 text-amber-600 ring-amber-700/30"
+                      ? "bg-caution-surface text-caution ring-caution/30"
                       : "bg-muted text-muted-foreground ring-border";
 
               return (
@@ -593,14 +593,14 @@ function ListCard({
                 >
                   <span
                     className={cn(
-                      "grid size-5 shrink-0 place-items-center rounded-full text-[10px] font-bold ring-1",
+                      "grid size-5 shrink-0 place-items-center rounded-full text-xs font-bold ring-1",
                       rankColor,
                     )}
                   >
                     {r.rank}
                   </span>
                   <span
-                    className="grid size-7 shrink-0 place-items-center rounded-lg border shadow-2xs"
+                    className="grid size-7 shrink-0 place-items-center rounded-lg border"
                     style={{
                       backgroundColor: combo.background,
                       borderColor: combo.border,
@@ -613,7 +613,7 @@ function ListCard({
                     <span className="block truncate font-semibold text-foreground">
                       {r.name}
                     </span>
-                    <span className="block text-[10px] text-muted-foreground truncate">
+                    <span className="block text-xs text-muted-foreground truncate">
                       {r.meta}
                     </span>
                   </div>

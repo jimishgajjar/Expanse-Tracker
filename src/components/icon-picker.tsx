@@ -52,7 +52,7 @@ export function IconPicker({
             variant="outline"
             size="sm"
             aria-label="Pick an icon"
-            className="group flex h-11 shrink-0 items-center gap-2 rounded-xl border-border/80 bg-card px-2.5 shadow-2xs hover:border-brand/40 hover:bg-muted/30 transition-all active:scale-[0.98]"
+            className="group flex h-11 shrink-0 items-center gap-2 rounded-xl border-border/80 bg-card px-2.5 hover:border-brand/40 hover:bg-muted/30 transition-all active:scale-[0.98]"
           />
         }
       >
@@ -75,7 +75,7 @@ export function IconPicker({
           {/* Header Preview & Search */}
           <div className="flex items-center gap-2.5 border-b border-border/60 pb-3">
             <span
-              className="grid size-10 shrink-0 place-items-center rounded-xl shadow-xs ring-1 ring-border"
+              className="grid size-10 shrink-0 place-items-center rounded-xl ring-1 ring-border"
               style={{ backgroundColor: `${color}18`, color }}
             >
               <Icon name={value} size={20} />
@@ -84,7 +84,7 @@ export function IconPicker({
               <span className="block text-xs font-semibold text-foreground truncate">
                 Selected: {value}
               </span>
-              <span className="block text-[10px] text-muted-foreground">
+              <span className="block text-xs text-muted-foreground">
                 240+ icons across 10 categories
               </span>
             </div>
@@ -104,7 +104,7 @@ export function IconPicker({
               <button
                 type="button"
                 onClick={() => setQuery("")}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground hover:text-foreground"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground hover:text-foreground"
               >
                 Clear
               </button>
@@ -117,9 +117,9 @@ export function IconPicker({
               type="button"
               onClick={() => setSelectedGroup("all")}
               className={cn(
-                "shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors",
+                "shrink-0 rounded-full px-2.5 py-1 text-xs font-medium transition-colors",
                 selectedGroup === "all"
-                  ? "bg-brand text-brand-foreground shadow-2xs font-semibold"
+                  ? "bg-primary text-primary-foreground font-semibold"
                   : "bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground",
               )}
             >
@@ -131,9 +131,9 @@ export function IconPicker({
                 type="button"
                 onClick={() => setSelectedGroup(group.id)}
                 className={cn(
-                  "shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors",
+                  "shrink-0 rounded-full px-2.5 py-1 text-xs font-medium transition-colors",
                   selectedGroup === group.id
-                    ? "bg-brand text-brand-foreground shadow-2xs font-semibold"
+                    ? "bg-primary text-primary-foreground font-semibold"
                     : "bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground",
                 )}
               >
@@ -164,7 +164,7 @@ export function IconPicker({
                       className={cn(
                         "group relative grid aspect-square place-items-center rounded-xl p-1 transition-all",
                         isSelected
-                          ? "bg-brand/15 text-brand ring-2 ring-brand shadow-xs"
+                          ? "bg-brand/15 text-brand ring-2 ring-brand"
                           : "text-muted-foreground hover:bg-muted hover:text-foreground active:scale-95",
                       )}
                     >
@@ -174,7 +174,7 @@ export function IconPicker({
                         color={isSelected ? color : undefined}
                       />
                       {isSelected && (
-                        <span className="absolute -top-0.5 -right-0.5 grid size-3 place-items-center rounded-full bg-brand text-brand-foreground">
+                        <span className="absolute -top-0.5 -right-0.5 grid size-3 place-items-center rounded-full bg-primary text-primary-foreground">
                           <Check className="size-2" />
                         </span>
                       )}

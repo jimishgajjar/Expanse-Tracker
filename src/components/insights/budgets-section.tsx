@@ -72,7 +72,7 @@ export function BudgetsSection({
         >
           <div className="mt-3 space-y-1.5">
             <Meter pct={(b.totalProjected / (b.totalBudget || 1)) * 100} color="var(--brand)" over={overBudget} />
-            <div className="flex justify-between text-[11px] text-muted-foreground">
+            <div className="flex justify-between text-xs text-muted-foreground">
               <span>{balanceMoney(b.totalSpent)} spent so far</span>
               <span>day {b.dayOfMonth} of {b.daysInMonth} · {monthProgress}%</span>
             </div>
@@ -128,7 +128,7 @@ export function BudgetsSection({
                       />
                     )}
                   </div>
-                  <div className="mt-1 flex justify-between text-[11px]">
+                  <div className="mt-1 flex justify-between text-xs">
                     <span className="text-muted-foreground">
                       {Math.round(spentPct)}% used
                     </span>

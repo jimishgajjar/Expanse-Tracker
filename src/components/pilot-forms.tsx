@@ -7,7 +7,7 @@ import { CURRENCIES } from "@/lib/currencies";
 import type { setupProgress } from "@/lib/pilot-setup";
 type State=Awaited<ReturnType<typeof setupProgress>>;
 const field="min-h-11 rounded-lg border bg-background px-3";
-const button="inline-flex min-h-11 items-center rounded-lg bg-brand px-4 text-sm font-semibold text-brand-foreground disabled:opacity-60";
+const button="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-60";
 function Field({label,children}:{label:string;children:ReactNode}) {return <label className="grid gap-1 text-sm font-medium">{label}{children}</label>;}
 function Result({value}:{value:PilotResult|null}) {return <p role="status" aria-live="polite" className="text-sm">{value?.message}</p>;}
 export function Preferences({workspace,data}:{workspace:string;data:State}) {

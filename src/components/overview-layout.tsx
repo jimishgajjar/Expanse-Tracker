@@ -8,10 +8,10 @@ import { Button } from "./ui/button";
 import { cn } from "@/lib/utils";
 
 export const OVERVIEW_SECTIONS = [
-  { id: "summary", label: "Balance and cash flow", hint: "Current balance with this period's income and spending" },
-  { id: "accounts", label: "Accounts", hint: "Every account with quick income, expense and transfer buttons" },
+  { id: "summary", label: "Safe to spend", hint: "What you can spend, with this period's income, spending and balance" },
+  { id: "planning", label: "Coming up", hint: "Bills and money due, things to check, budgets and goals" },
+  { id: "accounts", label: "Accounts", hint: "Every account and what is in it" },
   { id: "cards", label: "Credit cards", hint: "Each card with what is owed, when it is due and the limit left" },
-  { id: "planning", label: "Planning", hint: "Attention inbox, upcoming cash needs, budgets and goals" },
   { id: "activity", label: "Recent activity", hint: "The latest five entries in this period" },
   { id: "charts", label: "Charts", hint: "Income vs expense and spending by category (also in Insights)" },
 ] as const;
@@ -21,6 +21,8 @@ export type OverviewLayout = { order: OverviewSectionId[]; hidden: OverviewSecti
 // Charts live in Insights; Overview starts with what needs a decision. Anyone can show them again.
 const DEFAULT: OverviewLayout = { order: OVERVIEW_SECTIONS.map((s) => s.id), hidden: ["charts"] };
 const ids = new Set<string>(DEFAULT.order);
+// The default order before "Coming up" moved to second place. Saved as is, it means "never rearranged".
+const OLD_ORDER = "summary,accounts,cards,planning,activity,charts";
 // Per person. Kept in this browser for instant loads and synced to the account so the
 // same arrangement follows each person to their other devices.
 const storageKey = (workspace: string, actor: string) => `overview-layout:${workspace}:${actor}`;
@@ -36,7 +38,7 @@ function parse(raw: string | null): OverviewLayout {
     // Sections added later take their usual place, after the one they normally follow.
     DEFAULT.order.forEach((id, i) => { if (!order.includes(id)) order.splice(i ? order.indexOf(DEFAULT.order[i - 1]) + 1 : 0, 0, id); });
     const hidden = (Array.isArray(data.hidden) ? data.hidden : []).filter((id: string) => ids.has(id)) as OverviewSectionId[];
-    return { order, hidden };
+    return { order: order.join() === OLD_ORDER ? DEFAULT.order : order, hidden };
   } catch {
     return DEFAULT;
   }

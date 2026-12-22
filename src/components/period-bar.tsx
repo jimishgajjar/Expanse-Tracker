@@ -9,7 +9,6 @@ import {
   DropdownMenuItem,
 } from "./ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import {
   todayISO,
   canNavigate,
@@ -39,9 +38,9 @@ export function PeriodBar({
   }
 
   return (
-    <div className="period-toolbar flex min-w-0 flex-col-reverse gap-2 border-b border-border pb-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+    <div className="period-toolbar flex min-w-0 flex-col-reverse gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
       {/* Segmented Range Switcher */}
-      <div className="grid min-w-0 grid-cols-3 gap-1 sm:flex">
+      <div className="segmented !grid min-w-0 grid-cols-3 sm:!inline-flex">
         {RANGE_TYPES.map((rt) => {
           const isActive = rangeType === rt;
           return (
@@ -50,12 +49,7 @@ export function PeriodBar({
               type="button"
               onClick={() => push({ range: rt })}
               aria-pressed={isActive}
-              className={cn(
-                "min-h-11 flex-1 rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors sm:min-h-8 sm:flex-none focus-visible:outline-2 focus-visible:outline-brand active:scale-[0.98] disabled:opacity-50",
-                isActive
-                  ? "bg-brand/10 text-brand font-semibold"
-                  : "text-muted-foreground hover:bg-background/40 hover:text-foreground",
-              )}
+              className="active:scale-[0.98]"
             >
               {RANGE_LABELS[rt]}
             </button>
@@ -71,12 +65,12 @@ export function PeriodBar({
               <Button
                 variant="ghost"
                 size="icon"
-                className="size-9 rounded-lg hover:bg-muted"
+                className="size-10"
                 aria-label="Choose a date preset"
               />
             }
           >
-            <CalendarDays className="size-4 text-muted-foreground" />
+            <CalendarDays className="size-5 text-muted-foreground" />
           </DropdownMenuTrigger>
           <DropdownMenuContent
             align="end"
@@ -123,27 +117,27 @@ export function PeriodBar({
         <Button
           size="icon-sm"
           variant="ghost"
-          className="size-9 rounded-lg hover:bg-muted"
+          className="size-10"
           disabled={!canNavigate(rangeType)}
           onClick={() => push({ date: shiftAnchor(rangeType, anchor, -1) })}
           aria-label="Previous period"
         >
-          <ChevronLeft className="size-4" />
+          <ChevronLeft className="size-5" />
         </Button>
 
-        <span className="min-w-0 flex-1 text-center sm:min-w-[9rem] px-2 text-xs font-medium text-foreground">
+        <span className="min-w-0 flex-1 px-2 text-center text-lg font-bold sm:min-w-[10rem]">
           {rangeLabel}
         </span>
 
         <Button
           size="icon-sm"
           variant="ghost"
-          className="size-9 rounded-lg hover:bg-muted"
+          className="size-10"
           disabled={!canNavigate(rangeType)}
           onClick={() => push({ date: shiftAnchor(rangeType, anchor, 1) })}
           aria-label="Next period"
         >
-          <ChevronRight className="size-4" />
+          <ChevronRight className="size-5" />
         </Button>
       </div>
     </div>

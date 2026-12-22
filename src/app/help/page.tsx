@@ -11,7 +11,7 @@ function Topic({ icon: TopicIcon, title, children }: { icon: LucideIcon; title: 
       <span className="row-span-2 mt-0.5 grid size-8 place-items-center rounded-lg bg-muted text-muted-foreground">
         <TopicIcon className="size-4" aria-hidden />
       </span>
-      <h2 className="text-sm font-semibold text-foreground">{title}</h2>
+      <h2 className="text-lg font-semibold text-foreground">{title}</h2>
       <div className="page-prose space-y-2">{children}</div>
     </section>
   );

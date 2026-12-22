@@ -44,19 +44,18 @@ export function PageShell({
         Skip to content
       </a>
       <header className="page-shell-header pt-safe">
-        <div className={cn("mx-auto flex h-12 items-center justify-between gap-3 px-4 sm:px-6", widths[width])}>
+        <div className={cn("mx-auto flex h-16 items-center justify-between gap-3 px-4 sm:px-6", widths[width])}>
           <div className="flex min-w-0 items-center gap-1.5">
             <Link
               href="/"
               aria-label="Expense Tracker overview"
-              className="grid size-8 shrink-0 place-items-center rounded-lg text-brand hover:bg-muted"
+              className="grid size-11 shrink-0 place-items-center rounded-md"
             >
-              <BrandMark className="size-6" />
+              <BrandMark className="size-8" />
             </Link>
-            <span className="text-muted-foreground/40" aria-hidden>/</span>
             <Link
               href={back.href}
-              className="inline-flex min-h-9 min-w-0 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className="inline-flex min-h-11 min-w-0 items-center gap-2 rounded-md px-2 text-base font-semibold transition-colors hover:bg-muted"
             >
               <ArrowLeft className="size-4 shrink-0" aria-hidden />
               <span className="truncate">{back.label}</span>
@@ -71,9 +70,8 @@ export function PageShell({
       >
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
-            {eyebrow && <p className="mb-1 text-xs font-medium text-muted-foreground">{eyebrow}</p>}
-            <h1 className="text-2xl font-semibold tracking-[-0.03em] text-foreground">{title}</h1>
-            {description && <p className="mt-1 max-w-[65ch] text-sm text-muted-foreground">{description}</p>}
+            <h1>{title}</h1>
+            {(eyebrow || description) && <p className="mt-1 max-w-[65ch] text-base text-muted-foreground">{eyebrow && <strong className="font-semibold text-foreground">{eyebrow}{description ? ". " : ""}</strong>}{description}</p>}
           </div>
           {actions}
         </div>

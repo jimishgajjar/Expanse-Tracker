@@ -47,7 +47,7 @@ export function CardBillAdvice({
       <div className="flex gap-3 pr-8">
         <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"><CreditCard className="size-4" aria-hidden /></span>
         <div className="min-w-0 space-y-2">
-          <h2 id="card-bill-advice" className="text-sm font-semibold">
+          <h2 id="card-bill-advice" className="text-lg font-semibold">
             {share}% of this period’s spending is “{name}” <span className="amount font-normal text-muted-foreground">· {money(billTotal)}</span>
           </h2>
           <p className="text-sm text-muted-foreground">

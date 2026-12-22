@@ -451,7 +451,7 @@ export function TransactionDialog({
           {/* Segmented Type Picker */}
           <div
             className={cn(
-              "grid min-w-0 gap-1 rounded-xl border border-border/70 bg-muted/40 p-1 shadow-2xs",
+              "grid min-w-0 gap-1 rounded-xl border border-border/70 bg-muted/40 p-1",
               types.length === 3 ? "grid-cols-3" : "grid-cols-2",
             )}
           >
@@ -467,10 +467,10 @@ export function TransactionDialog({
                     "flex min-h-11 sm:min-h-10 min-w-0 items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-semibold capitalize transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-50",
                     isActive
                       ? t === "income"
-                        ? "bg-card text-positive shadow-xs border border-positive/25 font-bold"
+                        ? "bg-card text-positive border border-positive/25 font-bold"
                         : t === "expense"
-                          ? "bg-card text-negative shadow-xs border border-negative/25 font-bold"
-                          : "bg-card text-brand shadow-xs border border-brand/25 font-bold"
+                          ? "bg-card text-negative border border-negative/25 font-bold"
+                          : "bg-card text-brand border border-brand/25 font-bold"
                       : "text-muted-foreground hover:text-foreground hover:bg-card/40",
                   )}
                 >
@@ -541,14 +541,14 @@ export function TransactionDialog({
                 >
                   Amount
                 </Label>
-                <span className="font-mono text-[10px] text-muted-foreground/70">
+                <span className="tabular-nums text-xs text-muted-foreground/70">
                   {currencyInfo?.code ?? currencySymbol}
                 </span>
               </div>
               <div className="flex items-center gap-2">
                 <span
                   className={cn(
-                    "font-mono text-xl sm:text-2xl font-bold select-none",
+                    "tabular-nums text-xl sm:text-2xl font-bold select-none",
                     f.type === "income"
                       ? "text-positive"
                       : f.type === "expense"
@@ -572,7 +572,7 @@ export function TransactionDialog({
                   placeholder="0.00"
                   autoFocus
                   required
-                  className="transaction-amount h-10 min-w-0 border-0 bg-transparent p-0 font-mono text-2xl font-bold tabular-nums tracking-tight text-foreground shadow-none focus-visible:ring-0 focus-visible:outline-none placeholder:text-muted-foreground/40"
+                  className="transaction-amount h-10 min-w-0 border-0 bg-transparent p-0 text-2xl font-bold tabular-nums tracking-tight text-foreground shadow-none focus-visible:ring-0 focus-visible:outline-none placeholder:text-muted-foreground/40"
                 />
               </div>
             </div>
@@ -705,9 +705,9 @@ export function TransactionDialog({
                         type="button"
                         onClick={toggleFavourite}
                         className={cn(
-                          "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium transition-colors cursor-pointer",
+                          "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium transition-colors cursor-pointer",
                           isFav
-                            ? "bg-amber-500/10 text-amber-500 font-semibold"
+                            ? "bg-caution-surface text-caution font-semibold"
                             : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
                         )}
                         title={isFav ? "Favorited account" : "Star as favorite account"}
@@ -715,7 +715,7 @@ export function TransactionDialog({
                         <Star
                           className={cn(
                             "size-3",
-                            isFav ? "fill-amber-400 text-amber-500" : "text-muted-foreground",
+                            isFav ? "fill-signal text-caution" : "text-muted-foreground",
                           )}
                         />
                         <span>{isFav ? "Favorited" : "Favorite"}</span>
@@ -794,12 +794,12 @@ export function TransactionDialog({
               </fieldset>}
               {!splitting && recentCats.length > 0 && (
                 <div className="space-y-1.5 pt-0.5">
-                  <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground">
+                  <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
                     <span className="flex items-center gap-1.5">
                       <Clock className="size-3 text-muted-foreground" />
                       <span>Recent categories</span>
                     </span>
-                    <span className="text-[10px] text-muted-foreground/60">Quick select</span>
+                    <span className="text-xs text-muted-foreground/60">Quick select</span>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
                     {recentCats.map((c) => {
@@ -812,7 +812,7 @@ export function TransactionDialog({
                           className={cn(
                             "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium border transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-50",
                             isSelected
-                              ? "bg-brand/15 text-brand border-brand/40 shadow-xs font-semibold"
+                              ? "bg-brand/15 text-brand border-brand/40 font-semibold"
                               : "bg-muted/30 hover:bg-muted/70 text-muted-foreground hover:text-foreground border-border/60 hover:border-border",
                           )}
                         >
@@ -840,7 +840,7 @@ export function TransactionDialog({
                   <FileText className="size-3.5 text-muted-foreground" />
                   <span>Note</span>
                 </span>
-                <span className="text-[10px] font-normal text-muted-foreground">Optional</span>
+                <span className="text-xs font-normal text-muted-foreground">Optional</span>
               </Label>
               <Input
                 id={fieldId + "-note"}
@@ -878,7 +878,7 @@ export function TransactionDialog({
                     <Tag className="size-3.5 text-muted-foreground" />
                     <span>Tags</span>
                   </span>
-                  <span className="text-[10px] font-normal text-muted-foreground">Optional</span>
+                  <span className="text-xs font-normal text-muted-foreground">Optional</span>
                 </Label>
                 <TagInput
                   id={fieldId + "-tags"}
@@ -926,7 +926,7 @@ export function TransactionDialog({
                   <span>Save and add another</span>
                 </label>
               ) : (
-                <span className="text-[11px] text-muted-foreground">Editing existing entry</span>
+                <span className="text-xs text-muted-foreground">Editing existing entry</span>
               )}
             </div>
 
@@ -945,14 +945,7 @@ export function TransactionDialog({
               <Button
                 type="submit"
                 disabled={pending||draftBusy}
-                className={cn(
-                  "min-h-10 rounded-xl px-5 text-xs font-semibold text-white shadow-xs hover:shadow-sm active:scale-[0.98] transition-colors motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-50",
-                  f.type === "expense"
-                    ? "bg-negative hover:bg-negative/90"
-                    : f.type === "income"
-                      ? "bg-positive hover:bg-positive/90"
-                      : "bg-brand hover:bg-brand/90",
-                )}
+                className="min-h-11 px-6 font-bold"
               >
                 {pending
                   ? "Saving…"

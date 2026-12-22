@@ -14,7 +14,7 @@ function CheckInColumn({ title, icon: Icon, rows, empty, link, href, note }: {
     <li key={row.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-2 py-1.5 text-xs">
       <span className="break-words font-medium">{row.label}</span>
       <span className="text-right font-semibold tabular-nums">{row.value}</span>
-      {row.detail && <span className="col-span-2 text-[11px] text-muted-foreground">{row.detail}</span>}
+      {row.detail && <span className="col-span-2 text-xs text-muted-foreground">{row.detail}</span>}
     </li>
   );
   return (
@@ -58,7 +58,7 @@ export function HouseholdCheckIn({ review }: { review: WeeklyHouseholdCheckIn })
   return (
     <section id="weekly-check-in" aria-labelledby="weekly-check-in-title" className="dashboard-panel scroll-mt-4 overflow-hidden">
       <header className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-border/60 px-4 py-3">
-        <h2 id="weekly-check-in-title" className="text-base font-semibold tracking-tight">Weekly household check-in</h2>
+        <h2 id="weekly-check-in-title" className="text-lg font-semibold tracking-tight">Weekly household check-in</h2>
         <p className="text-xs text-muted-foreground">Bill dates · {dateRange}</p>
       </header>
       <div className="grid divide-y divide-border/60 lg:grid-cols-3 lg:divide-x lg:divide-y-0">

@@ -123,7 +123,7 @@ export function SettlementHistory({workspace,rows,canEdit}:{workspace:string;row
   const {money} = useFormat();
   const refresh = useRefreshLedger();
   if (!rows.length) return null;
-  return <div className="space-y-2"><h3 className="text-xs font-semibold text-muted-foreground">Settled reimbursements</h3>
+  return <div className="space-y-2"><h3 className="text-sm font-semibold text-muted-foreground">Settled reimbursements</h3>
     {rows.map(r => <div key={r.id} className="flex flex-wrap items-center gap-2 rounded-xl border p-3 text-sm">
       <div className="min-w-0 flex-1"><p className="font-medium">{r.name} · {money(Number(r.amount))}</p>
         <p className="text-xs text-muted-foreground">{r.date} · {r.method==="link"?"Linked payment":r.method==="record"?"Recorded payment":"Paid outside tracker"}

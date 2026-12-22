@@ -12,30 +12,6 @@ import type { AccountDTO, RecurringDTO } from "@/lib/queries";
 
 const day = (iso: string) => format(parseISO(iso), "EEE d MMM");
 
-/** One number for the days until payday: everyday money minus card debt and the bills due before then. */
-export function SafeToSpendStrip({ accounts, recurring }: { accounts: AccountDTO[]; recurring: RecurringDTO[] }) {
-  const { money } = useFormat();
-  const r = useMemo(() => safeToSpend(accounts, recurring, todayISO()), [accounts, recurring]);
-  if (!accounts.some((a) => ["bank", "cash", "wallet"].includes(a.type) && !a.archived)) return null;
-  const low = r.safe < 0;
-  return (
-    <section aria-label="Safe to spend" className="dashboard-panel flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3.5 sm:px-5">
-      <div>
-        <p className="text-xs text-muted-foreground">Safe to spend until {r.basis === "income" ? `payday, ${day(r.payday)}` : `the end of the month`}</p>
-        <p className={cn("amount text-xl font-semibold tracking-tight", low ? "text-negative" : "text-foreground")}>
-          {money(r.safe)}
-          {!low && <span className="ml-2 text-sm font-normal text-muted-foreground">about {money(r.perDay)} a day for {r.days} {r.days === 1 ? "day" : "days"}</span>}
-        </p>
-      </div>
-      <p className="min-w-56 flex-1 text-xs leading-relaxed text-muted-foreground">
-        {money(r.available)} in your everyday accounts, minus {money(r.bills)} for {r.billCount} {r.billCount === 1 ? "bill" : "bills"} due before then{r.cards > 0 && <> and {money(r.cards)} owed on credit cards</>}.
-        {low && " That's more than you have: move money in or hold off on spending."}
-        {r.basis === "month-end" && " Add your pay as recurring income to count to your real payday."}
-      </p>
-    </section>
-  );
-}
-
 /** Try a new monthly cost or a one-off purchase and see what it does before committing. */
 export function WhatIf({ accounts, recurring }: { accounts: AccountDTO[]; recurring: RecurringDTO[] }) {
   const { money } = useFormat();
@@ -55,7 +31,7 @@ export function WhatIf({ accounts, recurring }: { accounts: AccountDTO[]; recurr
   return (
     <section id="what-if" className="dashboard-panel scroll-mt-4 overflow-hidden" aria-labelledby="whatif-title">
       <div className="border-b border-border px-4 py-3 sm:px-5">
-        <h2 id="whatif-title" className="text-sm font-semibold">What if…</h2>
+        <h2 id="whatif-title" className="text-lg font-semibold">What if…</h2>
         <p className="text-xs text-muted-foreground">Try a new monthly cost, like a car payment, or a one-off purchase. Nothing is saved.</p>
       </div>
       <div className="grid gap-4 p-4 sm:grid-cols-[minmax(0,16rem)_1fr] sm:p-5">
