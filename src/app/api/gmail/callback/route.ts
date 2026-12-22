@@ -6,7 +6,7 @@ import { getCurrentUser } from "@/lib/session";
 import { getActiveWorkspace } from "@/lib/workspace";
 import { requestBaseUrl } from "@/lib/base-url";
 import { exchangeCode, gmailConfigured } from "@/lib/gmail/google";
-import { saveConnection, syncMember } from "@/lib/gmail/inbox";
+import { saveConnection, syncMailbox } from "@/lib/gmail/inbox";
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +33,7 @@ export async function GET(req: Request) {
     const member = { workspace: ws.id, user: user.id };
     await saveConnection(db, member, email, refresh);
     // A first look right away; if it fails the connection still stands and can be checked again.
-    await syncMember(db, member).catch(() => 0);
+    await syncMailbox(db, member, email).catch(() => 0);
     return back();
   } catch (e) {
     console.error("Gmail connection failed", e instanceof Error ? e.message : e);

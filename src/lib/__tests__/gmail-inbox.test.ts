@@ -5,14 +5,14 @@ import { migrate } from "drizzle-orm/pglite/migrator";
 import type { AppDb } from "../db";
 import { createCard, payCard } from "../card-store";
 import { consentUrl, gmailConfigured, htmlToText } from "../gmail/google";
-import { decide, getConnection, listEntries, removeConnection, saveConnection, syncEveryone, syncMember } from "../gmail/inbox";
+import { decide, getConnections, listEntries, removeConnection, saveConnection, syncEveryone, syncMember } from "../gmail/inbox";
 
 // Google is replaced by a stub; everything else (sealing, reading, storing) is the real code.
 let client: PGlite, db: AppDb;
 const me = { workspace: "w", user: "u" }, other = { workspace: "w", user: "v" };
 const b64 = (s: string) => Buffer.from(s).toString("base64url");
 type Stub = { id: string; subject: string; text?: string; html?: string; from?: string };
-let mailbox: Stub[] = [], calls: string[] = [], tokenError = "";
+let mailbox: Stub[] = [], second: Stub[] = [], calls: string[] = [], tokenError = "", secondError = "";
 
 beforeAll(async () => {
   process.env.GOOGLE_CLIENT_ID = "test-client"; process.env.GOOGLE_CLIENT_SECRET = "test-secret"; process.env.GMAIL_TOKEN_KEY = "k".repeat(40);
@@ -24,13 +24,16 @@ beforeAll(async () => {
     const url = String(input); calls.push(url);
     const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
     if (url.includes("oauth2.googleapis.com/token")) {
+      const two = String(init?.body).includes("refresh_token=second-secret");
+      if (two) return secondError ? json({ error: secondError }, 400) : json({ access_token: "access-2" });
       if (tokenError) return json({ error: tokenError }, 400);
       expect(String(init?.body)).toContain("refresh_token=refresh-secret");
       return json({ access_token: "access" });
     }
     if (url.includes("/revoke")) return json({});
-    if (url.includes("/messages?")) return json({ messages: mailbox.map((m) => ({ id: m.id })) });
-    const m = mailbox.find((x) => url.includes(`/messages/${x.id}?`))!;
+    const box = new Headers(init?.headers).get("authorization") === "Bearer access-2" ? second : mailbox;
+    if (url.includes("/messages?")) return json({ messages: box.map((m) => ({ id: m.id })) });
+    const m = box.find((x) => url.includes(`/messages/${x.id}?`))!;
     return json({ id: m.id, internalDate: String(Date.UTC(2026, 11, 10, 15)), payload: {
       headers: [{ name: "From", value: m.from ?? "Maple Bank <alerts@maplebank.example>" }, { name: "Subject", value: m.subject }],
       parts: [m.html ? { mimeType: "text/html", body: { data: b64(m.html) } } : { mimeType: "text/plain", body: { data: b64(m.text ?? "") } }],
@@ -38,7 +41,7 @@ beforeAll(async () => {
   });
 }, 60000);
 beforeEach(async () => {
-  mailbox = []; calls = []; tokenError = "";
+  mailbox = []; second = []; calls = []; tokenError = ""; secondError = "";
   await client.exec(`TRUNCATE users, workspaces CASCADE;
     INSERT INTO users(id,email,password_hash) VALUES ('u','u@demo.test','x'),('v','v@demo.test','x');
     INSERT INTO workspaces(id,name,owner_id) VALUES ('w','Home','u');
@@ -56,6 +59,8 @@ describe("card emails", () => {
     expect(url.searchParams.get("scope")).toBe("https://www.googleapis.com/auth/gmail.readonly");
     expect(url.searchParams.get("access_type")).toBe("offline");
     expect(url.searchParams.get("state")).toBe("abc");
+    // Lets the member pick a second Google account.
+    expect(url.searchParams.get("prompt")).toContain("select_account");
   });
 
   it("never stores the Google token in the clear", async () => {
@@ -80,7 +85,7 @@ describe("card emails", () => {
     expect(await syncMember(db, me)).toBe(0);
     expect(calls.filter((c) => c.includes("/messages/m1?") || c.includes("/messages/m3?"))).toHaveLength(0);
     expect(await listEntries(db, me)).toHaveLength(2);
-    expect((await getConnection(db, me))?.syncedAt).not.toBeNull();
+    expect((await getConnections(db, me))[0].syncedAt).not.toBeNull();
   });
 
   it("flags an email that is already recorded, and keeps each member's list private", async () => {
@@ -107,7 +112,7 @@ describe("card emails", () => {
   it("records why a check failed, and lets the daily job carry on", async () => {
     tokenError = "invalid_grant";
     await expect(syncMember(db, me)).rejects.toThrow(/Connect Gmail again/);
-    expect((await getConnection(db, me))?.lastError).toMatch(/Connect Gmail again/);
+    expect((await getConnections(db, me))[0].lastError).toMatch(/Connect Gmail again/);
     expect(await syncEveryone(db)).toBe(0);
   });
 
@@ -118,10 +123,43 @@ describe("card emails", () => {
     ];
     await syncMember(db, me);
     await decide(db, me, (await listEntries(db, me))[0].id, "added");
-    await removeConnection(db, me);
-    expect(await getConnection(db, me)).toBeNull();
+    await removeConnection(db, me, "u@gmail.test");
+    expect(await getConnections(db, me)).toEqual([]);
     expect(calls.some((c) => c.includes("/revoke"))).toBe(true);
     expect((await client.query<{ status: string }>("SELECT status FROM email_entries")).rows).toEqual([{ status: "added" }]);
+  });
+
+  it("reads two Gmail accounts for one member, each kept apart", async () => {
+    await saveConnection(db, me, "partner@gmail.test", "second-secret");
+    mailbox = [{ id: "m1", subject: "Transaction alert", text: "A purchase of $5.00 was made with your card ending in 4321." }];
+    second = [{ id: "p1", subject: "Transaction alert", text: "A purchase of $8.00 was made with your card ending in 4321." }];
+    expect((await getConnections(db, me)).map((c) => c.email).sort()).toEqual(["partner@gmail.test", "u@gmail.test"]);
+    expect(await syncEveryone(db)).toBe(2);
+    expect((await listEntries(db, me)).map((e) => [e.mailbox, e.amount]).sort()).toEqual([["partner@gmail.test", 8], ["u@gmail.test", 5]]);
+    // Connecting the same address again refreshes it instead of adding a copy.
+    await saveConnection(db, me, "partner@gmail.test", "second-secret");
+    expect(await getConnections(db, me)).toHaveLength(2);
+    // Removing one leaves the other, and what it found, alone.
+    await removeConnection(db, me, "partner@gmail.test");
+    expect((await getConnections(db, me)).map((c) => c.email)).toEqual(["u@gmail.test"]);
+    expect((await listEntries(db, me)).map((e) => e.mailbox)).toEqual(["u@gmail.test"]);
+  });
+
+  it("keeps checking one Gmail when the other stops working", async () => {
+    await saveConnection(db, me, "partner@gmail.test", "second-secret");
+    mailbox = [{ id: "m1", subject: "Transaction alert", text: "A purchase of $5.00 was made with your card ending in 4321." }];
+    secondError = "invalid_grant";
+    expect(await syncMember(db, me)).toBe(1);
+    const errors = Object.fromEntries((await getConnections(db, me)).map((c) => [c.email, c.lastError]));
+    expect(errors["u@gmail.test"]).toBeNull();
+    expect(errors["partner@gmail.test"]).toMatch(/Connect Gmail again/);
+  });
+
+  it("does not withdraw Google access another member still relies on", async () => {
+    await saveConnection(db, other, "u@gmail.test", "refresh-secret");
+    await removeConnection(db, me, "u@gmail.test");
+    expect(calls.some((c) => c.includes("/revoke"))).toBe(false);
+    expect(await getConnections(db, other)).toHaveLength(1);
   });
 
   it("reads an HTML-only email", () => {

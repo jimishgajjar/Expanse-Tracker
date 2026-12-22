@@ -11,10 +11,10 @@ import { sql } from "drizzle-orm";
 import { payCard, saveStatement } from "../card-store";
 import { lastClose } from "../cards";
 import { GmailError } from "./google";
-import { decide, getConnection, listEntries, pendingKind, removeConnection, syncMember, type Connection, type Entry, type Member } from "./inbox";
+import { decide, getConnections, listEntries, pendingKind, removeConnection, syncMember, type Connection, type Entry, type Member } from "./inbox";
 
 type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };
-type View = { connection: Connection | null; entries: Entry[] };
+type View = { connections: Connection[]; entries: Entry[] };
 
 const day = z.iso.date("Pick a valid date.");
 const amount = z.number("Enter a valid amount.").positive("Enter an amount greater than zero.").max(99_999_999)
@@ -35,7 +35,7 @@ function failure(e: unknown): { ok: false; error: string } {
 }
 async function view(m: Member): Promise<View> {
   const db = await getDb();
-  return { connection: await getConnection(db, m), entries: await listEntries(db, m) };
+  return { connections: await getConnections(db, m), entries: await listEntries(db, m) };
 }
 
 export async function checkGmail(): Promise<Result<View & { found: number }>> {
@@ -46,10 +46,10 @@ export async function checkGmail(): Promise<Result<View & { found: number }>> {
   } catch (e) { return failure(e); }
 }
 
-export async function disconnectGmail(): Promise<Result<View>> {
+export async function disconnectGmail(email: string): Promise<Result<View>> {
   try {
     const m = await member();
-    await removeConnection(await getDb(), m);
+    await removeConnection(await getDb(), m, z.string().min(3).max(320).parse(email));
     return { ok: true, ...(await view(m)) };
   } catch (e) { return failure(e); }
 }

@@ -189,8 +189,19 @@ it("selects the old migration journal for pre-release backups, retaining the new
   const trust=[...prefs,"goal_contributions","money_dates","user_mfa","login_challenges","user_devices"];
   expect(JSON.parse(readFileSync(join(backupMigrationsForTables("./drizzle",trust),"meta/_journal.json"),"utf8")).entries.at(-1).tag).toBe("0035_household_trust");
   expect(()=>backupMigrationsForTables("./drizzle",[...prefs,"card_details"])).toThrow(/Incomplete/);
-  expect(backupMigrationsForTables("./drizzle",[...trust,"card_details"])).toBe("./drizzle");
-},30000);
+  const cards=[...trust,"card_details"];
+  expect(JSON.parse(readFileSync(join(backupMigrationsForTables("./drizzle",cards),"meta/_journal.json"),"utf8")).entries.at(-1).tag).toBe("0040_card_extras");
+  expect(()=>backupMigrationsForTables("./drizzle",[...cards,"gmail_connections"])).toThrow(/Incomplete/);
+  expect(backupMigrationsForTables("./drizzle",[...cards,"gmail_connections","email_entries"])).toBe("./drizzle");
+},60000);
+
+it("backs up every table in the schema",()=>{
+  // The nightly backup stops when it meets a table it does not know, so a new table must be added there too.
+  const known=readFileSync("scripts/backup-db.ts","utf8")+readFileSync("src/lib/finance-tables.ts","utf8");
+  const tables=[...readFileSync("src/lib/db/schema.ts","utf8").matchAll(/pgTable\(\s*"([a-z0-9_]+)"/g)].map((m)=>m[1]);
+  expect(tables.length).toBeGreaterThan(50);
+  expect(tables.filter((t)=>!known.includes(`"${t}"`))).toEqual([]);
+});
 
 describe("investigating and correcting statement discrepancies",()=>{
   const missing=async()=>save(await start({closingBalance:"52.00"}),{complete:false});

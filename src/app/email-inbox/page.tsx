@@ -4,7 +4,7 @@ import { getActiveWorkspace } from "@/lib/workspace";
 import { getDb } from "@/lib/db";
 import { getAccountsWithBalances, getCategories, getSettings } from "@/lib/queries";
 import { gmailConfigured } from "@/lib/gmail/google";
-import { getConnection, listEntries } from "@/lib/gmail/inbox";
+import { getConnections, listEntries } from "@/lib/gmail/inbox";
 import { PageShell } from "@/components/page-shell";
 import { SettingsProvider } from "@/components/settings-provider";
 import { EmailInbox } from "@/components/email-inbox";
@@ -34,13 +34,13 @@ export default async function EmailInboxPage({ searchParams }: { searchParams: P
   const member = { workspace: ws.id, user: user.id };
   const db = await getDb();
   // Before the database update is applied the tables are missing; show the page as not set up.
-  const loaded = await Promise.all([getConnection(db, member), listEntries(db, member)]).catch(() => null);
+  const loaded = await Promise.all([getConnections(db, member), listEntries(db, member)]).catch(() => null);
   const [accounts, categories, settings] = await Promise.all([getAccountsWithBalances(), getCategories(), getSettings()]);
   return shell(
     <SettingsProvider workspace={ws.id} actor={user.id} currency={settings.currency} locale={settings.locale}>
       <EmailInbox
         configured={gmailConfigured() && loaded !== null}
-        connection={loaded?.[0] ?? null}
+        connections={loaded?.[0] ?? []}
         entries={loaded?.[1] ?? []}
         accounts={accounts.filter((a) => !a.archived).map((a) => ({ id: a.id, name: a.name, type: a.type }))}
         categories={categories.filter((c) => c.kind === "expense").map((c) => ({ id: c.id, name: c.name }))}
