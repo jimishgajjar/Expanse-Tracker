@@ -11,37 +11,32 @@ import type {forecastBalances} from "@/lib/balance-forecast";
 import type {AccountDTO} from "@/lib/queries";
 import {useFormat} from "./settings-provider";
 import {Button} from "./ui/button";
-import {ChevronDown} from "lucide-react";
 import {PurchaseCheck} from "./purchase-check";
 import type {PlanOptions} from "@/lib/affordability-model";
 
 type Forecast=Awaited<ReturnType<typeof forecastBalances>>;
-const control="mt-1 block min-h-11 w-full rounded-md border border-input bg-card px-3 text-base";
+const control="mt-1 block min-h-9 w-full rounded-lg border bg-background px-2 text-sm";
 
 export function BalanceForecast({workspace,accounts,canEdit}:{workspace:string;accounts:AccountDTO[];canEdit:boolean}){
   const [account,setAccount]=useState(""),[horizon,setHorizon]=useState("30");
   const [scenario,setScenario]=useState<ScenarioName>("base");
   const [usePay,setUsePay]=useState(false);
   const includeExpectedPay=scenario==="base"&&usePay;
-  return <section className="dashboard-panel space-y-4 p-4 sm:p-6" id="balance-forecast">
-    <header><h2 className="text-lg font-semibold">Balance forecast</h2>
-      <p className="text-base text-muted-foreground">Follow your balance from today through upcoming entries and scheduled payments.</p></header>
-    <div className="grid gap-3 sm:grid-cols-2">
-      <label className="text-sm font-medium">Forecast accounts<select className={control} value={account} onChange={e=>setAccount(e.target.value)}>
+  return <section className="dashboard-panel space-y-3 p-4" id="balance-forecast">
+    <header><h2 className="text-sm font-semibold">Balance forecast</h2>
+      <p className="text-xs text-muted-foreground">Follow your balance from today through upcoming entries and scheduled payments.</p></header>
+    <div className="grid gap-2 sm:grid-cols-3">
+      <label className="text-xs">Forecast accounts<select className={control} value={account} onChange={e=>setAccount(e.target.value)}>
         <option value="">Household · all tracked accounts</option>{accounts.map(a=><option value={a.id} key={a.id}>{a.name}{a.archived?" (archived)":""}</option>)}</select></label>
-      <label className="text-sm font-medium">Forecast period<select className={control} value={horizon} onChange={e=>setHorizon(e.target.value)}>
+      <label className="text-xs">Forecast period<select className={control} value={horizon} onChange={e=>setHorizon(e.target.value)}>
         <option value="payday">Through next payday</option>{["30","60","90"].map(n=><option key={n} value={n}>Next {n} days</option>)}</select></label>
-    </div>
-    <details className="disclosure text-sm"><summary>Forecast options <ChevronDown className="size-4" aria-hidden/></summary>
-      <div className="grid gap-3 pb-2 sm:grid-cols-2">
-      <label className="font-medium">Forecast scenario<select className={control} value={scenario} onChange={e=>setScenario(e.target.value==="base"?"base":"conservative")}>
+      <label className="text-xs">Forecast scenario<select className={control} value={scenario} onChange={e=>setScenario(e.target.value==="base"?"base":"conservative")}>
         <option value="base">Base</option><option value="conservative">Conservative</option></select></label>
-      {scenario==="base"&&<label className="flex items-start gap-2 sm:pt-7">
+    </div>
+    {scenario==="base"&&<label className="flex items-start gap-2 text-xs">
       <input type="checkbox" checked={usePay} onChange={e=>setUsePay(e.target.checked)}/>
       <span>Include remaining expected pay <small className="block text-muted-foreground">Estimate any uncovered income on the last day of each saved pay period.</small></span>
     </label>}
-      </div>
-    </details>
     <ForecastResult key={JSON.stringify([workspace,account,horizon,scenario,includeExpectedPay])} workspace={workspace} account={account} horizon={horizon} scenario={scenario} includeExpectedPay={includeExpectedPay} canEdit={canEdit}/>
   </section>;
 }
@@ -72,16 +67,16 @@ function ForecastResult({workspace,account,horizon,scenario,includeExpectedPay,c
   if(error)return <p role="alert" className="text-sm">{error} <button className="underline" onClick={()=>reload(n=>n+1)}>Retry</button></p>;
   if(!data)return <p role="status" className="text-xs">Calculating forecast…</p>;
   const p=data.projection;
-  const explain=(value:ForecastMetric)=><button type="button" className="block min-h-11 text-sm font-medium text-brand underline" aria-label={`Explain ${forecastMetrics[value]}`}
+  const explain=(value:ForecastMetric)=><button type="button" className="block py-1 text-brand underline" aria-label={`Explain ${forecastMetrics[value]}`}
     aria-expanded={metric===value} onClick={()=>setMetric(metric===value?null:value)}>Explain</button>;
-  return <div className="space-y-4 text-sm">
+  return <div className="space-y-3 text-xs">
     <p className="text-muted-foreground">{data.start}{data.end&&" through "+data.end} · Calculated {new Date(data.calculatedAt).toLocaleTimeString()} <button className="ml-2 text-brand underline" onClick={()=>reload(n=>n+1)}>Recalculate</button></p>
     {p&&<>
-      <dl className="grid gap-4 border-y border-border py-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div><dt>Balance today</dt><dd className="amount text-xl font-bold">{money(data.opening)}{explain("opening")}</dd></div>
-        <div><dt>Estimated closing balance</dt><dd className="amount text-xl font-bold">{money(p.closing)}{explain("closing")}</dd></div>
-        <div><dt>Lowest end-of-day balance</dt><dd className="amount text-xl font-bold">{money(p.lowest)} <span className="block text-sm font-normal text-muted-foreground"> {p.lowDate}</span>{explain("lowest")}</dd></div>
-        {data.assumptions.length>0&&<div><dt>Lowest active cash balance</dt><dd className="amount text-xl font-bold">{money(p.lowestCash)} <span className="block text-sm font-normal text-muted-foreground"> {p.cashLowDate}</span>{explain("lowestCash")}</dd></div>}
+      <dl className="grid gap-3 rounded-lg border p-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div><dt>Balance today</dt><dd className="amount font-semibold">{money(data.opening)}{explain("opening")}</dd></div>
+        <div><dt>Estimated closing balance</dt><dd className="amount font-semibold">{money(p.closing)}{explain("closing")}</dd></div>
+        <div><dt>Lowest end-of-day balance</dt><dd className="amount font-semibold">{money(p.lowest)} <span className="font-normal text-muted-foreground">· {p.lowDate}</span>{explain("lowest")}</dd></div>
+        {data.assumptions.length>0&&<div><dt>Lowest active cash balance</dt><dd className="amount font-semibold">{money(p.lowestCash)} <span className="font-normal text-muted-foreground">· {p.cashLowDate}</span>{explain("lowestCash")}</dd></div>}
       </dl>
       {p.spendable!==null?<div className="rounded-lg border p-3">
         <strong>{Number(p.spendable)<0?"Projected cash shortfall":"Estimated extra spending available"} · {money(p.spendable)}</strong>

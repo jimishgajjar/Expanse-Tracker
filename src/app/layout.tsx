@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Overpass, Geist_Mono } from "next/font/google";
+import { IBM_Plex_Sans, Source_Serif_4, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { PreviewFeatures } from "@/components/settings-provider";
@@ -9,9 +9,11 @@ import { ServiceWorkerRegister } from "@/components/service-worker-register";
 import { DensityPreference } from "@/components/display-density";
 import { Toaster } from "@/components/ui/sonner";
 
-// Overpass descends from Highway Gothic, the lettering on road signs: open shapes that read
-// quickly at any size. One family does everything; size and weight carry the hierarchy.
-const overpass = Overpass({ variable: "--font-sans", subsets: ["latin", "latin-ext"] });
+// IBM Plex Sans carries the interface: sturdy, engineered, with true tabular figures
+// for every money column. Source Serif 4 is the "engraved" voice used only for page
+// titles and headline balances, the way a passbook or banknote sets its numerals.
+const plex = IBM_Plex_Sans({ variable: "--font-sans", subsets: ["latin"], axes: ["wdth"] });
+const serif = Source_Serif_4({ variable: "--font-display", subsets: ["latin"], axes: ["opsz"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
@@ -29,27 +31,18 @@ export const viewport: Viewport = {
   // the app chrome can reach the screen edges like a native app.
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#16202c" },
-    { media: "(prefers-color-scheme: dark)", color: "#131c26" },
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#191919" },
   ],
 };
 
-/*
- * Direction "Clear signs" (seed e417bd4b, wayfinding).
- * THESIS: a household finds its number the way a traveller finds a gate.
- * OWN-WORLD: ink sign boards, large plain letters, sign yellow for "go here" and "you are here".
- * STORY: what can we spend, what is coming up, where the money sits.
- * FIRST VIEWPORT: one ink board with Safe to spend, the period's figures in rows beside it.
- * FORM: Overpass (drawn from highway lettering), rows rather than tiles, flat surfaces.
- * FINISH: contrast 4.5:1 or better, nothing under 14px, both themes, phone first-class.
- */
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html
       lang="en"
       data-scroll-behavior="smooth"
       suppressHydrationWarning
-      className={`${overpass.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${plex.variable} ${serif.variable} ${geistMono.variable} h-full antialiased`}
     >
       {/* Browser extensions add attributes to <body>; this covers only its own attributes. */}
       <body suppressHydrationWarning className="min-h-full bg-background text-foreground">

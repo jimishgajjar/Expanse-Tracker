@@ -68,20 +68,20 @@ export function SettingsTab({
               <span className="grid size-8 place-items-center rounded-lg bg-brand/10 text-brand">
                 <Wallet className="size-4" />
               </span>
-              <h2 className="text-lg font-semibold text-foreground">
+              <h2 className="text-base font-semibold text-foreground">
                 Active Workspace
               </h2>
             </div>
 
             <div className="grid grid-cols-2 gap-3 text-xs">
               <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
-                <span className="text-muted-foreground text-xs font-medium">Workspace</span>
+                <span className="text-muted-foreground text-[11px] font-medium">Workspace</span>
                 <p className="mt-1 font-semibold text-foreground truncate">
                   {workspaceName}
                 </p>
               </div>
               <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
-                <span className="text-muted-foreground text-xs font-medium">Your Role</span>
+                <span className="text-muted-foreground text-[11px] font-medium">Your Role</span>
                 <p className="mt-1 font-semibold text-positive capitalize">
                   {canEdit ? "Editor / Manager" : "Viewer"}
                 </p>
@@ -94,7 +94,7 @@ export function SettingsTab({
               <span className="grid size-8 place-items-center rounded-lg bg-brand/10 text-brand">
                 <Bell className="size-4" />
               </span>
-              <h2 className="text-lg font-semibold text-foreground">
+              <h2 className="text-base font-semibold text-foreground">
                 Reminders and digests
               </h2>
             </div>
@@ -108,7 +108,7 @@ export function SettingsTab({
             <span className="grid size-8 place-items-center rounded-lg bg-brand/10 text-brand">
               <Database className="size-4" />
             </span>
-            <h2 className="text-lg font-semibold text-foreground">
+            <h2 className="text-base font-semibold text-foreground">
               Data & Backups
             </h2>
           </div>
@@ -118,7 +118,7 @@ export function SettingsTab({
               <span className="flex items-center gap-2 font-semibold text-foreground">
                 <FileSpreadsheet className="size-4 text-brand" /> Full Ledger (.xlsx)
               </span>
-              <span className="rounded bg-brand/10 px-2 py-0.5 text-xs font-semibold text-brand">
+              <span className="rounded bg-brand/10 px-2 py-0.5 text-[10px] font-semibold text-brand">
                 Excel
               </span>
             </div>
@@ -129,7 +129,7 @@ export function SettingsTab({
               type="button"
               variant="outline"
               size="sm"
-              className="rounded-xl border-border/80 font-semibold hover:bg-muted/60"
+              className="rounded-xl border-border/80 font-semibold shadow-xs hover:bg-muted/60"
               onClick={() => window.location.assign(exportHref)}
             >
               <Download className="mr-1.5 size-4 text-brand" /> Download export (.xlsx)
@@ -141,7 +141,7 @@ export function SettingsTab({
               <span className="text-xs font-semibold text-foreground">
                 Import Transactions (CSV or Excel)
               </span>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-[11px] text-muted-foreground">
                 Bring income and expenses into your tracker from a transaction file.
               </p>
               <ImportForm />
@@ -155,7 +155,7 @@ export function SettingsTab({
             <span className="grid size-8 place-items-center rounded-lg bg-brand/10 text-brand">
               <ShieldCheck className="size-4" />
             </span>
-            <h2 className="text-lg font-semibold text-foreground">
+            <h2 className="text-base font-semibold text-foreground">
               Your account
             </h2>
           </div>
@@ -167,7 +167,7 @@ export function SettingsTab({
               </span>
               <div className="min-w-0">
                 <p className="truncate font-semibold text-foreground">{userEmail}</p>
-                <p className="text-xs text-muted-foreground">Signed in on this device</p>
+                <p className="text-[11px] text-muted-foreground">Signed in on this device</p>
               </div>
             </div>
             <form action={logout}>
@@ -175,7 +175,7 @@ export function SettingsTab({
                 type="submit"
                 variant="outline"
                 size="sm"
-                className="rounded-xl border-border/80 text-xs font-semibold hover:bg-negative/10 hover:text-negative"
+                className="rounded-xl border-border/80 text-xs font-semibold hover:bg-negative/10 hover:text-negative shadow-xs"
               >
                 <LogOut className="mr-1 size-3.5" /> Sign out
               </Button>

@@ -19,7 +19,7 @@ export function DeletePrivateTracker({ workspace, name }: { workspace: string; n
 
   return <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4" aria-label="Manage private tracker">
     <div className="min-w-0">
-      <h2 className="text-lg font-semibold">Manage private tracker</h2>
+      <h2 className="text-sm font-semibold">Manage private tracker</h2>
       <p className="mt-1 text-xs text-muted-foreground">Delete this entire private tracker when you no longer need it.</p>
     </div>
     <Dialog open={open} onOpenChange={value => {

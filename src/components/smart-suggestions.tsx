@@ -124,7 +124,7 @@ export function TransferSuggestions({ accounts }: { accounts: AccountDTO[] }) {
   return (
     <section className="dashboard-panel overflow-hidden" aria-labelledby="transfer-suggestions">
       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border px-4 py-3">
-        <h2 id="transfer-suggestions" className="text-lg font-semibold">Possible transfers between your accounts</h2>
+        <h2 id="transfer-suggestions" className="text-sm font-semibold">Possible transfers between your accounts</h2>
         <p className="text-xs text-muted-foreground">Same amount out of one account and into another within three days</p>
       </div>
       <div className="divide-y divide-border">
@@ -167,21 +167,21 @@ export function UnusualCharges() {
   return (
     <section className="dashboard-panel overflow-hidden" aria-labelledby="unusual-title">
       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border px-4 py-3">
-        <h2 id="unusual-title" className="text-lg font-semibold">Worth a look</h2>
+        <h2 id="unusual-title" className="text-sm font-semibold">Worth a look</h2>
         <p className="text-xs text-muted-foreground">Charges from the last 45 days that stand out</p>
       </div>
       <div className="divide-y divide-border">
         {shown.map((u) => (
-          <div key={u.id} className="flex flex-wrap items-center justify-end gap-3 px-4 py-3">
-            <span className="hidden size-10 shrink-0 place-items-center rounded-md bg-caution-surface text-caution sm:grid" aria-hidden><AlertTriangle className="size-5" /></span>
-            <div className="min-w-0 flex-1 basis-60 text-sm">
-              <p className="text-base font-semibold [overflow-wrap:anywhere]">{u.note || "Untitled"} <span className="font-normal text-muted-foreground">on {shortDay(u.date)}</span></p>
+          <div key={u.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-negative/10 text-negative" aria-hidden><AlertTriangle className="size-4" /></span>
+            <div className="min-w-0 flex-1 text-sm">
+              <p className="truncate font-medium">{u.note || "Untitled"} <span className="font-normal text-muted-foreground">on {shortDay(u.date)}</span></p>
               <p className="text-xs text-muted-foreground">
                 {REASON[u.kind]}{u.kind === "spike" ? ` (usually about ${money(u.typical)})` : ""}. If it&apos;s wrong, find it in the list below to edit or delete it.
               </p>
             </div>
-            <span className="amount mr-auto shrink-0 text-base font-bold sm:mr-0">{money(u.amount)}</span>
-            <Button size="sm" variant="outline" onClick={() => dismiss(u.id)}>It&apos;s fine</Button>
+            <span className="amount shrink-0 text-sm font-semibold">{money(u.amount)}</span>
+            <Button size="sm" variant="ghost" onClick={() => dismiss(u.id)}>It&apos;s fine</Button>
           </div>
         ))}
       </div>

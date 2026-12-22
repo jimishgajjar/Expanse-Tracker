@@ -146,7 +146,7 @@ export function CalendarDatePicker({
             )}
           </div>
         </div>
-        <span className="rounded bg-muted/60 px-1.5 py-0.5 text-xs font-medium text-muted-foreground shrink-0">
+        <span className="rounded bg-muted/60 px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground shrink-0">
           Change
         </span>
       </PopoverTrigger>
@@ -162,7 +162,7 @@ export function CalendarDatePicker({
             type="button"
             onClick={() => applyPreset(0)}
             className={cn(
-              "rounded-md py-1 text-xs font-medium text-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-brand active:scale-[0.98] disabled:opacity-50",
+              "rounded-md py-1 text-[11px] font-medium text-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-brand active:scale-[0.98] disabled:opacity-50",
               isToday(selectedDate)
                 ? "bg-brand/15 text-brand font-semibold"
                 : "bg-muted/40 hover:bg-muted text-muted-foreground hover:text-foreground",
@@ -173,21 +173,21 @@ export function CalendarDatePicker({
           <button
             type="button"
             onClick={() => applyPreset(1)}
-            className="rounded-md bg-muted/40 hover:bg-muted py-1 text-xs font-medium text-muted-foreground hover:text-foreground text-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-brand active:scale-[0.98] disabled:opacity-50"
+            className="rounded-md bg-muted/40 hover:bg-muted py-1 text-[11px] font-medium text-muted-foreground hover:text-foreground text-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-brand active:scale-[0.98] disabled:opacity-50"
           >
             Yesterday
           </button>
           <button
             type="button"
             onClick={() => applyPreset(2)}
-            className="rounded-md bg-muted/40 hover:bg-muted py-1 text-xs font-medium text-muted-foreground hover:text-foreground text-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-brand active:scale-[0.98] disabled:opacity-50"
+            className="rounded-md bg-muted/40 hover:bg-muted py-1 text-[11px] font-medium text-muted-foreground hover:text-foreground text-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-brand active:scale-[0.98] disabled:opacity-50"
           >
             2d ago
           </button>
           <button
             type="button"
             onClick={() => applyPreset(7)}
-            className="rounded-md bg-muted/40 hover:bg-muted py-1 text-xs font-medium text-muted-foreground hover:text-foreground text-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-brand active:scale-[0.98] disabled:opacity-50"
+            className="rounded-md bg-muted/40 hover:bg-muted py-1 text-[11px] font-medium text-muted-foreground hover:text-foreground text-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-brand active:scale-[0.98] disabled:opacity-50"
           >
             1w ago
           </button>
@@ -247,7 +247,7 @@ export function CalendarDatePicker({
                 className={cn(
                   "grid size-8 place-items-center rounded-lg text-xs transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-brand active:scale-95 disabled:opacity-50",
                   isSelected
-                    ? "bg-primary text-primary-foreground font-bold"
+                    ? "bg-brand text-brand-foreground font-bold shadow-xs"
                     : inCurrentMonth
                       ? "text-foreground hover:bg-muted/70"
                       : "text-muted-foreground/35 hover:bg-muted/40",

@@ -1,46 +1,40 @@
 # Expense Tracker design system
 
-## Direction: "Clear signs"
+## Direction
 
-The app reads like good airport signage. Large plain letters, dark boards for the answer you came for, and yellow for exactly two things: the main action and where you are. It is built for two people who want the number, not a dashboard.
+A calm household finance workspace: clear balances, useful context, and quick access to every existing tool. The signed-in application uses a persistent sidebar on desktop and a labeled bottom navigation on phones and tablets. Marketing and sign-in pages share the engraving-green ground and display type.
 
 ## Structure
 
-- Desktop has a 240px ink menu: Overview, Activity, Accounts, Credit cards, Planning, Insights. Everything used less often sits in one "More tools" fold, which opens by itself when you are on one of its pages. Settings, Export data and Log out are at the foot. Account, category and tag pages use the same menu.
-- The top bar holds the tracker name, one Search, the theme switch and one yellow "Add transaction". Do not add a second search or add button to a page.
-- Phones have a solid ink bar: Home, Activity, Add, Insights, More. More lists every other page.
-- Overview runs in this order: safe to spend with the period's figures, things to check and coming up, accounts, credit cards, recent activity. Charts are off by default and live in Insights. People can reorder it.
-- Planning has four parts: This week and bills, Forecast, Budgets, Goals and shared. All four stay mounted, and a link to an anchor inside one opens that part.
-- Content is capped at 1280px.
+- Overview: current total balance, period income/spending/net, trend, recent transactions, budget warnings, upcoming payments, accounts, category breakdown.
+- Activity: one dated feed for expenses, income, and transfers; existing search, filters, pagination, edit, delete, and undo.
+- Accounts: balances, account history, creation, editing, archiving/restoring, and contextual transaction entry.
+- Planning: budgets, subscriptions/bills, savings goals, and shared expenses.
+- Insights: existing reports, grouped under readable summaries and progressive disclosure.
+- Workspace tools: categories, recurring rules, goals, shared expenses, members, settings, and export remain accessible.
 
-## Tokens
+At 1024px and wider the sidebar is 240px and scrolls independently on short screens. Below that, Home / Activity / Add / Insights / More remains reachable at the bottom. More includes Accounts and Planning. Content is capped at 1440px with 16–40px gutters.
+
+## Tokens ("Intaglio")
+
+The identity borrows from the inks of a cheque or banknote: cool green-white paper, deep engraving green, a seal red for money going out, and brass used only for engraved line work.
 
 | Purpose | Light | Dark |
 | --- | --- | --- |
-| Canvas | #eef1f4 | #0c131b |
-| Surface | #ffffff | #17212c |
-| Ink | #16202c | #eef2f6 |
-| Secondary ink | #4a5866 | #b0bcc9 |
-| Sign yellow (`primary`, ink text on it) | #ffcb1f | #ffcb1f |
-| Links, progress, focus (`brand`) | #0a56a8 | #8cc2ff |
-| Sign board (`brand-deep`) | #16202c | #263648 |
-| Money in (`positive`) | #0a6b40 | #63d29b |
-| Money out, errors (`negative`) | #b3261e | #ff9d92 |
-| Caution, on `caution-surface` | #7a4a00 | #ffd56b |
+| Paper (canvas) | #f3f6f4 | #0a1512 |
+| Surface | #ffffff | #0f1f1a |
+| Ink | #10261f | #e4eee8 |
+| Secondary ink | #56685f | #96aaa0 |
+| Brand / positive | #0d6e55 | #4fbf98 |
+| Engraving green (dark grounds) | #0b3d31 | #0e3a2f |
+| Seal red (negative) | #b23a2e | #ef8a7d |
+| Brass (line work only) | #a87a2f | #d6a95e |
 
-Yellow is never text on a light surface. `caution` is a warning, not a brand colour. Chart colours are separate (`lib/chart-colors.ts`).
+Type: IBM Plex Sans for the interface, with tabular figures in every money column. Source Serif 4 (`font-display`, `.display-figure`) only for page titles (every `.app-shell h1`), the headline balance, and marketing headlines; panel and section headings stay in Plex. 8px base radius. Reserve shadows for overlays and the landing ledger page.
 
-Type: Overpass everywhere, drawn from highway lettering. Page titles 28 to 36px bold, sections 20px, panel titles 18px, body 16px, secondary 15px, and nothing under 14px. Tabular figures in every money column; never a monospace face for money. The middle dot comes from the system font because Overpass sets it too tight.
+The one signature element is the guilloché (`components/guilloche.tsx`): a band of engraved sine lines across the top of the engraving-green balance panels, like a cheque border, and along the foot of the landing and sign-in grounds. It is also the engraving on a credit card face. Do not use it elsewhere. The brand mark (`components/brand-mark.tsx`) is a seal with the double rule drawn under a final total.
 
-Shared classes in `globals.css`: `.sign-board` (one per screen, for the main answer), `.sign-rows` (a list of lines on one surface), `.segmented` (a choice between views; selected is ink), `.disclosure` (extra detail behind a click), `.sign-rail` and `.nav-item`.
-
-Rules: rows on one board instead of a grid of tiles; no cards inside cards; no shadows except overlays; no gradients or blur; one yellow button per form. Ordinary spending is ink, not red: red means below zero, overdue or over a limit.
-
-The mark (`components/brand-mark.tsx`) is a yellow sign with an arrow over a double rule. Credit card faces keep their bank colours with a faint arrow.
-
-Landing: an ink board that says what the app is, with a sample month beside it. Marketing copy makes only claims the product supports: no encryption or speed claims.
-
-The Expo phone app still uses the earlier green look.
+Landing: one engraving-green hero with a ruled ledger page (red margin rule, a transfer row marked as not spending, Spent and Kept at the foot), then quiet paper sections set in type. Marketing copy makes only claims the product supports: no encryption or speed claims.
 
 ## Interaction
 
@@ -63,13 +57,15 @@ Account, category, and tag detail pages use the same workspace canvas, navigatio
 
 Account balances and all-time summaries remain independent of activity filters. Activity supports income, expense, transfer, search, category, inclusive date and amount ranges, transfer direction, and date/amount sorting. Category and tag histories also support account filtering. Filtered income and expense totals exclude transfers. Existing edit, delete, and undo controls remain available according to workspace permissions.
 
-Overview and Accounts share AccountsSection: one row per account with its icon, name and balance. The row opens the account's history. Accounts shows Add income, Add expense and Transfer as buttons; Overview keeps them in the row's More menu.
+Overview places the full Accounts card grid directly after the balance summary, before charts and recent activity. It shares AccountsSection with the Accounts page, including direct detail links, transaction shortcuts, account management, and archived-account access.
 
-Credit cards on Overview use the same rows with the card face, what is owed, when it is due and Pay. The card and its name open that card's history. Category chart content adapts to its own container width.
+Below accounts, Recent transactions sits on the left and On your radar on the right. A separate chart row places Income vs expense on the left and Spending by category on the right. On narrower screens each row stacks in DOM order. Category chart content adapts to its own container width. The radar panel separates budget alerts from scheduled payments, with calendar dates, relative due labels, clear amounts, and explicit estimates for manual entries.
 
-Transaction rows use signed, aligned amounts, wrapping notes, account links and touch-accessible menus. Tags are a coloured dot beside ordinary text. Active filters appear as individually removable chips. Date shortcuts on main pages change the reporting period; on detail pages they filter the full history.
+Account cards keep income, expense, and transfer shortcuts visible; account management lives in a labeled More menu. Transaction rows use signed, aligned amounts with directional icons, wrapping notes, account links, and touch-accessible action menus. Active filters appear as individually removable chips. Global date shortcuts change the selected reporting period; detail date shortcuts filter the full account/category/tag history.
 
-Settings, categories, subscriptions, goals, shared expenses and members each have their own page, with the list first and the add form beside it on wide screens.
+The Accounts section separates its title and active count from the combined balance. Individual account cards use rounded surfaces, larger account icons, wrapping names, an explicit current-balance label, and a navigation chevron. Income, expense, and transfer remain separate 44px touch targets in a softly tinted footer.
+
+Workspace tools use a shared slide-out ManagerPanel: up to 576px wide on desktop, full width on mobile, with a fixed icon/title header, one scrolling content area, and a persistent Done action. Categories, subscriptions, goals, shared expenses, members, and settings share this layout. Creation forms expand in place, opening initially when a list is empty; lists remain easy to scan. Settings separates display, data, notifications, and security into labeled sections. Existing mutation permissions and confirmation dialogs remain in force.
 
 Cash-flow charts offer labeled axes, keyboard and touch selection, and exact amounts in a persistent detail area. Category legends link to full category history. Empty charts explain how to populate them. Account, transaction, and settings forms share spacing, touch targets, inline errors, and mobile sheets. Budget changes require an explicit Save or Remove action; invalid numbers never remove an existing limit.
 
@@ -130,7 +126,7 @@ The five tool pages share `components/tool-page.tsx`. Under the title sits a tot
 ## Household trust and seeing ahead (late November)
 
 - **Quick capture.** The add dialog opens with one sentence field ("40 Costco groceries yesterday") that fills the form, plus a receipt camera button. Photos are shrunk in the browser before upload. Receipt reading needs `ANTHROPIC_API_KEY`; without it the button explains why it is off.
-- **Safe to spend.** The sign board at the top of Overview: everyday money (bank, cash, wallet) minus bills due before the next payday. Planning has a what-if box for a new monthly cost.
+- **Safe to spend.** One line on Overview: everyday money (bank, cash, wallet) minus bills due before the next payday. Planning has a what-if box for a new monthly cost.
 - **Monthly review.** A main-menu page per month: totals, biggest movers, budgets over, uncategorised entries, shared notes and what the household agreed. A short letter explains the month; it only ever sees totals and category names.
 - **Couples.** Shared expenses take the total cost, who paid and a split ratio. Savings goals show how much each person put in.
 - **Watching.** Unusual charges (possible duplicates, large first-time payees, bill spikes) appear on Activity; subscription price rises appear on Subscriptions & bills.
@@ -167,3 +163,12 @@ Chart colours are not picked by eye. `lib/chart-colors.ts` and the `--series-*`,
 ## Landing page
 
 After the hero, each claim sits beside the real object from the product: a transfer between two accounts, a card face with its bill, the safe-to-spend sum, and one amount written the way four countries write it. No icons, no illustration, and only claims the product supports.
+
+## Overview with full analysis (December)
+
+"Intaglio" is the identity. A yellow-and-ink redesign ("Clear signs") was tried in December and rejected; do not bring back its colours, type or menu.
+
+- **Order.** Balance and cash flow, money map, analysis, accounts, credit cards, planning, recent activity. Each is a section in Customise; saved arrangements receive the new sections after the one they normally follow.
+- **Balance panel.** Safe to spend lives inside the engraving-green panel; opening it explains the sum. It is no longer a separate strip.
+- **Money map** (`money-map.tsx`, arithmetic in `lib/money-map.ts`). The second engraving-green ground on this page. Income sources on the left, categories and "Kept" on the right. Ribbon thickness is true to the amounts and each ribbon carries fine engraved lines, the same language as the guilloché. Spending above income comes "From your balance", so both sides always match. Up to five categories, then "Everything else". Ribbon tints are fixed because the ground is dark in both themes, and every ribbon has its name, amount and share beside it.
+- **Analysis** (`overview-analysis.tsx`). Six months of income and spending, spending by category, net worth, a one-month spending calendar, what changed, budgets and the next 30 days. The data is the existing Insights request plus the Planning forecast; nothing new is stored. The calendar uses green depth for amount, with the figure on hover, focus or tap.

@@ -29,7 +29,7 @@ function AccessGuide() {
   ];
   return (
     <section aria-labelledby="access-guide" className="rounded-xl border border-border bg-card">
-      <h2 id="access-guide" className="border-b border-border px-4 py-3 text-lg font-semibold">What each person can do</h2>
+      <h2 id="access-guide" className="border-b border-border px-4 py-3 text-sm font-semibold">What each person can do</h2>
       <dl className="divide-y divide-border">
         {rows.map((r) => (
           <div key={r.role} className="px-4 py-3">

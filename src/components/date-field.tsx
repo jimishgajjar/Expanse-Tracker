@@ -109,7 +109,7 @@ export function DateField({
                 aria-label={format(d, "EEEE d MMMM yyyy")}
                 className={cn(
                   "grid h-8 place-items-center rounded-md text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-30",
-                  isSel ? "bg-primary font-semibold text-primary-foreground" : isSameMonth(d, view) ? "hover:bg-muted" : "text-muted-foreground/50 hover:bg-muted/60",
+                  isSel ? "bg-brand font-semibold text-brand-foreground" : isSameMonth(d, view) ? "hover:bg-muted" : "text-muted-foreground/50 hover:bg-muted/60",
                   isToday(d) && !isSel && "font-semibold text-brand ring-1 ring-brand/40",
                 )}
               >

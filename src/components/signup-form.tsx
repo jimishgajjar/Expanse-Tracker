@@ -43,7 +43,7 @@ export function SignupForm() {
               name="name"
               autoComplete="name"
               placeholder="Jane Doe"
-              className="h-11 rounded-xl border-border/80 bg-muted/30 pl-10 pr-3 text-sm transition-all hover:bg-muted/50 focus-visible:border-brand focus-visible:bg-background focus-visible:ring-2 focus-visible:ring-brand/20"
+              className="h-11 rounded-xl border-border/80 bg-muted/30 pl-10 pr-3 text-sm transition-all hover:bg-muted/50 focus-visible:border-brand focus-visible:bg-background focus-visible:ring-2 focus-visible:ring-brand/20 shadow-2xs"
               autoFocus
             />
           </div>
@@ -64,7 +64,7 @@ export function SignupForm() {
               type="email"
               autoComplete="email"
               placeholder="name@example.com"
-              className="h-11 rounded-xl border-border/80 bg-muted/30 pl-10 pr-3 text-sm transition-all hover:bg-muted/50 focus-visible:border-brand focus-visible:bg-background focus-visible:ring-2 focus-visible:ring-brand/20"
+              className="h-11 rounded-xl border-border/80 bg-muted/30 pl-10 pr-3 text-sm transition-all hover:bg-muted/50 focus-visible:border-brand focus-visible:bg-background focus-visible:ring-2 focus-visible:ring-brand/20 shadow-2xs"
               required
             />
           </div>
@@ -85,7 +85,7 @@ export function SignupForm() {
               type={showPassword ? "text" : "password"}
               autoComplete="new-password"
               placeholder="••••••••"
-              className="h-11 rounded-xl border-border/80 bg-muted/30 pl-10 pr-10 text-sm transition-all hover:bg-muted/50 focus-visible:border-brand focus-visible:bg-background focus-visible:ring-2 focus-visible:ring-brand/20"
+              className="h-11 rounded-xl border-border/80 bg-muted/30 pl-10 pr-10 text-sm transition-all hover:bg-muted/50 focus-visible:border-brand focus-visible:bg-background focus-visible:ring-2 focus-visible:ring-brand/20 shadow-2xs"
               minLength={8}
               aria-describedby="password-hint"
               required
@@ -103,7 +103,7 @@ export function SignupForm() {
               )}
             </button>
           </div>
-          <p id="password-hint" className="text-xs text-muted-foreground">
+          <p id="password-hint" className="text-[11px] text-muted-foreground">
             Minimum 8 characters.
           </p>
         </div>
@@ -112,7 +112,7 @@ export function SignupForm() {
 
         <Button
           type="submit"
-          className="group mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-md bg-primary text-base text-primary-foreground font-bold hover:bg-primary-hover active:scale-[0.99] transition-all"
+          className="group mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand text-brand-foreground font-semibold shadow-xs hover:bg-brand/90 hover:shadow-md active:scale-[0.99] transition-all"
           disabled={pending}
         >
           {pending ? (
@@ -133,7 +133,7 @@ export function SignupForm() {
           <span className="w-full border-t border-border/70" />
         </div>
         <div className="relative flex justify-center text-xs">
-          <span className="bg-background px-2 text-xs font-medium text-muted-foreground">
+          <span className="bg-background px-2 text-[11px] font-medium text-muted-foreground">
             Already have an account?
           </span>
         </div>

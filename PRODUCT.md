@@ -14,23 +14,23 @@ A single source of truth for household money: accounts, transactions, categories
 
 ## Brand Personality
 
-Calm, precise, quietly confident. The 2026-12 direction for the web app is "Clear signs": airport-style signage with large plain letters, one dark board for the main number, and yellow only for the main action and where you are. Simple and easy to read comes first. The phone app keeps its earlier green look for now. See DESIGN.md.
+Calm, precise, quietly confident. A premium ledger, not a fintech pitch deck. The 2026-07 direction: keep the calm foundations but show **more personality**, richer emerald data-viz moments, bolder figures and headers, more expressive use of the brand green at key moments (net position, positive deltas, primary actions). Personality lives in committed moments, never in ambient decoration.
 
 ## Anti-references
 
 - Generic SaaS dashboard chrome: gradient hero metrics, glassmorphism-by-default, purple-on-dark AI aesthetics.
-- Warm cream/parchment "AI default" backgrounds; this app is cool grey, white and ink.
+- Warm cream/parchment "AI default" backgrounds; this app is white paper / near-black ink.
 - Cluttered banking-app density: ten widgets competing on one screen.
 - A website squeezed onto a phone. The mobile web view must feel like an installed app (fixed tab bar, sheets, press feedback, safe areas).
 
 ## Design Principles
 
 1. **Numbers first.** Money figures are the interface: tabular numerals, aligned columns, generous size for the figures that matter, muted chrome around them.
-2. **Calm surfaces, committed moments.** Hairlines and white space by default; sign yellow appears deliberately (primary action, active state) and one ink board per screen carries the main number.
+2. **Calm surfaces, committed moments.** Hairlines and white space by default; the emerald brand appears deliberately (primary action, active state, positive money, one hero moment per screen) and nowhere else.
 3. **One-tap reachability on mobile.** Every core destination is one tap from the tab bar; capture (Add) is always visible.
 4. **Same vocabulary everywhere.** One button shape, one form control set, one icon family (Lucide web / Feather native), the same semantic colors for in/out across web and native.
 5. **Never lie about state.** Optimistic updates with undo, skeletons over spinners, empty states that teach.
 
 ## Accessibility & Inclusion
 
-WCAG AA contrast for text; visible focus rings (`--ring` blue); `prefers-reduced-motion` collapses all animation (already global); touch targets ≥44px on mobile; income/expense never encoded by green/red alone (signed amounts, +/− prefixes, and labels accompany color).
+WCAG AA contrast for text; visible focus rings (`--ring` emerald); `prefers-reduced-motion` collapses all animation (already global); touch targets ≥44px on mobile; income/expense never encoded by green/red alone (signed amounts, +/− prefixes, and labels accompany color).

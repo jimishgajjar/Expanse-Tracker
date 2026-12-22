@@ -95,7 +95,7 @@ export function SettingsDialog({
             <SelectContent>
               {CURRENCIES.map((c) => (
                 <SelectItem key={c.code} value={c.code}>
-                  <span className="inline-block w-8 tabular-nums">{c.symbol}</span>
+                  <span className="inline-block w-8 font-mono">{c.symbol}</span>
                   {c.label}
                   <span className="text-muted-foreground"> · {c.code}</span>
                 </SelectItem>

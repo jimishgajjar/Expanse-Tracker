@@ -100,7 +100,7 @@ function PurchaseForm({workspace,accounts,horizon,scenario,includeExpectedPay,st
     {notice&&<p role="status" className="text-xs text-brand">{notice}</p>}
     {result&&<section aria-label="Purchase result" className="space-y-3 border-t pt-3">
       <h4 className="text-sm font-semibold" role="status">{!calculation?"A reliable calculation is unavailable":calculation.status==="incomplete"?"Review the missing information first":calculation.status==="shortfall"?"This would use protected cash":"This fits the recorded plan"}</h4>
-      {result.issues.length>0&&<ul className="list-disc space-y-1 pl-4 text-xs text-caution ">{result.issues.map(issue=><li key={issue}>{issue}</li>)}</ul>}
+      {result.issues.length>0&&<ul className="list-disc space-y-1 pl-4 text-xs text-amber-800 dark:text-amber-300">{result.issues.map(issue=><li key={issue}>{issue}</li>)}</ul>}
       {calculation&&<>
         <dl className="grid gap-3 rounded-lg border p-3 sm:grid-cols-3">
           <div><dt className="text-xs text-muted-foreground">Lowest without purchase</dt><dd className="mt-1 text-sm font-semibold tabular-nums">{money(calculation.baseline.lowest,result.currency)}</dd><dd className="mt-1 text-xs">{calculation.baseline.date}</dd></div>

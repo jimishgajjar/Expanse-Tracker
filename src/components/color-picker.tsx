@@ -87,12 +87,12 @@ export function ColorPicker({
               aria-label={`Color ${c}`}
               aria-pressed={isSelected}
               className={cn(
-                "group relative grid size-8 place-items-center rounded-lg ring-offset-2 ring-offset-background transition-all hover:scale-110 active:scale-95",
+                "group relative grid size-8 place-items-center rounded-lg ring-offset-2 ring-offset-background transition-all hover:scale-110 active:scale-95 shadow-2xs",
                 isSelected && "ring-2 ring-foreground/40 scale-105",
               )}
               style={{ backgroundColor: c }}
             >
-              {isSelected && <Check className="size-3.5 text-white drop-" />}
+              {isSelected && <Check className="size-3.5 text-white drop-shadow-xs" />}
             </button>
           );
         })}
@@ -101,7 +101,7 @@ export function ColorPicker({
         <label
           title="Custom HEX Color"
           className={cn(
-            "relative grid size-8 cursor-pointer place-items-center rounded-lg ring-offset-2 ring-offset-background transition-all hover:scale-110 focus-within:ring-2 focus-within:ring-foreground/40",
+            "relative grid size-8 cursor-pointer place-items-center rounded-lg ring-offset-2 ring-offset-background transition-all hover:scale-110 focus-within:ring-2 focus-within:ring-foreground/40 shadow-2xs",
             isCustom && "ring-2 ring-foreground/40 scale-105",
           )}
           style={{
@@ -115,7 +115,7 @@ export function ColorPicker({
             aria-label="Pick custom color"
             className="absolute inset-0 size-full cursor-pointer opacity-0"
           />
-          {isCustom && <Check className="size-3.5 text-white drop-" />}
+          {isCustom && <Check className="size-3.5 text-white drop-shadow-xs" />}
         </label>
 
         {/* Random / Shuffle Color */}
@@ -124,7 +124,7 @@ export function ColorPicker({
           onClick={() => onChange(randomColor())}
           aria-label="Random harmonious color"
           title="Random color"
-          className="grid size-8 place-items-center rounded-lg border border-border/80 bg-card text-muted-foreground transition-all hover:bg-muted hover:text-foreground hover:scale-105 active:scale-95"
+          className="grid size-8 place-items-center rounded-lg border border-border/80 bg-card text-muted-foreground transition-all hover:bg-muted hover:text-foreground hover:scale-105 active:scale-95 shadow-2xs"
         >
           <Shuffle className="size-3" />
         </button>

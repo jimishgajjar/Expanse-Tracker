@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { format, parseISO } from "date-fns";
+import { ChevronDown } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useFormat } from "./settings-provider";
 import { safeToSpend } from "@/lib/safe-to-spend";
@@ -11,6 +12,31 @@ import { cn } from "@/lib/utils";
 import type { AccountDTO, RecurringDTO } from "@/lib/queries";
 
 const day = (iso: string) => format(parseISO(iso), "EEE d MMM");
+
+/** One number for the days until payday, inside the green balance panel: everyday money minus card debt and the bills due before then. */
+export function SafeToSpendLine({ accounts, recurring }: { accounts: AccountDTO[]; recurring: RecurringDTO[] }) {
+  const { money } = useFormat();
+  const r = useMemo(() => safeToSpend(accounts, recurring, todayISO()), [accounts, recurring]);
+  if (!accounts.some((a) => ["bank", "cash", "wallet"].includes(a.type) && !a.archived)) return null;
+  const low = r.safe < 0;
+  return (
+    <details className="group mt-4 border-t border-current/20 pt-3">
+      <summary className="flex cursor-pointer list-none items-end justify-between gap-3 rounded focus-visible:outline-2 focus-visible:outline-current [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0">
+          <span className="block text-xs opacity-80">{low ? "Short" : "Safe to spend"} until {r.basis === "income" ? `payday, ${day(r.payday)}` : "the end of the month"}</span>
+          <span className="amount mt-0.5 block text-xl font-semibold tracking-tight">{money(Math.abs(r.safe))}</span>
+          {!low && <span className="block text-xs opacity-80">about {money(r.perDay)} a day for {r.days} {r.days === 1 ? "day" : "days"}</span>}
+        </span>
+        <ChevronDown className="mb-0.5 size-4 shrink-0 opacity-80 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
+      </summary>
+      <p className="mt-2 text-xs leading-relaxed opacity-85">
+        {money(r.available)} in your everyday accounts, minus {money(r.bills)} for {r.billCount} {r.billCount === 1 ? "bill" : "bills"} due before then{r.cards > 0 && <> and {money(r.cards)} owed on credit cards</>}.
+        {low && " That's more than you have: move money in or hold off on spending."}
+        {r.basis === "month-end" && " Add your pay as recurring income to count to your real payday."}
+      </p>
+    </details>
+  );
+}
 
 /** Try a new monthly cost or a one-off purchase and see what it does before committing. */
 export function WhatIf({ accounts, recurring }: { accounts: AccountDTO[]; recurring: RecurringDTO[] }) {
@@ -31,7 +57,7 @@ export function WhatIf({ accounts, recurring }: { accounts: AccountDTO[]; recurr
   return (
     <section id="what-if" className="dashboard-panel scroll-mt-4 overflow-hidden" aria-labelledby="whatif-title">
       <div className="border-b border-border px-4 py-3 sm:px-5">
-        <h2 id="whatif-title" className="text-lg font-semibold">What if…</h2>
+        <h2 id="whatif-title" className="text-sm font-semibold">What if…</h2>
         <p className="text-xs text-muted-foreground">Try a new monthly cost, like a car payment, or a one-off purchase. Nothing is saved.</p>
       </div>
       <div className="grid gap-4 p-4 sm:grid-cols-[minmax(0,16rem)_1fr] sm:p-5">

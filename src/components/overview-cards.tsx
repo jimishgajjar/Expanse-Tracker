@@ -3,10 +3,8 @@
 import { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { format, parseISO } from "date-fns";
-import { Plus } from "lucide-react";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { MoreActions } from "./more-actions";
-import { DropdownMenuItem } from "./ui/dropdown-menu";
+import { CreditCard, Minus } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { owedWord } from "./card-details";
 import { CardFace } from "./card-face";
 import { TransactionDialog } from "./transaction-dialog";
@@ -17,6 +15,8 @@ import { todayISO } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import type { AccountDTO, CategoryDTO } from "@/lib/queries";
 
+// The same quick-action buttons as the account tiles.
+const action = "flex min-h-11 cursor-pointer items-center justify-center gap-1 rounded-md px-1 py-1 text-xs font-semibold transition-transform active:scale-95 motion-reduce:transform-none motion-reduce:transition-none focus-visible:outline-2 sm:min-h-8";
 
 /** The household's credit cards on Overview. Shows nothing until there is a card. */
 export function OverviewCards({ accounts, categories, canEdit }: { accounts: AccountDTO[]; categories: CategoryDTO[]; canEdit: boolean }) {
@@ -44,10 +44,10 @@ export function OverviewCards({ accounts, categories, canEdit }: { accounts: Acc
   return (
     <section aria-labelledby={heading} className="space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h2 id={heading} className="text-xl font-bold">
-          Credit cards{cards && <span className="amount ml-3 text-base font-medium text-muted-foreground">{money(owed)} owed</span>}
+        <h2 id={heading} className="text-sm font-semibold tracking-tight">
+          Credit cards{cards && <span className="amount ml-2 font-normal text-muted-foreground">{money(owed)} owed</span>}
         </h2>
-        <Link href="/?tab=cards" className="inline-flex min-h-11 items-center text-sm font-medium text-brand hover:underline">Manage cards</Link>
+        <Link href="/?tab=cards" className="text-xs font-medium text-brand hover:underline">Manage and pay cards</Link>
       </div>
       {error && (
         <p role="alert" className="text-sm text-negative">
@@ -57,31 +57,36 @@ export function OverviewCards({ accounts, categories, canEdit }: { accounts: Acc
       )}
       {!cards && !error && <p role="status" className="dashboard-panel p-4 text-sm text-muted-foreground">Loading your cards…</p>}
       {cards && (
-        // The same rows as Your accounts, so the two boards line up.
-        <ul className="dashboard-panel sign-rows">
+        // The same grid and tile as Your accounts above, so the two rows line up.
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {cards.map((c) => {
             const s = cardStatus(c, today);
-            const due = s.remaining === 0 ? "Last statement paid"
-              : s.remaining !== null && s.due ? `${money(s.remaining)} ${s.overdue ? "was due" : "due"} ${format(parseISO(s.due), "d MMM")}`
-              : s.close ? "Statement ready to enter" : "No due date set";
             return (
-              <li key={c.id} className="relative flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4 transition-colors hover:bg-hover sm:px-5">
-                <Link href={`/accounts/${c.id}`} aria-label={`See activity on ${c.name}`} className="hidden w-[157px] shrink-0 rounded-[10px] sm:block"><CardFace card={c} small /></Link>
-                <div className="min-w-0 flex-1 basis-40">
-                  <h3 className="text-base font-semibold [overflow-wrap:anywhere]"><Link href={`/accounts/${c.id}`} className="hover:underline">{c.name}</Link></h3>
-                  <p className={cn("text-sm text-muted-foreground", s.overdue && "font-semibold text-negative")}>{due}</p>
-                  {s.available !== null && <p className={cn("text-sm text-muted-foreground", (s.used ?? 0) >= 80 && "text-negative")}>{money(Math.max(0, s.available))} left to use</p>}
-                </div>
-                <div className="text-right">
-                  <p className={cn("amount text-xl font-bold", c.owed > 0 && "text-negative")}>{money(Math.abs(c.owed))}</p>
-                  <p className="text-sm text-muted-foreground">{owedWord(c.owed)}</p>
+              <li key={c.id} className="flex min-w-0 flex-col justify-between rounded-xl border border-border/80 bg-card p-4 shadow-2xs transition-colors hover:border-brand/40">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+                  <Link href={`/accounts/${c.id}`} aria-label={`See activity on ${c.name}`} className="block w-[157px] max-w-full shrink-0 rounded-[10px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+                    <CardFace card={c} small />
+                  </Link>
+                  <div className="min-w-32 flex-1">
+                    <p className="text-[11px] text-muted-foreground first-letter:uppercase">{owedWord(c.owed)}</p>
+                    <p className={cn("amount mt-0.5 break-words text-xl font-semibold tracking-tight", c.owed > 0 ? "text-negative" : "text-foreground")}>{money(Math.abs(c.owed))}</p>
+                    {/* The same two lines on every card, so the tiles line up. */}
+                    <dl className="mt-2 space-y-1 text-xs">
+                      <div className="flex justify-between gap-3">
+                        <dt className="text-muted-foreground">{s.remaining && s.due ? `${s.overdue ? "Was due" : "Due"} ${format(parseISO(s.due), "d MMM")}` : s.remaining === 0 ? "Last statement" : "Due"}</dt>
+                        <dd className={cn("amount font-medium", s.overdue && "text-negative", s.remaining === null && "font-normal text-muted-foreground")}>{s.remaining === null ? (s.close ? "Enter bill" : "Not set") : s.remaining === 0 ? "Paid" : money(s.remaining)}</dd>
+                      </div>
+                      <div className="flex justify-between gap-3">
+                        <dt className="text-muted-foreground">Available</dt>
+                        <dd className={cn("amount font-medium", (s.used ?? 0) >= 80 && "text-negative", s.available === null && "font-normal text-muted-foreground")}>{s.available === null ? "Not set" : money(Math.max(0, s.available))}</dd>
+                      </div>
+                    </dl>
+                  </div>
                 </div>
                 {canEdit && (
-                  <div className="flex w-full items-center justify-end gap-1 sm:w-auto">
-                    <Link href={`/?tab=cards&card=${c.id}&pay=1`} aria-label={`Pay ${c.name}`} className={cn(buttonVariants({ variant: "outline" }), "flex-1 sm:flex-none")}>Pay</Link>
-                    <MoreActions label={`More actions for ${c.name}`}>
-                      <TransactionDialog accounts={live} categories={categories} defaultAccountId={c.id} trigger={<DropdownMenuItem closeOnClick={false} nativeButton render={<button type="button" />}><Plus />Add a purchase</DropdownMenuItem>} />
-                    </MoreActions>
+                  <div className="mt-3 grid grid-cols-2 gap-1 border-t border-border/60 pt-2">
+                    <Link href={`/?tab=cards&card=${c.id}&pay=1`} aria-label={`Pay ${c.name}`} className={cn(action, "text-brand hover:bg-brand/10 focus-visible:outline-brand")}><CreditCard className="size-3" /> Pay</Link>
+                    <TransactionDialog accounts={live} categories={categories} defaultAccountId={c.id} trigger={<button type="button" aria-label={`Add a purchase on ${c.name}`} className={cn(action, "text-negative hover:bg-negative/10 focus-visible:outline-negative")}><Minus className="size-3" /> Purchase</button>} />
                   </div>
                 )}
               </li>

@@ -181,7 +181,7 @@ function Card({ card: c, today, canEdit, from, accounts, categories, onChange }:
       {s.difference === 0 && <p className="text-xs text-positive">Matches your {day(s.close!)} statement.</p>}
       <div className="flex flex-wrap items-center gap-2 [&_button]:!h-11 sm:[&_button]:!h-9">
         {canEdit && <>
-          <Button size="sm" variant="outline" aria-expanded={panel === "pay"} onClick={() => toggle("pay")}>Pay card</Button>
+          <Button size="sm" aria-expanded={panel === "pay"} onClick={() => toggle("pay")}>Pay card</Button>
           <TransactionDialog accounts={accounts} categories={categories} defaultAccountId={c.id} trigger={<Button size="sm" variant="outline"><Plus className="size-3.5" /> Purchase</Button>} />
           {s.close && <Button size="sm" variant="outline" aria-expanded={panel === "statement"} onClick={() => toggle("statement")}>Enter bill</Button>}
           <Button size="sm" variant="ghost" aria-expanded={panel === "edit"} onClick={() => toggle("edit")}>Edit</Button>

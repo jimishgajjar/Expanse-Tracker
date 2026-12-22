@@ -9,9 +9,9 @@ import {CustomiseOverview, useOverviewLayout, type OverviewSectionId} from "./ov
 import {OverviewDecisions} from "./overview-decisions";
 import { AccountsSection } from "./accounts-section";
 import { OverviewCards } from "./overview-cards";
+import { MoneyMapPanel } from "./money-map";
+import { OverviewAnalysis } from "./overview-analysis";
 import { SummaryCards } from "./summary-cards";
-import { CategoryDonut } from "./category-donut";
-import { TrendChart } from "./trend-chart";
 import { TransactionDialog } from "./transaction-dialog";
 import { Button } from "./ui/button";
 import { TransactionRows } from "./transactions-list";
@@ -40,6 +40,7 @@ export function OverviewTab({
   rangeType,
   rangeStart,
   rangeEnd,
+  anchor,
   comparison,
   canEdit = true,
   budgets,
@@ -59,6 +60,7 @@ export function OverviewTab({
   rangeType: RangeType;
   rangeStart: string;
   rangeEnd: string;
+  anchor: string;
   comparison?: { prevIncome: number; prevExpense: number } | null;
   canEdit?: boolean;
   budgets: BudgetProgressDTO[];
@@ -100,17 +102,17 @@ export function OverviewTab({
   const { layout } = useOverviewLayout(workspace, actor ?? "me");
   const sections = renderSections({
     workspace, decisions, accounts, transactions, recentTransactions, transferCount, transfers, categories,
-    totalBalance, rangeLabel, rangeType, rangeStart, rangeEnd, comparison, canEdit, budgets, recurring,
+    totalBalance, rangeLabel, rangeType, rangeStart, rangeEnd, anchor, comparison, canEdit, budgets, recurring,
     onActivity, onPlanning, activityParams, income, expense, net, watch, upcoming,
   });
 
   return (
-    <div className="overview-layout space-y-8">
+    <div className="overview-layout space-y-5">
       {/* Onboarding State */}
       {fresh && canEdit && (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-card p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border/70 bg-card p-6 shadow-xs">
           <div>
-            <h2 className="text-lg font-semibold tracking-tight text-foreground">
+            <h2 className="text-base font-semibold tracking-tight text-foreground">
               Welcome to your finances
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -121,7 +123,7 @@ export function OverviewTab({
             accounts={activeAccounts}
             categories={categories}
             trigger={
-              <Button className="rounded-xl font-semibold">
+              <Button className="rounded-xl font-semibold shadow-xs">
                 <Plus className="size-4" />
                 Add transaction
               </Button>
@@ -141,13 +143,13 @@ export function OverviewTab({
 function renderSections(p: {
   workspace: string; decisions: boolean; accounts: AccountDTO[]; transactions: TransactionDTO[];
   recentTransactions: TransactionDTO[]; transferCount?: number; transfers: TransferDTO[]; categories: CategoryDTO[];
-  totalBalance: number; rangeLabel: string; rangeType: RangeType; rangeStart: string; rangeEnd: string;
+  totalBalance: number; rangeLabel: string; rangeType: RangeType; rangeStart: string; rangeEnd: string; anchor: string;
   comparison?: { prevIncome: number; prevExpense: number } | null; canEdit: boolean; budgets: BudgetProgressDTO[];
   recurring: RecurringDTO[]; onActivity: () => void; onPlanning: () => void; activityParams: URLSearchParams;
   income: number; expense: number; net: number; watch: BudgetProgressDTO[]; upcoming: RecurringDTO[];
 }): Record<OverviewSectionId, ReactNode> {
   const { workspace, decisions, accounts, transactions, recentTransactions, transferCount, transfers, categories,
-    totalBalance, rangeLabel, rangeType, rangeStart, rangeEnd, comparison, canEdit, budgets, recurring,
+    totalBalance, rangeLabel, rangeType, rangeStart, rangeEnd, anchor, comparison, canEdit, budgets, recurring,
     onActivity, onPlanning, activityParams, income, expense, net, watch, upcoming } = p;
   return {
     summary: (
@@ -159,7 +161,12 @@ function renderSections(p: {
         expense={expense}
         net={net}
         rangeLabel={rangeLabel}
+        accountsCount={accounts.length}
         comparison={comparison}
+        decisionView={decisions}
+        transactions={transactions}
+        rangeStart={rangeStart}
+        rangeEnd={rangeEnd}
       />
     ),
     cards: <OverviewCards key={workspace} accounts={accounts} categories={categories} canEdit={canEdit} />,
@@ -181,20 +188,20 @@ function renderSections(p: {
             <div>
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3">
                 <div>
-                  <h2 className="text-xl font-bold">
+                  <h2 className="text-sm font-semibold tracking-tight text-foreground">
                     Recent activity
                   </h2>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-xs text-muted-foreground mt-0.5">
                     Income and expenses · {rangeLabel}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                {decisions&&<Link href={`/?${activityParams}`} className="inline-flex min-h-11 items-center text-sm font-medium text-brand hover:underline">View expenses</Link>}
+                {decisions&&<Link href={`/?${activityParams}`} className="text-xs font-medium text-brand hover:underline">View expenses</Link>}
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={onActivity}
-                  className="group/btn gap-1 text-sm font-medium text-brand focus-visible:outline-2 focus-visible:outline-brand active:scale-[0.98] disabled:opacity-50"
+                  className="group/btn gap-1 text-xs font-medium text-muted-foreground hover:text-foreground rounded-lg focus-visible:outline-2 focus-visible:outline-brand active:scale-[0.98] disabled:opacity-50"
                 >
                   <span>View all</span>
                   <ArrowRight className="size-3.5 transition-transform motion-reduce:transition-none motion-reduce:transform-none group-hover/btn:translate-x-0.5" />
@@ -213,7 +220,7 @@ function renderSections(p: {
               <button
                 type="button"
                 onClick={onActivity}
-                className="mt-3 flex min-h-11 items-center gap-1.5 text-sm font-medium text-brand hover:underline cursor-pointer focus-visible:outline-2 focus-visible:outline-brand active:scale-[0.98] disabled:opacity-50"
+                className="mt-3 flex min-h-11 items-center gap-1.5 text-xs font-medium text-brand hover:underline cursor-pointer sm:min-h-8 focus-visible:outline-2 focus-visible:outline-brand active:scale-[0.98] disabled:opacity-50"
               >
                 <span>
                   View {transferCount ?? transfers.length} transfer
@@ -227,16 +234,7 @@ function renderSections(p: {
         {!decisions&&<RadarPanel watch={watch} upcoming={upcoming} onPlanning={onPlanning} />}
       </div>
     ),
-    charts: (
-      <div className="grid items-start gap-4 min-[1200px]:items-stretch min-[1200px]:grid-cols-2">
-        <TrendChart
-          transactions={transactions}
-          rangeType={rangeType}
-          start={rangeStart}
-          end={rangeEnd}
-        />
-        <CategoryDonut transactions={transactions} />
-      </div>
-    ),
+    map: <MoneyMapPanel transactions={transactions} rangeLabel={rangeLabel} />,
+    analysis: <OverviewAnalysis workspace={workspace} transactions={transactions} rangeType={rangeType} rangeLabel={rangeLabel} rangeEnd={rangeEnd} anchor={anchor} />,
   };
 }

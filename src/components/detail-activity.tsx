@@ -188,7 +188,7 @@ export function DetailActivity({
       <div className="space-y-3 p-3 sm:p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 id={`${id}-title`} className="text-lg font-semibold">
+            <h2 id={`${id}-title`} className="text-sm font-semibold">
               Activity
             </h2>
             <p className="mt-0.5 text-xs text-muted-foreground">
@@ -198,14 +198,17 @@ export function DetailActivity({
           {action}
         </div>
         <div
-          className={cn("segmented !grid sm:!inline-flex", accountId ? "grid-cols-2" : "grid-cols-3")}
+          className={cn(
+            "grid gap-1 rounded-lg bg-muted/60 p-1 sm:flex sm:flex-wrap",
+            accountId ? "grid-cols-2" : "grid-cols-3",
+          )}
           role="group"
           aria-label="Activity type"
         >
           {types.map((type) => (
-            <button
+            <Button
               key={type.value}
-              type="button"
+              variant="ghost"
               aria-pressed={filters.type === type.value}
               onClick={() =>
                 update({
@@ -214,9 +217,14 @@ export function DetailActivity({
                   ...(type.value === "transfer" ? { category: "all" } : {}),
                 })
               }
+              className={cn(
+                "min-h-11 flex-1 sm:flex-none",
+                filters.type === type.value &&
+                  "bg-card text-brand shadow-sm hover:bg-card",
+              )}
             >
               {type.label}
-            </button>
+            </Button>
           ))}
         </div>
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
