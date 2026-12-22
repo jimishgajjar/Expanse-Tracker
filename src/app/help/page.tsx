@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Eye, Archive, Download, TriangleAlert, LifeBuoy } from "lucide-react";
+import { Eye, Archive, Download, Mail, TriangleAlert, LifeBuoy } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { pilotAvailable } from "@/lib/pilot-release";
@@ -26,6 +26,12 @@ export default function Help() {
         </Topic>
         <Topic icon={Archive} title="What is retained?">
           <p>Saved entries, changes and reviews remain in the tracker. Closing a login can leave shared entries in trackers owned by other people. Encrypted recovery copies may retain older records until the operator removes those copies. Ask the operator about the retention period for your deployment.</p>
+        </Topic>
+        <Topic icon={Mail} title="If you connect Gmail">
+          <p>Connecting Gmail is optional. With your permission, Expense Tracker gets read-only access and searches for emails about card purchases, refunds, payments and statements. It cannot send, change or delete email.</p>
+          <p>For each card email it finds, it keeps the sender, subject, date, type, amount, shop, last four card digits and any payment due date and minimum. It does not keep the text of the email. Your Gmail address and an encrypted access token are stored so it can check once a day and when you ask. Only you can see these emails in the app, and nothing joins your tracker until you add it.</p>
+          <p>Gmail data is used only to suggest entries for you. It is not sold, used for advertising, sent to AI services or used to train AI. Expense Tracker’s use of information received from Google APIs follows the <a href="https://developers.google.com/terms/api-services-user-data-policy" className="text-link">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+          <p>Disconnect at any time on the Card emails page. That deletes the access token and every suggestion still waiting. Entries you added stay in your tracker, along with the details of emails you already added or ignored. You can also remove access from your <a href="https://myaccount.google.com/connections" className="text-link">Google Account</a>.</p>
         </Topic>
         <Topic icon={Download} title="Export or close an account">
           <p>In Settings, export every tracker you need and open the files to check them. Large activity histories can be downloaded in parts. To close a login, use Delete my account and confirm with your current password. Resolve shared ownership and pending invitations first.</p>
