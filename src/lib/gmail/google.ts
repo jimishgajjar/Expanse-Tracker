@@ -29,7 +29,7 @@ const open = (blob: string, workspace: string, user: string) => openToken(blob, 
 export function consentUrl(redirect: string, state: string): string {
   const q = new URLSearchParams({
     client_id: need().id, redirect_uri: redirect, response_type: "code", scope: SCOPE,
-    access_type: "offline", prompt: "consent", include_granted_scopes: "false", state,
+    access_type: "offline", prompt: "select_account consent", include_granted_scopes: "false", state,
   });
   return `https://accounts.google.com/o/oauth2/v2/auth?${q}`;
 }

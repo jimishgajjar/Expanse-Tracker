@@ -15,7 +15,7 @@ import type { Connection, Entry } from "@/lib/gmail/inbox";
 
 type Option = { id: string; name: string };
 type Account = Option & { type: string };
-type Reply = { ok: true; connection: Connection | null; entries: Entry[]; found?: number } | { ok: false; error: string };
+type Reply = { ok: true; connections: Connection[]; entries: Entry[]; found?: number } | { ok: false; error: string };
 
 const KIND = {
   purchase: { label: "Purchase", icon: ShoppingBag, add: "Add expense", done: "Expense added" },
@@ -26,17 +26,17 @@ const KIND = {
 const field = "h-10 min-w-0 rounded-lg border border-input bg-background px-2.5 text-sm";
 const label = "grid content-start gap-1.5 text-xs font-medium";
 
-export function EmailInbox(props: { configured: boolean; connection: Connection | null; entries: Entry[]; accounts: Account[]; categories: Option[]; notice: string; problem: string }) {
+export function EmailInbox(props: { configured: boolean; connections: Connection[]; entries: Entry[]; accounts: Account[]; categories: Option[]; notice: string; problem: string }) {
   const router = useRouter();
-  const [connection, setConnection] = useState(props.connection);
+  const [connections, setConnections] = useState(props.connections);
   const [entries, setEntries] = useState(props.entries);
   const [open, setOpen] = useState("");
-  const [confirming, setConfirming] = useState(false);
+  const [confirming, setConfirming] = useState("");
   const [pending, start] = useTransition();
 
   const apply = (r: Reply, message: string) => {
     if (!r.ok) { toast.error(r.error); return false; }
-    setConnection(r.connection); setEntries(r.entries); setOpen(""); toast.success(message); router.refresh();
+    setConnections(r.connections); setEntries(r.entries); setOpen(""); toast.success(message); router.refresh();
     return true;
   };
   const run = (work: () => Promise<Reply>, message: (r: Reply & { ok: true }) => string) => start(async () => {
@@ -57,7 +57,7 @@ export function EmailInbox(props: { configured: boolean; connection: Connection 
       {props.notice && !props.problem && <p role="status" className="rounded-xl border border-border p-3 text-sm">{props.notice}</p>}
 
       <section className="dashboard-panel page-section space-y-3">
-        {!connection ? (
+        {!connections.length ? (
           <>
             <h2 className="flex items-center gap-2 font-semibold"><Mail className="size-4" aria-hidden />Connect your Gmail</h2>
             <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
@@ -73,38 +73,51 @@ export function EmailInbox(props: { configured: boolean; connection: Connection 
           <>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
-                <h2 className="truncate font-semibold">{connection.email}</h2>
-                <p className="text-xs text-muted-foreground">
-                  {connection.syncedAt ? `Last checked ${format(parseISO(connection.syncedAt), "d MMM, h:mm a")}` : "Not checked yet"} · checked once a day, or when you press Check now
-                </p>
+                <h2 className="font-semibold">Connected Gmail</h2>
+                <p className="text-xs text-muted-foreground">Checked once a day, or when you press Check now</p>
               </div>
-              <div className="flex flex-wrap gap-2">
                 <Button size="sm" disabled={pending} onClick={() => run(checkGmail, (r) => (r.found ? `${r.found} new ${r.found === 1 ? "email" : "emails"} to review` : "No new card emails"))}>
                   <RefreshCw className="size-4" aria-hidden />{pending ? "Checking…" : "Check now"}
                 </Button>
-                {confirming
-                  ? <><Button size="sm" variant="destructive" disabled={pending} onClick={() => { setConfirming(false); run(disconnectGmail, () => "Gmail disconnected"); }}>Confirm disconnect</Button>
-                      <Button size="sm" variant="ghost" onClick={() => setConfirming(false)}>Keep</Button></>
-                  : <Button size="sm" variant="ghost" disabled={pending} onClick={() => setConfirming(true)}>Disconnect</Button>}
-              </div>
             </div>
-            {connection.lastError && <p role="alert" className="text-sm text-negative">{connection.lastError} <a href="/api/gmail/connect" className="text-link">Connect again</a></p>}
+            <ul className="divide-y divide-border/60">
+              {connections.map((c) => (
+                <li key={c.email} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2.5">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium">{c.email}</p>
+                    <p className="text-xs text-muted-foreground">{c.syncedAt ? `Last checked ${format(parseISO(c.syncedAt), "d MMM, h:mm a")}` : "Not checked yet"}</p>
+                    {c.lastError && <p role="alert" className="text-sm text-negative">{c.lastError} <a href="/api/gmail/connect" className="text-link">Connect again</a></p>}
+                  </div>
+                  <div className="flex gap-1">
+                    {confirming === c.email
+                      ? <><Button size="sm" variant="destructive" disabled={pending} onClick={() => { setConfirming(""); run(() => disconnectGmail(c.email), () => "Gmail disconnected"); }}>Confirm disconnect</Button>
+                          <Button size="sm" variant="ghost" onClick={() => setConfirming("")}>Keep</Button></>
+                      : <Button size="sm" variant="ghost" disabled={pending} aria-label={`Disconnect ${c.email}`} onClick={() => setConfirming(c.email)}>Disconnect</Button>}
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <div className="space-y-1">
+              {/* A plain link, as above: Google asks which account to use. */}
+              <a href="/api/gmail/connect" className="inline-flex h-9 w-fit items-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted">Connect another Gmail</a>
+              <p className="text-xs text-muted-foreground">Its owner has to sign in to Google and agree. Their card emails will wait here, in your list.</p>
+            </div>
           </>
         )}
       </section>
 
-      {connection && (
+      {connections.length > 0 && (
         <section className="dashboard-panel page-section">
           <h2 className="font-semibold">Waiting for you{entries.length ? ` · ${entries.length}` : ""}</h2>
           {!entries.length ? (
             <div className="mt-2 space-y-2 text-sm text-muted-foreground">
               <p>No card emails are waiting.</p>
-              <p>If your bank doesn&apos;t email you about purchases yet, turn on email alerts in your bank&apos;s app or website (often under Alerts or Notifications), sent to {connection.email}.</p>
+              <p>If your bank doesn&apos;t email you about purchases yet, turn on email alerts in your bank&apos;s app or website (often under Alerts or Notifications), sent to {connections.length === 1 ? connections[0].email : "a Gmail connected above"}.</p>
             </div>
           ) : (
             <ul className="mt-2 divide-y divide-border/60">
               {entries.map((e) => (
-                <Row key={e.id} entry={e} accounts={props.accounts} categories={props.categories} open={open === e.id} busy={pending}
+                <Row key={e.id} entry={e} accounts={props.accounts} categories={props.categories} showMailbox={connections.length > 1} open={open === e.id} busy={pending}
                   toggle={() => setOpen(open === e.id ? "" : e.id)} apply={apply}
                   ignore={() => run(() => ignoreEmailEntry(e.id), () => "Email ignored")} />
               ))}
@@ -116,8 +129,8 @@ export function EmailInbox(props: { configured: boolean; connection: Connection 
   );
 }
 
-function Row({ entry: e, accounts, categories, open, busy, toggle, apply, ignore }: {
-  entry: Entry; accounts: Account[]; categories: Option[]; open: boolean; busy: boolean;
+function Row({ entry: e, accounts, categories, showMailbox, open, busy, toggle, apply, ignore }: {
+  entry: Entry; accounts: Account[]; categories: Option[]; showMailbox: boolean; open: boolean; busy: boolean;
   toggle: () => void; apply: (r: Reply, message: string) => boolean; ignore: () => void;
 }) {
   const { money } = useFormat();
@@ -134,10 +147,11 @@ function Row({ entry: e, accounts, categories, open, busy, toggle, apply, ignore
           <p className="truncate text-xs text-muted-foreground">
             {title === kind.label ? "" : `${kind.label} · `}{format(parseISO(e.date), "d MMM yyyy")} · {card?.name ?? (e.last4 ? `Card ending ${e.last4}` : "Card not recognised")}
           </p>
+          {showMailbox && e.mailbox && <p className="truncate text-xs text-muted-foreground">From {e.mailbox}</p>}
           {e.recorded && <p className="text-xs font-medium text-negative">Looks like this is already in your tracker.</p>}
         </div>
-        <span className="text-sm font-semibold tabular-nums">{e.amount === null ? "No amount" : money(e.amount)}</span>
-        <div className="flex gap-1">
+        <div className="flex w-full items-center justify-end gap-1 pl-12 sm:w-auto sm:pl-0">
+          <span className="mr-auto text-sm font-semibold tabular-nums sm:mr-2">{e.amount === null ? "No amount" : money(e.amount)}</span>
           <Button size="sm" variant={open ? "ghost" : "outline"} disabled={busy} onClick={toggle}>{open ? "Close" : "Review"}</Button>
           <Button size="sm" variant="ghost" disabled={busy} onClick={ignore}>Ignore</Button>
         </div>

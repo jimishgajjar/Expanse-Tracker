@@ -659,7 +659,7 @@ export const cardDetails = pgTable("card_details", {
 }, (t) => [index("card_details_ws_idx").on(t.workspaceId)]);
 
 // ── 0041: card emails from Gmail ─────────────────────────────────────────────
-// One member's Gmail link. The token is sealed (AES-256-GCM); it is never stored in the clear.
+// A Gmail linked by one member, who may link several (0042). The token is sealed (AES-256-GCM); it is never stored in the clear.
 export const gmailConnections = pgTable("gmail_connections", {
   workspaceId: text("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
   userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
@@ -668,13 +668,14 @@ export const gmailConnections = pgTable("gmail_connections", {
   syncedAt: timestamp("synced_at"),
   lastError: text("last_error"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
-}, (t) => [primaryKey({ name: "gmail_connections_pk", columns: [t.workspaceId, t.userId] })]);
+}, (t) => [primaryKey({ name: "gmail_connections_pk", columns: [t.workspaceId, t.userId, t.email] })]);
 
 // What was read from one card email. A suggestion only, until the member adds or ignores it.
 export const emailEntries = pgTable("email_entries", {
   id: text("id").primaryKey(),
   workspaceId: text("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
   userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  mailbox: text("mailbox").notNull().default(""), // 0042
   messageId: text("message_id").notNull(),
   receivedAt: timestamp("received_at").notNull(),
   sender: text("sender").notNull().default(""),
