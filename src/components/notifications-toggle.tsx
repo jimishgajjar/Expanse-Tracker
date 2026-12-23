@@ -31,7 +31,8 @@ export function NotificationsToggle({ onEnabled }: { onEnabled?: () => void }) {
     if (!ok) return;
     navigator.serviceWorker.register("/sw.js")
       .then((reg) => reg.pushManager.getSubscription())
-      .then((sub) => setEnabled(!!sub))
+      // A browser can drop a temporary permission but keep the subscription, and then shows nothing.
+      .then((sub) => setEnabled(!!sub && Notification.permission === "granted"))
       .catch(() => {});
   }, []);
 
