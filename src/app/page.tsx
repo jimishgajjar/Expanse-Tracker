@@ -13,7 +13,7 @@ import {
   getRangeTotals, getRecurring, getSettings,
   flushNotices, processRecurring,
 } from "@/lib/queries";
-import { getCurrentUser } from "@/lib/session";
+import { getCurrentUser, pinOwed } from "@/lib/session";
 import { getActiveWorkspace, getUserWorkspaces } from "@/lib/workspace";
 import { canEditSharedLedger, canManageSharing } from "@/lib/household-access";
 import { WorkspaceSwitcher } from "@/components/workspace-switcher";
@@ -42,6 +42,10 @@ export default async function Page({
   const user = await getCurrentUser();
   const sp = await searchParams;
   if (!user) {
+    if (await pinOwed()) {
+      const asked = new URLSearchParams(Object.entries(sp).filter((e): e is [string, string] => typeof e[1] === "string")).toString();
+      redirect(`/unlock?${new URLSearchParams({ next: asked ? `/?${asked}` : "/" })}`);
+    }
     const next = householdFeaturesEnabled() && (sp.tab === "settings" ? "/?tab=settings" :
       sp.tab === "transactions" && commentLink(sp.thread,sp.household));
     if (next) redirect("/login?" + new URLSearchParams({next}));

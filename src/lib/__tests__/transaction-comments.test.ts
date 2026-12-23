@@ -26,7 +26,7 @@ vi.mock("next/cache",()=>({revalidatePath:()=>{}}));
 async function client(actor:string, workspace:string) {
   const token = await createApiSession(actor,workspace);
   const headers = new Headers({authorization:"Bearer "+token,host:"localhost",origin:"http://localhost","content-type":"application/json"});
-  const {viewKey} = await context.run(headers,async()=>(await currentView()).json());
+  const {viewKey} = await context.run(headers,async()=>(await currentView(new Request("http://localhost/api/tracker-view"))).json());
   headers.set(VIEW_HEADER,viewKey);
   function call(method:"GET"|"POST"|"DELETE",entry:string,body?:object,query="",custom=headers) {
     const req = new Request("http://localhost/api/transaction-comments/"+entry+query,{method,headers:custom,body:body?JSON.stringify(body):undefined});

@@ -4,7 +4,8 @@ import { cookies, headers } from "next/headers";
 import { and, eq, sql } from "drizzle-orm";
 import { switchSessionTracker } from "./session-tracker";
 import { getDb } from "./db";
-import { sessions, users, workspaceMembers, type User } from "./db/schema";
+import { sessions, userPins, users, workspaceMembers, type User } from "./db/schema";
+import { lockedSql } from "./pin";
 import { REQUIRED_HEADER, VIEW_HEADER } from "./tracker-view";
 import { SESSION_COOKIE } from "./auth-constants";
 import { DEVICE_COOKIE, describeAgent, deviceIdForAgent, newDeviceId, recordDevice } from "./devices";
@@ -42,7 +43,8 @@ export async function createSession(userId: string, workspaceId: string | null) 
   const db = await getDb();
   const token = randomBytes(32).toString("hex");
   const expiresAt = new Date(Date.now() + DAYS * 86_400_000);
-  await db.insert(sessions).values({ id: token, userId, workspaceId, expiresAt });
+  // Signing in counts as entering the PIN.
+  await db.insert(sessions).values({ id: token, userId, workspaceId, expiresAt, pinOkAt: sql`now()`, pinSeenAt: sql`now()` });
   const jar = await cookies();
   // A long-lived random id per browser, so "new device" means a new browser, not a new sign-in.
   const deviceId = jar.get(DEVICE_COOKIE)?.value || newDeviceId();
@@ -73,8 +75,8 @@ export async function createApiSession(userId: string, workspaceId: string | nul
   return token;
 }
 
-/** Validated session (user + active workspace), memoized per request. */
-export const getSession = cache(async (): Promise<{ user: User; workspaceId: string | null; sessionId: string; viewKey: string; expiresAt: Date } | null> => {
+/** The session row behind this request, whether or not it is waiting for its PIN. */
+const loadSession = cache(async () => {
   const jar = await cookies();
   const request = await headers();
   const bearer = /^Bearer\s+(\S+)$/i.exec(request.get("authorization") ?? "");
@@ -82,13 +84,31 @@ export const getSession = cache(async (): Promise<{ user: User; workspaceId: str
   if (!token) return null;
   const db = await getDb();
   const [row] = await db
-    .select({ user: users, workspaceId: sessions.workspaceId, expiresAt: sessions.expiresAt, role: workspaceMembers.role })
+    .select({ user: users, workspaceId: sessions.workspaceId, expiresAt: sessions.expiresAt, role: workspaceMembers.role, locked: lockedSql })
     .from(sessions)
     .innerJoin(users, eq(sessions.userId, users.id))
     .leftJoin(workspaceMembers, and(eq(workspaceMembers.userId, sessions.userId), eq(workspaceMembers.workspaceId, sessions.workspaceId)))
+    .leftJoin(userPins, eq(userPins.userId, sessions.userId))
     .where(eq(sessions.id, token))
     .limit(1);
   if (!row || row.expiresAt.getTime() < Date.now()) return null;
+  // The PIN protects the web app. The phone app sends its own token and has no PIN screen.
+  return { ...row, token, locked: !bearer && row.locked };
+});
+
+/** Signed in on this browser, but the PIN is owed before anything is shown. */
+export async function pinOwed(): Promise<{ email: string; sessionId: string } | null> {
+  const row = await loadSession();
+  return row?.locked ? { email: row.user.email, sessionId: row.token } : null;
+}
+
+/** Validated session (user + active workspace), memoized per request. Null while the PIN is owed. */
+export const getSession = cache(async (): Promise<{ user: User; workspaceId: string | null; sessionId: string; viewKey: string; expiresAt: Date } | null> => {
+  const row = await loadSession();
+  if (!row || row.locked) return null;
+  const token = row.token;
+  const request = await headers();
+  const db = await getDb();
   const viewKey = createHash("sha256").update(JSON.stringify(["view-v1", token, row.workspaceId, row.role])).digest("hex");
   const expected = request.get(VIEW_HEADER);
   if ((expected !== null || request.has(REQUIRED_HEADER)) && expected !== viewKey) return null;
@@ -111,7 +131,7 @@ export async function setActiveWorkspace(workspaceId: string) {
 export async function destroySession() {
   const jar = await cookies();
   const token = jar.get(SESSION_COOKIE)?.value;
-  if (token && (await getSession())?.sessionId === token) {
+  if (token && ((await getSession())?.sessionId === token || (await pinOwed())?.sessionId === token)) {
     const db = await getDb();
     await db.delete(sessions).where(eq(sessions.id, token));
     jar.delete(SESSION_COOKIE);

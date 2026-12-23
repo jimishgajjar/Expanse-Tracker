@@ -5,28 +5,20 @@ import { cookies, headers } from "next/headers";
 import { z } from "zod";
 import { eq, sql } from "drizzle-orm";
 import { getDb } from "./db";
-import { workspacesForUser } from "./workspace";
-import { signInTracker } from "./household-access";
-import { users, workspaceMembers, workspaces } from "./db/schema";
+import { users } from "./db/schema";
+import { createUserAndTracker } from "./new-account";
+import { MFA_COOKIE, defaultWorkspaceId, finishSignIn } from "./sign-in";
 import { updatePasswordAndSessions } from "./password-update";
 import { safeReturnPath } from "./safe-redirect";
 import { hashPassword, verifyPassword } from "./password";
 import { createSession, destroySession, getCurrentUser, getSession } from "./session";
-import { seed } from "./db/seed";
 import { pilotAvailable } from "./pilot-release";
 import { sendVerificationEmail } from "./verify";
 import { rateLimit, clientIp, retryMessage } from "./rate-limit";
-import { answerChallenge, createChallenge, needsSecondFactor } from "./mfa";
-
-/** Holds the half-finished sign-in between the password step and the code step. */
-const MFA_COOKIE = "et_signin_step";
+import { answerChallenge } from "./mfa";
 
 const emailSchema = z.string().trim().email("Enter a valid email");
 const passwordSchema = z.string().min(8, "Password must be at least 8 characters");
-
-async function defaultWorkspaceId(userId: string): Promise<string | null> {
-  return signInTracker(await workspacesForUser(userId),userId);
-}
 
 export async function signup(_prev: string | undefined, formData: FormData): Promise<string | undefined> {
   const emailP = emailSchema.safeParse(formData.get("email"));
@@ -44,19 +36,14 @@ export async function signup(_prev: string | undefined, formData: FormData): Pro
   if (existing.length) return "An account with this email already exists.";
 
   // New user → their own personal tracker.
-  const [u] = await db.insert(users).values({ email, name, passwordHash: hashPassword(pwP.data) }).returning();
-  const [w] = await db
-    .insert(workspaces)
-    .values({ name: `${name || email.split("@")[0]}'s tracker`, ownerId: u.id })
-    .returning();
-  await db.insert(workspaceMembers).values({ workspaceId: w.id, userId: u.id, role: "owner" });
-  await seed(db, w.id, {emptyAccounts:pilotAvailable()});
+  const made = await createUserAndTracker(db, { email, name, passwordHash: hashPassword(pwP.data) });
+  if (!made) return "An account with this email already exists.";
 
   // Shared access is gated on email verification: any pending invitations for
   // this address are accepted only after the link is clicked (see verifyEmailToken).
-  await sendVerificationEmail(u.id, email, name);
+  await sendVerificationEmail(made.userId, email, name);
 
-  await createSession(u.id, w.id);
+  await createSession(made.userId, made.workspaceId);
   redirect(pilotAvailable() ? "/setup" : "/");
 }
 
@@ -72,16 +59,7 @@ export async function login(_prev: string | undefined, formData: FormData): Prom
   const [u] = await db.select().from(users).where(eq(users.email, emailP.data.toLowerCase())).limit(1);
   const isMatch = u && verifyPassword(password, u.passwordHash);
   if (!u || !isMatch) return "Incorrect email or password.";
-  const next = safeReturnPath(formData.get("next"));
-  if (await needsSecondFactor(db, u.id)) {
-    const challenge = await createChallenge(db, u.id, next);
-    (await cookies()).set(MFA_COOKIE, challenge, {
-      httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 600,
-    });
-    redirect("/login/verify");
-  }
-  await createSession(u.id, await defaultWorkspaceId(u.id));
-  redirect(next);
+  redirect(await finishSignIn(u.id, safeReturnPath(formData.get("next"))));
 }
 
 /** The code step of sign-in, for people who turned on two-step sign-in. */
