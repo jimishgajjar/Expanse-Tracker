@@ -3,6 +3,7 @@
 import { getCurrentUser } from "./session";
 import { getActiveWorkspaceId } from "./workspace";
 import { notifyWorkspace, type DeliveryReport } from "./notify";
+import { pushSetup, type PushSetup } from "./push";
 
 const last = new Map<string, number>();
 
@@ -11,7 +12,7 @@ const last = new Map<string, number>();
  * can see that it arrives. Reports what the email and push services accepted or refused;
  * all zero means nothing is turned on, or the server can't send.
  */
-export async function sendTestReminder(): Promise<{ ok: true; report: DeliveryReport } | { ok: false; error: string }> {
+export async function sendTestReminder(): Promise<{ ok: true; report: DeliveryReport; setup: PushSetup } | { ok: false; error: string }> {
   try {
     const [workspace, user] = await Promise.all([getActiveWorkspaceId(), getCurrentUser()]);
     if (!workspace || !user) return { ok: false, error: "You're not signed in." };
@@ -27,7 +28,7 @@ export async function sendTestReminder(): Promise<{ ok: true; report: DeliveryRe
       intro: "This is a test you asked for. Bill and card reminders will reach you the same way.",
       ctaLabel: "Open settings", url: "/?tab=settings", tag: `test-${user.id}`,
     }, report);
-    return { ok: true, report };
+    return { ok: true, report, setup: pushSetup() };
   } catch {
     return { ok: false, error: "Couldn't send the test. Try again." };
   }
