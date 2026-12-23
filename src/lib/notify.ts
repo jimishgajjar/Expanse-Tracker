@@ -76,7 +76,8 @@ export async function notifyWorkspace(workspace: string, notice: Notice, report?
       await Promise.allSettled(eligible.map(async sub => {
         const result = await sendPushToSub(sub,payload,workspace);
         if (report) report.push[result.ok ? "accepted" : "failed"]++;
-        if (result.gone) await db.delete(devices).where(and(eq(devices.id,sub.id),eq(devices.userId,sub.userId),eq(devices.p256dh,sub.p256dh),eq(devices.auth,sub.auth)));
+        // Google can answer "gone" for the first moments of a new sign-up, so a fresh device is kept.
+        if (result.gone) await db.delete(devices).where(and(sql`${devices.createdAt} < now() - interval '10 minutes'`,eq(devices.id,sub.id),eq(devices.userId,sub.userId),eq(devices.p256dh,sub.p256dh),eq(devices.auth,sub.auth)));
       }));
     }
     count += eligible.length;

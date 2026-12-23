@@ -94,3 +94,6 @@ _verifycol.mjs
 /.pglite-pilot-preview/
 /.next-pilot/
 /.next-pilot-build/
+
+# Public half of the notification keys, written by scripts/push-keys.mjs
+.push-public-key

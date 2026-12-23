@@ -130,6 +130,15 @@ it("reports what the email and push services accepted or refused",async()=>{
   expect(bad).toEqual({email:{accepted:0,failed:1},push:{accepted:0,failed:1}});
 });
 
+it("forgets a dead device, but keeps one that signed up moments ago",async()=>{
+  await opt("upcoming","push");state.push.mockResolvedValue({ok:false,gone:true});
+  const left=async()=>(await pg.query("SELECT id FROM push_subscriptions WHERE id LIKE 'gone-%' ORDER BY id")).rows;
+  await pg.exec("INSERT INTO push_subscriptions(id,user_id,endpoint,p256dh,auth,created_at) VALUES ('gone-new','a','gone-new','web','x',now()),('gone-old','a','gone-old','web','x',now()-interval '1 day')");
+  await notifyWorkspace("home",notice);
+  expect(await left()).toEqual([{id:"gone-new"}]);
+  await pg.exec("DELETE FROM push_subscriptions WHERE id LIKE 'gone-%'");
+});
+
 it("keeps a bill reminder until someone has reminders on",async()=>{
   const tomorrow=format(addDays(new Date(),1),"yyyy-MM-dd");
   await pg.query("INSERT INTO recurring(id,workspace_id,type,amount,frequency,next_date,alerts_enabled) VALUES ('later','home','expense',9,'monthly',$1,true)",[tomorrow]);
