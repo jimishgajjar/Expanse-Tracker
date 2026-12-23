@@ -310,10 +310,11 @@ export function Dashboard({
             {navButton("settings")}
             <InstallAppButton />
             <form action={logout}>
-              <button type="submit" data-tip="Log out" className="nav-item cursor-pointer hover:bg-negative/10 hover:text-negative">
+              <button type="submit" data-tip="Log out" className="nav-item w-full cursor-pointer text-left hover:bg-negative/10 hover:text-negative">
                 <LogOut />
-                <span className="nav-rail-name">
-                  Log out <span className="text-xs font-normal text-muted-foreground">{userEmail}</span>
+                <span className="nav-rail-name leading-tight">
+                  Log out
+                  <span title={userEmail} className="block truncate text-xs font-normal text-muted-foreground">{userEmail}</span>
                 </span>
               </button>
             </form>

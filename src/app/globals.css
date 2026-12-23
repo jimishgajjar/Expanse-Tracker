@@ -378,7 +378,7 @@
 .nav-toggle:hover { background: var(--muted); color: var(--foreground); }
 .nav-toggle > svg { width: 20px; height: 20px; }
 .nav-rail-scroll { flex: 1; min-height: 0; overflow: hidden auto; padding: 0 12px 12px; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
-.nav-rail-foot { display: grid; flex-shrink: 0; gap: 4px; padding: 10px 12px 14px; border-top: 1px solid var(--border); }
+.nav-rail-foot { display: grid; grid-template-columns: minmax(0, 1fr); flex-shrink: 0; gap: 4px; padding: 10px 12px 14px; border-top: 1px solid var(--border); }
 .nav-rail .nav-item { min-height: 38px; gap: 14px; padding: 8px 16px; overflow: hidden; white-space: nowrap; }
 .nav-rail .nav-item > svg { width: 20px; height: 20px; flex-shrink: 0; }
 .nav-rail :is(.nav-item, .nav-group-name, .nav-rail-head a):focus-visible { outline-offset: -2px; }
