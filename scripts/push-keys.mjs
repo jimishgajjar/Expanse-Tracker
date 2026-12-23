@@ -14,6 +14,7 @@ if (copied.status !== 0) {
   console.error("Couldn't copy the private key to the clipboard, so no keys were made. Try again.");
   process.exit(1);
 }
-console.log("The PRIVATE key is on your clipboard. Paste it into Vercel as VAPID_PRIVATE_KEY.");
+console.log("The PRIVATE key is on your clipboard. Paste it into Vercel as VAPID_PRIVATE_KEY now.");
+console.log("Do not copy anything else first: that would replace it. It is 43 characters long; the public key below is 87.");
 console.log("PUBLIC key (safe to share), for NEXT_PUBLIC_VAPID_PUBLIC_KEY:");
 console.log(publicKey);

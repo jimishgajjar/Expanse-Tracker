@@ -26,12 +26,16 @@ function NotificationChoices({workspace}: {workspace:string}) {
       const result = await sendTestReminder();
       if (!result.ok) { setTest(result.error); return; }
       const {email,push} = result.report;
+      const keys = result.setup === "ready" ? "" : result.setup === "missing"
+        ? "Browser notifications are not set up on the server: a key is missing."
+        : "Browser notifications can’t be sent because the server’s private key is wrong. Your devices are fine.";
       const lines = [
         email.accepted && "Email sent. It can take a minute to arrive; check your spam folder too.",
         email.failed && "The email could not be sent. The email service refused it.",
         push.accepted && `Notification sent to ${push.accepted} ${push.accepted === 1 ? "device" : "devices"}.`,
         push.failed && `${push.failed} ${push.failed === 1 ? "device" : "devices"} could not be reached. Turn notifications off and on again there.`,
-        !push.accepted && !push.failed && (email.accepted || email.failed) && "No notification was sent, because no device has notifications turned on or Push is off above.",
+        keys,
+        !keys && !push.accepted && !push.failed && (email.accepted || email.failed) && "No notification was sent, because no device has notifications turned on or Push is off above.",
       ].filter(Boolean);
       setTest(lines.length ? lines.join(" ") : "Nothing was sent. Turn on Email or Push for “Upcoming bills, card payments and income” above, then try again. Push also needs notifications enabled on this device.");
     } catch { setTest("Couldn’t send the test. Check your connection and try again."); }
