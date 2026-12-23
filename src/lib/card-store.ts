@@ -110,12 +110,15 @@ export type CardReminder = { workspace: string; id: string; name: string } & ({ 
  * total is entered. A payment: 3 days before the due date, on the day, and once when late.
  * Each one is claimed as it is returned, so running this again the same day returns nothing.
  */
-export async function claimCardReminders(db: AppDb, when: string | Date): Promise<CardReminder[]> {
+/** With `listeners`, trackers where nobody has turned the reminder on are left unclaimed, so a
+ *  person who turns it on a day later still hears about a bill that is coming up. */
+export async function claimCardReminders(db: AppDb, when: string | Date, listeners = false): Promise<CardReminder[]> {
   const found = await db.execute(sql`
     SELECT DISTINCT a.workspace_id AS workspace, w.owner_id AS owner, s.timezone AS zone FROM accounts a
     JOIN card_details d ON d.account_id=a.id AND d.workspace_id=a.workspace_id JOIN workspaces w ON w.id=a.workspace_id
     LEFT JOIN app_settings s ON s.workspace_id=a.workspace_id
-    WHERE a.type='card' AND NOT a.archived AND d.statement_day IS NOT NULL`);
+    WHERE a.type='card' AND NOT a.archived AND d.statement_day IS NOT NULL
+      ${listeners ? sql`AND EXISTS (SELECT 1 FROM notification_preferences p WHERE p.workspace_id=a.workspace_id AND p.topic='upcoming')` : sql``}`);
   const out: CardReminder[] = [];
   for (const row of found.rows as { workspace: string; owner: string; zone: string | null }[]) {
     // A date is used as given; a moment becomes the date in the tracker's own time zone.

@@ -20,7 +20,7 @@ function urlBase64ToUint8Array(base64: string): Uint8Array {
 const subscribeSupport = () => () => {};
 const getSupport = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && !!VAPID;
 
-export function NotificationsToggle() {
+export function NotificationsToggle({ onEnabled }: { onEnabled?: () => void }) {
   const supported = useSyncExternalStore(subscribeSupport, getSupport, () => null);
   const [enabled, setEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -45,7 +45,7 @@ export function NotificationsToggle() {
       const keys = sub.toJSON().keys;
       if (!keys?.p256dh || !keys?.auth) { toast.error("Couldn't read subscription keys."); return; }
       const res = await savePushSubscription({ endpoint: sub.endpoint, p256dh: keys.p256dh, auth: keys.auth });
-      if (res.ok) { setEnabled(true); toast.success("Notifications enabled on this device."); }
+      if (res.ok) { setEnabled(true); onEnabled?.(); toast.success("Notifications enabled on this device."); }
       else toast.error("Couldn't save the subscription.");
     } catch {
       toast.error("Couldn't enable notifications.");
