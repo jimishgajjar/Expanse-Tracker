@@ -24,6 +24,7 @@ export function NotificationsToggle({ onEnabled }: { onEnabled?: () => void }) {
   const supported = useSyncExternalStore(subscribeSupport, getSupport, () => null);
   const [enabled, setEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
 
   useEffect(() => {
     const ok = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && !!VAPID;
@@ -35,13 +36,27 @@ export function NotificationsToggle({ onEnabled }: { onEnabled?: () => void }) {
   }, []);
 
   async function enable() {
-    setBusy(true);
+    setBusy(true); setProblem("");
     try {
       const reg = await navigator.serviceWorker.register("/sw.js");
       await navigator.serviceWorker.ready;
       const perm = await Notification.requestPermission();
-      if (perm !== "granted") { toast.error("Notifications were blocked in this browser."); return; }
-      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(VAPID!) as BufferSource });
+      if (perm !== "granted") {
+        setProblem(perm === "denied"
+          ? "This browser is blocking notifications for this site. Press the icon beside the web address, set Notifications to Allow, then try again."
+          : "Notifications are still off because the browser’s question wasn’t answered. Try again and press Allow. If no question appears, press the icon beside the web address and allow notifications there.");
+        return;
+      }
+      let sub: PushSubscription;
+      try {
+        sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(VAPID!) as BufferSource });
+      } catch {
+        // Brave ships with its push service switched off, so subscribing fails even after Allow.
+        setProblem("brave" in navigator
+          ? "Brave has its notification service turned off. Open brave://settings/privacy, turn on “Use Google services for push messaging”, restart Brave, then try again."
+          : "This browser couldn’t connect to its notification service. Check your connection and try again.");
+        return;
+      }
       const keys = sub.toJSON().keys;
       if (!keys?.p256dh || !keys?.auth) { toast.error("Couldn't read subscription keys."); return; }
       const res = await savePushSubscription({ endpoint: sub.endpoint, p256dh: keys.p256dh, auth: keys.auth });
@@ -74,8 +89,11 @@ export function NotificationsToggle({ onEnabled }: { onEnabled?: () => void }) {
   }
 
   return (
+    <div className="space-y-2">
     <Button type="button" variant="outline" size="sm" className="w-full" onClick={enabled ? disable : enable} disabled={busy || supported === null}>
       {enabled ? <><BellOff className="size-4" /> Turn off notifications on this device</> : <><Bell className="size-4" /> Enable phone / desktop notifications</>}
     </Button>
+    <p role="status" className="text-xs text-destructive empty:hidden">{problem}</p>
+    </div>
   );
 }
