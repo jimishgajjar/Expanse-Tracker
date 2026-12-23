@@ -33,7 +33,7 @@ The household green stays; everything around it is lighter. Where an older secti
 - **Type:** Figtree for everything, tabular figures in money columns. No second typeface.
 - **Shape:** panels 20px, deep green panels 24px, menu items 12px, buttons and switches fully round. Panels have no outline in light mode; dark mode keeps a hairline (`--panel-edge`) because the surfaces are close in tone.
 - **Lime** is a fill or a line, never text on a light ground. One lime control per page area: Add.
-- **Menu:** on a computer a 76px rail of icons (`.nav-rail`). Pointing at it or reaching it by keyboard opens it over the page to show names. Touch screens wider than 1024px keep it open. Every name is always in the page for screen readers. The More page on phones shows full names.
+- **Menu:** on a computer a side menu (`side-menu.tsx`) that is either open with names (248px) or slim with icons (76px). The button at its top or Ctrl+B switches it and the choice is remembered on that browser; it never opens by itself over the page. Until someone chooses, screens from 1280px and touch screens start open. Slim icons show their name beside them when pointed at or focused. "Manage" and "Your accounts" fold; the current page stays visible in a folded group. Brand, Add and Settings stay fixed while the links scroll. The More page on phones shows full names.
 - **Motion:** `.settle` on figures and `.grow-x` on bars when the period changes. Both are off for reduced motion.
 - **Guilloche** (`components/guilloche.tsx`) is only the engraving on a drawn credit card.
 

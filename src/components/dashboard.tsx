@@ -49,6 +49,7 @@ import { OverviewTab } from "@/components/overview-tab";
 import { PositionSummary } from "./position-summary";
 import { CardsPage } from "./cards-manager";
 import { CardEmailsLink } from "./card-emails-link";
+import { SideMenu, SideMenuGroup } from "./side-menu";
 import { AdoptTimezone } from "./region-settings";
 import { CardBillAdvice } from "./card-bill-advice";
 import { OfflineOutbox } from "./offline-outbox";
@@ -291,44 +292,36 @@ export function Dashboard({
         >
           Skip to content
         </a>
-        <aside className="nav-rail fixed inset-y-0 left-0 z-30 hidden flex-col px-3 py-4 lg:flex">
-          <div className="mb-3 flex items-center gap-3 px-2.5">
-            <BrandMark className="size-8 shrink-0 text-brand" />
-            <div className="nav-rail-name">
-              <span className="block truncate text-base font-semibold tracking-tight text-foreground">Expense Tracker</span>
-              <span className="block truncate text-xs text-muted-foreground">{workspaceName}</span>
-            </div>
-          </div>
-          {canEdit && (
-            <div className="mb-3">
-              <TransactionDialog
-                accounts={liveAccounts}
-                categories={categories}
-                trigger={
-                  <button type="button" className="nav-item add-button cursor-pointer">
-                    <Plus />
-                    <span className="nav-rail-name">Add transaction</span>
-                  </button>
-                }
-              />
-            </div>
+        <SideMenu
+          subtitle={workspaceName}
+          action={canEdit && (
+            <TransactionDialog
+              accounts={liveAccounts}
+              categories={categories}
+              trigger={
+                <button type="button" className="nav-item add-button cursor-pointer">
+                  <Plus />
+                  <span className="nav-rail-name">Add transaction</span>
+                </button>
+              }
+            />
           )}
-          {navigation}
-          <div aria-hidden className="mx-3 my-2.5 h-px shrink-0 bg-border" />
-          <div className="grid gap-1">{tools}</div>
-          <div className="mt-auto grid shrink-0 gap-1 pt-3">
+          footer={<>
             {navButton("settings")}
             <InstallAppButton />
             <form action={logout}>
-              <button type="submit" title={`Log out ${userEmail}`} className="nav-item cursor-pointer hover:bg-negative/10 hover:text-negative">
+              <button type="submit" data-tip="Log out" className="nav-item cursor-pointer hover:bg-negative/10 hover:text-negative">
                 <LogOut />
                 <span className="nav-rail-name">
                   Log out <span className="text-xs font-normal text-muted-foreground">{userEmail}</span>
                 </span>
               </button>
             </form>
-          </div>
-        </aside>
+          </>}
+        >
+          {navigation}
+          <SideMenuGroup id="manage" name="Manage">{tools}</SideMenuGroup>
+        </SideMenu>
         <div className="rail-offset">
           <header className="pt-safe">
             <div className="mx-auto flex h-14 max-w-[1320px] items-center justify-between gap-3 px-4 sm:px-6 xl:px-8">

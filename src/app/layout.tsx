@@ -7,6 +7,7 @@ import { householdFeaturesEnabled } from "@/lib/household-features";
 import { merchantRulesEnabled } from "@/lib/merchant-rule-feature";
 import { ServiceWorkerRegister } from "@/components/service-worker-register";
 import { DensityPreference } from "@/components/display-density";
+import { MENU_SCRIPT } from "@/lib/menu-state";
 import { Toaster } from "@/components/ui/sonner";
 
 // One clean sans for everything, headline balances included. latin-ext carries the rupee sign.
@@ -42,6 +43,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     >
       {/* Browser extensions add attributes to <body>; this covers only its own attributes. */}
       <body suppressHydrationWarning className="min-h-full bg-background text-foreground">
+        {/* Sets the side menu width before the first paint, so it never jumps on load. */}
+        <script dangerouslySetInnerHTML={{ __html: MENU_SCRIPT }} />
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
           <PreviewFeatures rules={merchantRulesEnabled()} comments={householdFeaturesEnabled()}>{children}</PreviewFeatures>
           <DensityPreference />
