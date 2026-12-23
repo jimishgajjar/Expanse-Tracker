@@ -15,6 +15,9 @@ type Audience =
   | {topic:"invitation"; recipient:string; membershipCreated:string}
   | {topic:"mention"; comment:string};
 
+/** What the providers said about one notice. "Accepted" means handed over, not yet read. */
+export type DeliveryReport = { email:{accepted:number;failed:number}; push:{accepted:number;failed:number} };
+
 export type Notice = Audience & {
   /** Send to this member alone, for a test they asked for. They must still have the topic turned on. */
   only?: string;
@@ -24,7 +27,7 @@ export type Notice = Audience & {
 
 /** Select a fresh audience per channel, including when queued notices are flushed later.
  * Returns the number of eligible destinations. Provider delivery remains best-effort. */
-export async function notifyWorkspace(workspace: string, notice: Notice): Promise<number> {
+export async function notifyWorkspace(workspace: string, notice: Notice, report?: DeliveryReport): Promise<number> {
   if (isPersonalLedger(workspace)) return 0;
   const preview = personalPreviewEnabled();
   let count = 0;
@@ -58,7 +61,8 @@ export async function notifyWorkspace(workspace: string, notice: Notice): Promis
         detail:notice.detail, cta:base ? {label:notice.ctaLabel ?? "Open Expense Tracker",url:base + (notice.url ?? "/")} : undefined,
         footnote:"You selected email for this notification in Settings.",
       });
-      await Promise.allSettled(emails.map(({email}) => sendEmail(email,notice.title,html)));
+      const sent = await Promise.allSettled(emails.map(({email}) => sendEmail(email,notice.title,html)));
+      if (report) for (const s of sent) report.email[s.status === "fulfilled" && s.value ? "accepted" : "failed"]++;
     }
     if (preview || emailConfigured()) count += emails.length;
 
@@ -71,6 +75,7 @@ export async function notifyWorkspace(workspace: string, notice: Notice): Promis
       const payload = {title:topicLabels[notice.topic],body:"Open Expense Tracker to review your household update.",url:notice.url,tag:notice.tag};
       await Promise.allSettled(eligible.map(async sub => {
         const result = await sendPushToSub(sub,payload,workspace);
+        if (report) report.push[result.ok ? "accepted" : "failed"]++;
         if (result.gone) await db.delete(devices).where(and(eq(devices.id,sub.id),eq(devices.userId,sub.userId),eq(devices.p256dh,sub.p256dh),eq(devices.auth,sub.auth)));
       }));
     }

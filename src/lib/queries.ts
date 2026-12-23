@@ -10,7 +10,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { addMonths, differenceInCalendarDays, format, parseISO, startOfMonth } from "date-fns";
 import { postRecurringOccurrences } from "./recurring-posting";
 import { getDb } from "./db";
-import { accounts, appSettings, budgets, categories, goals, invitations, recurring, splits, tags, transactionTags, transactions, transfers, users, workspaceMembers, workspaces } from "./db/schema";
+import { accounts, appSettings, budgets, categories, goals, invitations, notificationPreferences, recurring, splits, tags, transactionTags, transactions, transfers, users, workspaceMembers, workspaces } from "./db/schema";
 import { CURRENCIES, DEFAULT_CURRENCY_CODE, findCurrencyByCode } from "./currencies";
 import { todayISO } from "./dates";
 import { countryOfCurrency } from "./card-look";
@@ -167,6 +167,10 @@ async function materialize(rules: RecurringRow[]): Promise<{ created: number; no
   // "Today" is the tracker's own date, so a bill posts on the right day wherever it is used.
   const zones = new Map((await db.select({ id: appSettings.workspaceId, zone: appSettings.timezone }).from(appSettings)
     .where(inArray(appSettings.workspaceId, [...new Set(rules.map((r) => r.workspaceId))]))).map((z) => [z.id, z.zone]));
+  // A reminder is used up only where someone will get it: turning reminders on later still
+  // covers a bill that is already close.
+  const listening = new Set((await db.selectDistinct({ id: notificationPreferences.workspaceId }).from(notificationPreferences)
+    .where(eq(notificationPreferences.topic, "upcoming"))).map((p) => p.id));
   const fallback = todayISO();
   const symCache = new Map<string, string>();
   const nameCache = new Map<string, string>();
@@ -228,7 +232,7 @@ async function materialize(rules: RecurringRow[]): Promise<{ created: number; no
 
     // 2) Remind ahead of the next due date — once per date (deduped via lastRemindedFor).
     const ended = (!!r.endDate && next > r.endDate) || (r.maxOccurrences != null && count >= r.maxOccurrences);
-    if (r.alertsEnabled && !ended && r.lastRemindedFor !== next) {
+    if (r.alertsEnabled && !ended && r.lastRemindedFor !== next && listening.has(r.workspaceId)) {
       const daysUntil = differenceInCalendarDays(parseISO(next), parseISO(today));
       if (daysUntil >= 0 && daysUntil <= r.remindDaysBefore) {
         const claimed = await db.update(recurring).set({ lastRemindedFor: next })

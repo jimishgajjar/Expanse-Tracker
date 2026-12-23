@@ -17,7 +17,7 @@ vi.mock("../email",()=>({emailConfigured:()=>true,sendEmail:state.mail}));
 vi.mock("../push",()=>({sendPushToSub:state.push,pushConfigured:()=>true}));
 
 import { GET, PATCH } from "@/app/api/mobile/notification-preferences/route";
-import { notifyInvitation, notifyWorkspace, type Notice } from "../notify";
+import { notifyInvitation, notifyWorkspace, type DeliveryReport, type Notice } from "../notify";
 import { inviteMember } from "../sharing";
 import { acceptPendingInvites } from "../verify";
 import { postComment, removeComment } from "../transaction-comments";
@@ -117,6 +117,28 @@ it("never delivers from private trackers and exercises preview routing without c
   // A test reminder goes only to the person who asked, and only if they have the topic turned on.
   expect(await notifyWorkspace("home",{...notice,only:"a"})).toBe(2);
   expect(await notifyWorkspace("home",{...notice,only:"b"})).toBe(0);
+});
+
+it("reports what the email and push services accepted or refused",async()=>{
+  await opt("upcoming","email");await opt("upcoming","push");
+  const blank=():DeliveryReport=>({email:{accepted:0,failed:0},push:{accepted:0,failed:0}});
+  state.mail.mockResolvedValue(true);
+  const good=blank();await notifyWorkspace("home",notice,good);
+  expect(good).toEqual({email:{accepted:1,failed:0},push:{accepted:1,failed:0}});
+  state.mail.mockResolvedValue(false);state.push.mockResolvedValue({ok:false,gone:false});
+  const bad=blank();await notifyWorkspace("home",notice,bad);
+  expect(bad).toEqual({email:{accepted:0,failed:1},push:{accepted:0,failed:1}});
+});
+
+it("keeps a bill reminder until someone has reminders on",async()=>{
+  const tomorrow=format(addDays(new Date(),1),"yyyy-MM-dd");
+  await pg.query("INSERT INTO recurring(id,workspace_id,type,amount,frequency,next_date,alerts_enabled) VALUES ('later','home','expense',9,'monthly',$1,true)",[tomorrow]);
+  try {
+    expect(await processRecurring()).toEqual([]);
+    await opt("upcoming","email");
+    expect((await processRecurring()).map(n=>n.notice.topic)).toEqual(["upcoming"]);
+    expect(await processRecurring()).toEqual([]);
+  } finally { await pg.exec("DELETE FROM recurring WHERE id='later'"); }
 });
 
 it("uses the invitee's account choice from another household, once per new grant",async()=>{

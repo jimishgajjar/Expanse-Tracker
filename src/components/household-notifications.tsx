@@ -24,9 +24,15 @@ function NotificationChoices({workspace}: {workspace:string}) {
     setBusy(true); setTest("");
     try {
       const result = await sendTestReminder();
-      setTest(!result.ok ? result.error : result.sent
-        ? `Sent to ${result.sent} ${result.sent === 1 ? "place" : "places"}. It can take a minute to arrive; check your spam folder too.`
-        : "Nothing was sent. Turn on Email or Push for “Upcoming bills, card payments and income” above, then try again. Push also needs notifications enabled on this device.");
+      if (!result.ok) { setTest(result.error); return; }
+      const {email,push} = result.report;
+      const lines = [
+        email.accepted && "Email sent. It can take a minute to arrive; check your spam folder too.",
+        email.failed && "The email could not be sent. The email service refused it.",
+        push.accepted && `Notification sent to ${push.accepted} ${push.accepted === 1 ? "device" : "devices"}.`,
+        push.failed && `${push.failed} ${push.failed === 1 ? "device" : "devices"} could not be reached. Turn notifications off and on again there.`,
+      ].filter(Boolean);
+      setTest(lines.length ? lines.join(" ") : "Nothing was sent. Turn on Email or Push for “Upcoming bills, card payments and income” above, then try again. Push also needs notifications enabled on this device.");
     } catch { setTest("Couldn’t send the test. Check your connection and try again."); }
     finally { setBusy(false); }
   }
@@ -55,7 +61,15 @@ function NotificationChoices({workspace}: {workspace:string}) {
   if (error) return <div className="space-y-2 text-xs"><p role="alert">{error}</p><button type="button" className="text-brand underline"
     onClick={() => {setError("");setData(undefined);setAttempt(n => n+1);}}>Reload choices</button></div>;
   if (!data) return <p role="status" className="text-xs text-muted-foreground">Loading your choices…</p>;
+  const upcoming = data.choices.find(row => row.topic === "upcoming");
+  const off = upcoming && !upcoming.email && !upcoming.push;
   return <div className="space-y-3">
+    {off && <div className="space-y-2 rounded-lg border border-border bg-muted/50 p-3">
+      <p className="text-sm font-medium">Bill reminders are off</p>
+      <p className="text-xs text-muted-foreground">Get a message before bills and card payments are due.</p>
+      {data.emailVerified && <button type="button" disabled={busy} onClick={() => void save("upcoming","email",true)}
+        className="inline-flex min-h-9 items-center rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground disabled:opacity-50">Email me before bills are due</button>}
+    </div>}
     <p className="text-xs text-muted-foreground">Invitation choices apply across your account. Other choices apply only to this household. Mentions notify you when someone selects you in a shared transaction comment.</p>
     <table className="w-full text-left text-xs">
       <caption className="sr-only">Your reminders and delivery channels</caption>
@@ -71,7 +85,7 @@ function NotificationChoices({workspace}: {workspace:string}) {
     </table>
     {!data.emailVerified && <p className="text-xs text-muted-foreground">Verify your account email to receive email updates.</p>}
     <p className="text-xs text-muted-foreground">{data.preview ? "Local preview saves these choices without sending email or push." : "Push uses the devices you enable. Lock-screen notices keep amounts and account details private."}</p>
-    <NotificationsToggle />
+    <NotificationsToggle onEnabled={() => { if (!data.choices.some(row => row.push)) void save("upcoming","push",true); }} />
     <div className="space-y-1.5">
       <button type="button" disabled={busy} onClick={() => void sendTest()} className="inline-flex min-h-9 items-center rounded-lg border border-border px-3 text-xs font-medium hover:bg-muted disabled:opacity-50">Send me a test reminder</button>
       {test && <p role="status" className="text-xs text-muted-foreground">{test}</p>}
