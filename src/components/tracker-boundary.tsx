@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { SCOPE_CHECK_PATH } from "@/lib/tracker-view";
+import { markTabOpened, tabOpened } from "@/lib/tab-opened";
 
 const TrackerReady = createContext(false);
 export function useTrackerReady() {
@@ -13,6 +14,9 @@ export function TrackerBoundary({ viewKey, children }: { viewKey: string; childr
   useEffect(() => {
     let latest = 0;
     let controller: AbortController | undefined;
+    // Whether the person touched the page since the last check: that keeps the PIN from being asked again.
+    let active = true;
+    const touched = () => { active = true; };
     const root = document.documentElement;
     if (root.dataset.trackerDocument && root.dataset.trackerDocument !== viewKey) {
       root.setAttribute("data-tracker-locked", "");
@@ -20,6 +24,8 @@ export function TrackerBoundary({ viewKey, children }: { viewKey: string; childr
       return;
     }
     root.dataset.trackerDocument = viewKey;
+    // The PIN screen shows nothing private, and it is where a new tab is sent to wait.
+    if (location.pathname === "/unlock") return;
     function lock() {
       latest++;
       controller?.abort();
@@ -34,11 +40,21 @@ export function TrackerBoundary({ viewKey, children }: { viewKey: string; childr
       controller = probe;
       const request = ++latest;
       const timeout = window.setTimeout(() => probe.abort(), 8000);
+      const query = new URLSearchParams();
+      if (!tabOpened()) query.set("tab", "new");
+      if (active) query.set("active", "1");
+      active = false;
       try {
-        const res = await fetch(SCOPE_CHECK_PATH, { cache: "no-store", signal: probe.signal });
+        const res = await fetch(`${SCOPE_CHECK_PATH}?${query}`, { cache: "no-store", signal: probe.signal });
         if (!res.ok) throw Error();
         const current = await res.json();
-        if (request !== latest) return;
+        if (request !== latest && !current.locked) return;
+        if (current.locked) {
+          lock();
+          location.replace(`/unlock?${new URLSearchParams({ next: location.pathname + location.search })}`);
+          return;
+        }
+        markTabOpened();
         if (current.viewKey !== viewKey) {
           lock();
           location.replace("/");
@@ -64,12 +80,15 @@ export function TrackerBoundary({ viewKey, children }: { viewKey: string; childr
     window.addEventListener("focus", resume);
     window.addEventListener("online", resume);
     window.addEventListener("storage", storage);
+    const signs = ["pointerdown", "pointermove", "keydown", "wheel", "touchstart"] as const;
+    signs.forEach((name) => document.addEventListener(name, touched, { passive: true }));
     void check(true);
     const poll = window.setInterval(() => { if (!document.hidden) void check(false); }, 15000);
     return () => {
       latest++;
       controller?.abort();
       window.clearInterval(poll);
+      signs.forEach((name) => document.removeEventListener(name, touched));
       document.removeEventListener("visibilitychange", resume);
       window.removeEventListener("pageshow", resume);
       window.removeEventListener("pagehide", lock);

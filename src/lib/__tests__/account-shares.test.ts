@@ -23,7 +23,7 @@ vi.mock("next/headers",()=>({cookies:async()=>({get:()=>undefined}),headers:asyn
 async function client(actor:string, workspace:string) {
   const token = await createApiSession(actor,workspace);
   const headers = new Headers({authorization:"Bearer "+token,host:"localhost",origin:"http://localhost","content-type":"application/json"});
-  const {viewKey} = await context.run(headers,async()=> (await checkView()).json());
+  const {viewKey} = await context.run(headers,async()=> (await checkView(new Request("http://localhost/api/tracker-view"))).json());
   headers.set(VIEW_HEADER,viewKey);
   return {
     get:(query:Record<string,string>={})=>context.run(headers,()=>GET(new Request("http://localhost/api/account-shares?"+new URLSearchParams(query),{headers}))),

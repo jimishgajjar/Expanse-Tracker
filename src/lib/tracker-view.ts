@@ -10,5 +10,5 @@ export function requiresTrackerView(path: string, method: string) {
   }
   if (method === "GET" || method === "HEAD" || method === "OPTIONS") return false;
   if (path.startsWith("/api/cron/")) return false;
-  return !["/login", "/signup", "/forgot", "/reset", "/verify"].includes(path);
+  return !["/login", "/unlock", "/signup", "/forgot", "/reset", "/verify"].includes(path);
 }

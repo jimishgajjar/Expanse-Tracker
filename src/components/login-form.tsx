@@ -11,12 +11,13 @@ import {
 } from "lucide-react";
 import { login } from "@/lib/auth";
 import { AuthHeading } from "@/components/auth-heading";
+import { GoogleButton } from "@/components/google-button";
 import { FormError } from "@/components/form-error";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-export function LoginForm({ next }: { next: string }) {
+export function LoginForm({ next, google = false, problem }: { next: string; google?: boolean; problem?: string }) {
   const [error, action, pending] = useActionState(login, undefined);
   const [showPassword, setShowPassword] = useState(false);
 
@@ -26,6 +27,9 @@ export function LoginForm({ next }: { next: string }) {
         title="Welcome back"
         sub="Enter your email and password to access your personal ledger."
       />
+
+      {problem && !error && <FormError>{problem}</FormError>}
+      {google && <GoogleButton next={next} />}
 
       <form action={action} className="space-y-4">
         <input type="hidden" name="next" value={next} />

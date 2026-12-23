@@ -12,12 +12,13 @@ import {
 } from "lucide-react";
 import { signup } from "@/lib/auth";
 import { AuthHeading } from "@/components/auth-heading";
+import { GoogleButton } from "@/components/google-button";
 import { FormError } from "@/components/form-error";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-export function SignupForm() {
+export function SignupForm({ google = false }: { google?: boolean }) {
   const [error, action, pending] = useActionState(signup, undefined);
   const [showPassword, setShowPassword] = useState(false);
 
@@ -27,6 +28,8 @@ export function SignupForm() {
         title="Create an account"
         sub="Start tracking your money with a calm, private ledger."
       />
+
+      {google && <GoogleButton />}
 
       <form action={action} className="space-y-4">
         <div className="space-y-1.5">

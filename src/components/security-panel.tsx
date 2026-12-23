@@ -7,10 +7,11 @@ import { KeyRound, LaptopMinimal, ShieldCheck, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FormError } from "./form-error";
+import { PinLock } from "./pin-lock";
 import { finishTwoStep, securityOverview, signOutDevice, startTwoStep, stopTwoStep } from "@/lib/security-actions";
 import type { DeviceSession } from "@/lib/devices";
 
-type Overview = { mfa: { enabled: boolean; recoveryLeft: number; available: boolean }; sessions: DeviceSession[] };
+type Overview = { mfa: { enabled: boolean; recoveryLeft: number; available: boolean }; pin: { on: boolean; recent: boolean }; sessions: DeviceSession[] };
 
 const ago = (iso: string) => {
   const mins = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
@@ -26,7 +27,7 @@ export function SecurityPanel() {
   const [data, setData] = useState<Overview | null>(null);
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
-  const load = () => securityOverview().then((r) => (r.ok ? setData({ mfa: r.mfa, sessions: r.sessions }) : setError(r.error)))
+  const load = () => securityOverview().then((r) => (r.ok ? setData({ mfa: r.mfa, pin: r.pin, sessions: r.sessions }) : setError(r.error)))
     .catch(() => setError("Couldn't load your sign-in security. Check your connection and reload the page."));
   useEffect(() => { void load(); }, []);
 
@@ -36,7 +37,7 @@ export function SecurityPanel() {
         <span className="grid size-8 place-items-center rounded-lg bg-brand/10 text-brand"><ShieldCheck className="size-4" aria-hidden /></span>
         <div>
           <h2 id="security-title" className="text-base font-semibold">Sign-in security</h2>
-          <p className="text-xs text-muted-foreground">Two-step sign-in, and every device that is signed in to your account.</p>
+          <p className="text-xs text-muted-foreground">Your PIN, two-step sign-in, and every device that is signed in to your account.</p>
         </div>
       </div>
       {recoveryUsed && (
@@ -48,6 +49,7 @@ export function SecurityPanel() {
         <p className="px-4 py-6 text-sm text-muted-foreground sm:px-5">{error || "Loading…"}</p>
       ) : (
         <div className="divide-y divide-border">
+          <PinLock pin={data.pin} onChange={load} />
           <TwoStep mfa={data.mfa} onChange={load} />
           <div className="px-4 py-4 sm:px-5">
             <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">

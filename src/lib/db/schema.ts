@@ -366,6 +366,25 @@ export const sessions = pgTable("sessions", {
   deviceId: text("device_id"),
   userAgent: text("user_agent"),
   lastSeenAt: timestamp("last_seen_at"),
+  // Added in 0043: when the PIN was last entered, when the person was last active, wrong tries.
+  pinOkAt: timestamp("pin_ok_at"),
+  pinSeenAt: timestamp("pin_seen_at"),
+  pinTries: integer("pin_tries").notNull().default(0),
+});
+
+// A short PIN asked for when the web app is opened again. Stored as a salted hash.
+export const userPins = pgTable("user_pins", {
+  userId: text("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  pinHash: text("pin_hash").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+// The Google account that can sign in as this user.
+export const userGoogle = pgTable("user_google", {
+  googleId: text("google_id").primaryKey(),
+  userId: text("user_id").notNull().unique().references(() => users.id, { onDelete: "cascade" }),
+  email: text("email").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
 export const passwordResets = pgTable("password_resets", {

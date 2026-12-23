@@ -7,6 +7,7 @@ import { rateLimit, retryMessage } from "./rate-limit";
 import { beginEnrolment, confirmEnrolment, disableMfa, mfaState } from "./mfa";
 import { endSessions, listSessions, type DeviceSession } from "./devices";
 import { mfaAvailable } from "./totp";
+import { hasPin, signedInRecently } from "./pin";
 
 type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 
@@ -22,12 +23,12 @@ const failure = (e: unknown): { ok: false; error: string } => ({
     : e instanceof Error ? e.message : "Something went wrong",
 });
 
-export async function securityOverview(): Promise<Result<{ mfa: { enabled: boolean; recoveryLeft: number; available: boolean }; sessions: DeviceSession[] }>> {
+export async function securityOverview(): Promise<Result<{ mfa: { enabled: boolean; recoveryLeft: number; available: boolean }; pin: { on: boolean; recent: boolean }; sessions: DeviceSession[] }>> {
   try {
     const s = await me();
     const db = await getDb();
-    const [mfa, sessions] = await Promise.all([mfaState(db, s.user.id), listSessions(db, s.user.id, s.sessionId)]);
-    return { ok: true, mfa: { ...mfa, available: mfaAvailable() }, sessions };
+    const [mfa, sessions, on, recent] = await Promise.all([mfaState(db, s.user.id), listSessions(db, s.user.id, s.sessionId), hasPin(db, s.user.id), signedInRecently(db, s.sessionId)]);
+    return { ok: true, mfa: { ...mfa, available: mfaAvailable() }, pin: { on, recent }, sessions };
   } catch (e) { return failure(e); }
 }
 

@@ -192,7 +192,10 @@ it("selects the old migration journal for pre-release backups, retaining the new
   const cards=[...trust,"card_details"];
   expect(JSON.parse(readFileSync(join(backupMigrationsForTables("./drizzle",cards),"meta/_journal.json"),"utf8")).entries.at(-1).tag).toBe("0040_card_extras");
   expect(()=>backupMigrationsForTables("./drizzle",[...cards,"gmail_connections"])).toThrow(/Incomplete/);
-  expect(backupMigrationsForTables("./drizzle",[...cards,"gmail_connections","email_entries"])).toBe("./drizzle");
+  const mail=[...cards,"gmail_connections","email_entries"];
+  expect(JSON.parse(readFileSync(join(backupMigrationsForTables("./drizzle",mail),"meta/_journal.json"),"utf8")).entries.at(-1).tag).toBe("0042_gmail_many");
+  expect(()=>backupMigrationsForTables("./drizzle",[...mail,"user_pins"])).toThrow(/Incomplete/);
+  expect(backupMigrationsForTables("./drizzle",[...mail,"user_pins","user_google"])).toBe("./drizzle");
 },60000);
 
 it("backs up every table in the schema",()=>{
