@@ -363,27 +363,47 @@
 .nav-item-active > svg { color: var(--mint-foreground); }
 .nav-item:hover:is(.nav-item-active) { background: var(--mint); }
 
-/* Slim menu: icons only, and the names slide out when it is pointed at or reached by keyboard.
-   Touch screens cannot point, so there it stays open. */
-:root { --rail: 15rem; }
-@media (hover: hover) { :root { --rail: 4.75rem; } }
+/* Side menu: full names, or icons only. The button in it (or Ctrl+B) switches, and the choice is
+   remembered on <html data-menu> (see lib/menu-state.ts). It never opens over the page by itself. */
+:root { --rail: 15.5rem; }
+:root[data-menu="slim"] { --rail: 4.75rem; }
 .nav-rail {
   width: var(--rail);
-  overflow: hidden auto;
-  scrollbar-width: none;
+  overflow: hidden;
   background: var(--sidebar);
-  transition: width 220ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 220ms;
+  transition: width 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
-.nav-rail::-webkit-scrollbar { display: none; }
+.nav-rail-head { display: flex; flex-shrink: 0; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 12px 14px 22px; }
+.nav-toggle { display: grid; flex-shrink: 0; place-items: center; width: 36px; height: 36px; border-radius: 10px; color: var(--muted-foreground); cursor: pointer; transition: background-color 160ms, color 160ms; }
+.nav-toggle:hover { background: var(--muted); color: var(--foreground); }
+.nav-toggle > svg { width: 20px; height: 20px; }
+.nav-rail-scroll { flex: 1; min-height: 0; overflow: hidden auto; padding: 0 12px 12px; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.nav-rail-foot { display: grid; flex-shrink: 0; gap: 4px; padding: 10px 12px 14px; border-top: 1px solid var(--border); }
 .nav-rail .nav-item { min-height: 38px; gap: 14px; padding: 8px 16px; overflow: hidden; white-space: nowrap; }
 .nav-rail .nav-item > svg { width: 20px; height: 20px; flex-shrink: 0; }
+.nav-rail :is(.nav-item, .nav-group-name, .nav-rail-head a):focus-visible { outline-offset: -2px; }
 .nav-rail-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: opacity 160ms; }
-@media (hover: hover) {
-  .nav-rail:not(:hover):not(:has(:focus-visible)) .nav-rail-name { opacity: 0; }
-  .nav-rail:is(:hover, :has(:focus-visible)) { width: 16.5rem; box-shadow: 0 24px 60px -20px rgb(6 40 29 / 0.35); }
-  .nav-rail:hover { transition-delay: 90ms; }
+.nav-dot { display: none; }
+.nav-group { margin-top: 14px; }
+.nav-group-name { display: flex; width: 100%; min-height: 32px; align-items: center; justify-content: space-between; padding: 4px 16px; border-radius: 10px; font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--muted-foreground); cursor: pointer; transition: color 160ms; }
+.nav-group-name:hover { color: var(--foreground); }
+.nav-group-name > svg { width: 16px; height: 16px; transition: transform 160ms; }
+.nav-group-name[aria-expanded="false"] > svg { transform: rotate(-90deg); }
+.nav-group-links { display: grid; gap: 4px; }
+:root:not([data-menu="slim"]) {
+  &[data-menu-closed~="manage"] [data-group="manage"] .nav-item:not([aria-current="page"]),
+  &[data-menu-closed~="accounts"] [data-group="accounts"] .nav-item:not([aria-current="page"]) { display: none; }
 }
-.rail-offset { min-width: 0; }
+:root[data-menu="slim"] {
+  .nav-rail-head { flex-direction: column; padding: 14px 0 10px; }
+  .nav-rail-title, .nav-group-name { display: none; }
+  .nav-rail .nav-rail-name { opacity: 0; }
+  .nav-rail-scroll { scrollbar-width: none; }
+  .nav-rail .nav-dot { display: block; }
+  .nav-group { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+}
+.nav-tip { position: fixed; z-index: 40; translate: 0 -50%; padding: 6px 10px; border-radius: 8px; background: var(--foreground); color: var(--background); font-size: 12px; font-weight: 500; white-space: nowrap; pointer-events: none; }
+.rail-offset { min-width: 0; transition: padding-left 220ms cubic-bezier(0.16, 1, 0.3, 1); }
 @media (min-width: 1024px) { .rail-offset { padding-left: var(--rail); } }
 
 /* The lime Add button: the one bright control on a page. */
