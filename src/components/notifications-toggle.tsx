@@ -5,17 +5,10 @@ import { toast } from "sonner";
 import { Bell, BellOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { savePushSubscription, removePushSubscription } from "@/lib/push-actions";
+import { deviceReady, signUpDevice } from "@/lib/push-device";
 
 const VAPID = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-
-function urlBase64ToUint8Array(base64: string): Uint8Array {
-  const padding = "=".repeat((4 - (base64.length % 4)) % 4);
-  const b64 = (base64 + padding).replace(/-/g, "+").replace(/_/g, "/");
-  const raw = atob(b64);
-  const out = new Uint8Array(raw.length);
-  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
-  return out;
-}
+const server = { save: savePushSubscription, remove: removePushSubscription };
 
 const subscribeSupport = () => () => {};
 const getSupport = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && !!VAPID;
@@ -30,9 +23,8 @@ export function NotificationsToggle({ onEnabled }: { onEnabled?: () => void }) {
     const ok = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && !!VAPID;
     if (!ok) return;
     navigator.serviceWorker.register("/sw.js")
-      .then((reg) => reg.pushManager.getSubscription())
-      // A browser can drop a temporary permission but keep the subscription, and then shows nothing.
-      .then((sub) => setEnabled(!!sub && Notification.permission === "granted"))
+      .then((reg) => deviceReady(reg, VAPID!, Notification.permission === "granted", server))
+      .then(setEnabled)
       .catch(() => {});
   }, []);
 
@@ -48,9 +40,9 @@ export function NotificationsToggle({ onEnabled }: { onEnabled?: () => void }) {
           : "Notifications are still off because the browser’s question wasn’t answered. Try again and press Allow. If no question appears, press the icon beside the web address and allow notifications there.");
         return;
       }
-      let sub: PushSubscription;
+      let saved: boolean;
       try {
-        sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(VAPID!) as BufferSource });
+        saved = await signUpDevice(reg, VAPID!, server);
       } catch {
         // Brave ships with its push service switched off, so subscribing fails even after Allow.
         setProblem("brave" in navigator
@@ -58,10 +50,7 @@ export function NotificationsToggle({ onEnabled }: { onEnabled?: () => void }) {
           : "This browser couldn’t connect to its notification service. Check your connection and try again.");
         return;
       }
-      const keys = sub.toJSON().keys;
-      if (!keys?.p256dh || !keys?.auth) { toast.error("Couldn't read subscription keys."); return; }
-      const res = await savePushSubscription({ endpoint: sub.endpoint, p256dh: keys.p256dh, auth: keys.auth });
-      if (res.ok) { setEnabled(true); onEnabled?.(); toast.success("Notifications enabled on this device."); }
+      if (saved) { setEnabled(true); onEnabled?.(); toast.success("Notifications enabled on this device."); }
       else toast.error("Couldn't save the subscription.");
     } catch {
       toast.error("Couldn't enable notifications.");
