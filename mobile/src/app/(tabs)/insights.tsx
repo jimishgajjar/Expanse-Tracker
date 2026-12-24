@@ -16,6 +16,8 @@ import { colors, fonts, kit } from "@/lib/theme";
 import type { Budget, NetWorthPoint } from "@/lib/types";
 import { FinancialPosition } from "@/components/financial-position";
 
+type Totals = { income: number; expense: number };
+
 export default function Insights() {
   const api = bindApi();
   const { data, loading, reload, money } = useApp();
@@ -27,7 +29,7 @@ export default function Insights() {
   const prevAnchor = shiftAnchor(range, anchor, -1);
   const cmp = useQuery({
     queryKey: ["range-totals", range, prevAnchor],
-    queryFn: () => api<{ totals: { income: number; expense: number } }>(`/analytics/range-totals?range=${range}&date=${prevAnchor}`),
+    queryFn: () => api<{ totals: Totals; soFar?: Totals | null; label?: string | null }>(`/analytics/range-totals?range=${range}&date=${prevAnchor}`),
     enabled: canNavigate(range),
   });
 
@@ -75,8 +77,11 @@ export default function Insights() {
 
   if (!data) return <Loading />;
   const prev = cmp.data?.totals;
-  const incomeDelta = prev && prev.income > 0 ? ((stats.income - prev.income) / prev.income) * 100 : null;
-  const expenseDelta = prev && prev.expense > 0 ? ((stats.expense - prev.expense) / prev.expense) * 100 : null;
+  // While the period is running, the server compares the same days of the one before.
+  const now = cmp.data?.soFar ?? stats;
+  const against = cmp.data?.label ?? "last";
+  const incomeDelta = prev && prev.income > 0 ? ((now.income - prev.income) / prev.income) * 100 : null;
+  const expenseDelta = prev && prev.expense > 0 ? ((now.expense - prev.expense) / prev.expense) * 100 : null;
   const max = stats.byCategory[0]?.amount ?? 1;
   const series = nw.data?.series ?? [];
   const budgets = bq.data?.budgets ?? [];
@@ -114,8 +119,8 @@ export default function Insights() {
         ) : null}
 
         <View style={{ flexDirection: "row", gap: 10, marginTop: 10 }}>
-          <Stat label="Income" value={money.money(stats.income)} delta={incomeDelta != null ? { pct: incomeDelta, good: incomeDelta >= 0 } : undefined} />
-          <Stat label="Spent" value={money.money(stats.expense)} delta={expenseDelta != null ? { pct: expenseDelta, good: expenseDelta <= 0 } : undefined} />
+          <Stat label="Income" value={money.money(stats.income)} delta={incomeDelta != null ? { pct: incomeDelta, good: incomeDelta >= 0, against } : undefined} />
+          <Stat label="Spent" value={money.money(stats.expense)} delta={expenseDelta != null ? { pct: expenseDelta, good: expenseDelta <= 0, against } : undefined} />
         </View>
         <Card style={{ marginTop: 10, gap: 14 }}>
           <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: 10 }}>
@@ -199,7 +204,7 @@ function Flow({ label, value, max, color }: { label: string; value: number; max:
   );
 }
 
-function Stat({ label, value, delta }: { label: string; value: string; delta?: { pct: number; good: boolean } }) {
+function Stat({ label, value, delta }: { label: string; value: string; delta?: { pct: number; good: boolean; against: string } }) {
   return (
     <Card style={{ flex: 1, minWidth: 0, gap: 4 }}>
       <Text style={s.cardLabel}>{label}</Text>
@@ -207,7 +212,7 @@ function Stat({ label, value, delta }: { label: string; value: string; delta?: {
       {delta ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
           <Feather name={delta.pct >= 0 ? "trending-up" : "trending-down"} size={14} color={delta.good ? colors.green : colors.red} />
-          <Text style={{ fontSize: 13, fontWeight: "500", color: delta.good ? colors.green : colors.red }}>{Math.abs(Math.round(delta.pct))}% vs last</Text>
+          <Text style={{ flexShrink: 1, fontSize: 13, fontWeight: "500", color: delta.good ? colors.green : colors.red }}>{Math.abs(Math.round(delta.pct))}% vs {delta.against}</Text>
         </View>
       ) : null}
     </Card>

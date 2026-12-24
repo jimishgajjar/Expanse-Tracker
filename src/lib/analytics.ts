@@ -12,7 +12,7 @@ import { addDays, addMonths, differenceInCalendarDays, format, getDaysInMonth, p
 import { getDb } from "./db";
 import { accounts, budgets, categories, transactions, users } from "./db/schema";
 import { getActiveWorkspaceId } from "./workspace";
-import { todayISO } from "./dates";
+import { todayISO, type ComparePeriod } from "./dates";
 
 /** How far back the trailing views (category matrix, monthly bars) look. */
 export const TRAILING_MONTHS = 12;
@@ -30,6 +30,8 @@ export type CategoryDelta = {
   color: string;
   kind: "income" | "expense";
   current: number;
+  /** `current` counted only up to today while the period is still running, to set against `previous`. */
+  soFar: number;
   previous: number;
   count: number;
 };
@@ -71,8 +73,8 @@ export type MemberSpend = { userId: string | null; name: string; expense: number
 export type AnalyticsData = {
   monthly: MonthTotal[];
   categoryDeltas: CategoryDelta[];
-  /** True when a previous comparable period exists (false for the "all time" range). */
-  hasPrevious: boolean;
+  /** What the deltas are compared with, such as "1–10 Nov". Null for "all time" and future periods. */
+  comparedWith: string | null;
   categoryMonthly: CategoryMonthly;
   budgets: BudgetAnalytics;
   daily: DayTotal[];
@@ -154,16 +156,17 @@ async function totalsByCategory(db: Awaited<ReturnType<typeof getDb>>, wid: stri
  *  number with no reference point. */
 export async function getCategoryDeltas(
   current: { start: string; end: string },
-  previous: { start: string; end: string } | null,
+  previous: ComparePeriod | null,
 ): Promise<CategoryDelta[]> {
   const wid = await getActiveWorkspaceId();
   if (!wid) return [];
   const db = await getDb();
 
-  const [meta, curRows, prevRows] = await Promise.all([
+  const [meta, curRows, prevRows, soFarRows] = await Promise.all([
     categoryMeta(db, wid),
     totalsByCategory(db, wid, current.start, current.end),
     previous ? totalsByCategory(db, wid, previous.start, previous.end) : Promise.resolve([]),
+    previous?.partial ? totalsByCategory(db, wid, current.start, previous.currentEnd) : null,
   ]);
 
   // Keyed by category *and* type: a transaction carries its own income/expense
@@ -174,7 +177,7 @@ export async function getCategoryDeltas(
     let row = out.get(key);
     if (!row) {
       const m = (categoryId && meta.get(categoryId)) || UNCATEGORISED;
-      row = { categoryId, name: m.name, icon: m.icon, color: m.color, kind, current: 0, previous: 0, count: 0 };
+      row = { categoryId, name: m.name, icon: m.icon, color: m.color, kind, current: 0, soFar: 0, previous: 0, count: 0 };
       out.set(key, row);
     }
     return row;
@@ -185,6 +188,7 @@ export async function getCategoryDeltas(
     row.current = num(r.total);
     row.count = num(r.n);
   }
+  for (const r of soFarRows ?? curRows) slot(r.categoryId, r.type).soFar = num(r.total);
   for (const r of prevRows) slot(r.categoryId, r.type).previous = num(r.total);
 
   return [...out.values()]
@@ -453,7 +457,7 @@ export async function getOpeningBalance(before: string): Promise<number> {
 /** One call for the whole Insights tab — every query runs concurrently. */
 export async function getAnalytics(
   current: { start: string; end: string },
-  previous: { start: string; end: string } | null,
+  previous: ComparePeriod | null,
 ): Promise<AnalyticsData> {
   const [monthly, categoryDeltas, categoryMonthly, budgetData, daily, members, openingBalance] = await Promise.all([
     getMonthlyTotals(),
@@ -467,7 +471,7 @@ export async function getAnalytics(
   return {
     monthly,
     categoryDeltas,
-    hasPrevious: previous !== null,
+    comparedWith: previous?.label ?? null,
     categoryMonthly,
     budgets: budgetData,
     daily,

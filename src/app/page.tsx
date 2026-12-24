@@ -7,12 +7,13 @@ import { pilotDatabase,pilotAvailable } from "@/lib/pilot-release";
 import { Dashboard } from "@/components/dashboard";
 import { DashboardSkeleton } from "@/components/dashboard-skeleton";
 import { getOverviewData } from "@/lib/overview-data";
-import { getRange, RANGE_TYPES, shiftAnchor, todayISO, type RangeType } from "@/lib/dates";
+import { getRange, RANGE_TYPES, todayISO, type RangeType } from "@/lib/dates";
 import {
   getAccountsWithBalances, getBudgetProgress, getCategories,
-  getRangeTotals, getRecurring, getSettings,
+  getComparison, getRecurring, getSettings,
   flushNotices, processRecurring,
 } from "@/lib/queries";
+import { todayIn } from "@/lib/regions";
 import { getCurrentUser, pinOwed } from "@/lib/session";
 import { getActiveWorkspace, getUserWorkspaces } from "@/lib/workspace";
 import { canEditSharedLedger, canManageSharing } from "@/lib/household-access";
@@ -87,7 +88,6 @@ async function DashboardData({
   if (!user) return <Landing />;
 
   const range = getRange(rangeType, anchor);
-  const prevRange = rangeType === "all" ? null : getRange(rangeType, shiftAnchor(rangeType, anchor, -1));
 
   // Materialise any due recurring rules before reading data, so a charge that
   // posts today shows up in this render. The resulting emails and web-push
@@ -107,17 +107,16 @@ async function DashboardData({
     <form action={logout}><button className="text-sm underline">Sign out</button></form>
   </main>;
 
-  const [accounts, overview, budgetProgress, recurring, prevTotals, finance, cardEmails] = await Promise.all([
+  const [accounts, overview, budgetProgress, recurring, comparison, finance, cardEmails] = await Promise.all([
     getAccountsWithBalances(),
     getOverviewData(range.start, range.end, rangeType),
     getBudgetProgress(), getRecurring(),
-    prevRange ? getRangeTotals(prevRange.start, prevRange.end) : Promise.resolve(null),
+    getComparison(rangeType, anchor, todayIn(settings.timezone)),
     financeDatabase().then(db=>db ? financeReport(db,{workspace:activeWorkspace.id,actor:user.id}):null),
     emailsWaiting(),
   ]);
 
   const totalBalance = recordedBalance(accounts);
-  const comparison = prevTotals ? { prevIncome: prevTotals.income, prevExpense: prevTotals.expense } : null;
 
   return (
     <Dashboard

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { addMonths, format, getDay, getDaysInMonth, parseISO } from "date-fns";
+import { addDays, addMonths, format, getDay, getDaysInMonth, parseISO } from "date-fns";
 import { ArrowUpRight } from "lucide-react";
 import { CategoryDonut } from "./category-donut";
 import { NetWorthChart } from "./net-worth-chart";
@@ -114,7 +114,7 @@ function SpendingCalendar({ daily, month }: { daily: DayTotal[]; month: string }
 
 function WhatChanged({ deltas, hasPrevious }: { deltas: CategoryDelta[]; hasPrevious: boolean }) {
   const { money } = useFormat();
-  const rows = deltas.filter((d) => d.kind === "expense").map((d) => ({ ...d, change: d.current - d.previous }))
+  const rows = deltas.filter((d) => d.kind === "expense").map((d) => ({ ...d, change: d.soFar - d.previous }))
     .filter((d) => Math.abs(d.change) >= 0.01).sort((a, b) => Math.abs(b.change) - Math.abs(a.change)).slice(0, 5);
   if (!hasPrevious) return <Nothing>Pick a day, week, month or year to compare it with the one before.</Nothing>;
   if (!deltas.some((d) => d.kind === "expense" && d.previous > 0)) return <Nothing>There’s no spending in the period before to compare with yet.</Nothing>;
@@ -224,7 +224,8 @@ function calendarMonth(analytics: AnalyticsData, rangeType: RangeType, date: str
   const wanted = rangeType === "day" || rangeType === "week" || rangeType === "month" ? date.slice(0, 7) : now;
   return `${wanted}-01` >= (analytics.daily[0]?.date ?? todayISO()) && wanted <= now ? wanted : now;
 }
-const changedNote = (rangeLabel: string, rangeEnd: string) => (rangeEnd > todayISO() ? `${rangeLabel} so far, against the whole period before` : `${rangeLabel} against the period before`);
+const changedNote = (rangeLabel: string, rangeEnd: string, comparedWith: string | null) =>
+  comparedWith ? `${rangeLabel}${rangeEnd > format(addDays(parseISO(todayISO()), 1), "yyyy-MM-dd") ? " so far" : ""}, compared with ${comparedWith}` : rangeLabel;
 const span = (monthly: MonthTotal[]) => monthly.length ? `${format(addMonths(parseISO(`${monthly.at(-1)!.key}-01`), -5), "MMMM")} to ${format(parseISO(`${monthly.at(-1)!.key}-01`), "MMMM yyyy")}` : undefined;
 const calendarNote = (month: string) => `${format(parseISO(`${month}-01`), "MMMM yyyy")} · the deeper the green, the more you spent`;
 
@@ -237,7 +238,7 @@ export function InsightPanels({ workspace, analytics, transactions, rangeType, r
     <div className="grid gap-4 lg:grid-cols-2">
       <Panel title="Income and spending" note={span(analytics.monthly)}><MonthsChart monthly={analytics.monthly} current={month} /></Panel>
       <Panel title="Spending calendar" note={calendarNote(month)}><SpendingCalendar daily={analytics.daily} month={month} /></Panel>
-      <Panel title="What changed" note={changedNote(rangeLabel, rangeEnd)}><WhatChanged deltas={analytics.categoryDeltas} hasPrevious={analytics.hasPrevious} /></Panel>
+      <Panel title="What changed" note={changedNote(rangeLabel, rangeEnd, analytics.comparedWith)}><WhatChanged deltas={analytics.categoryDeltas} hasPrevious={analytics.comparedWith !== null} /></Panel>
       <Panel title="Next 30 days" note="Your balance with known bills and income" action={{ href: "/?tab=planning#balance-forecast", label: "Forecast" }}><ForecastLine workspace={workspace} revision={transactions} /></Panel>
     </div>
   );
@@ -268,8 +269,8 @@ export function OverviewAnalysis({ workspace, transactions, rangeType, rangeLabe
         </Panel>
       </div>
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <Panel title="What changed" note={changedNote(rangeLabel, rangeEnd)}>
-          <WhatChanged deltas={analytics.categoryDeltas} hasPrevious={analytics.hasPrevious} />
+        <Panel title="What changed" note={changedNote(rangeLabel, rangeEnd, analytics.comparedWith)}>
+          <WhatChanged deltas={analytics.categoryDeltas} hasPrevious={analytics.comparedWith !== null} />
         </Panel>
         <Panel title="Budgets this month" note={`Day ${analytics.budgets.dayOfMonth} of ${analytics.budgets.daysInMonth}`} action={{ href: "/?tab=planning#monthly-budgets", label: "Limits" }}>
           <BudgetPace budgets={analytics.budgets} />

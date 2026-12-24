@@ -33,6 +33,7 @@ import type {
   NetWorthPoint,
   RecurringDTO,
   TransactionDTO,
+  Comparison,
 } from "@/lib/queries";
 
 const VIEWS = [
@@ -53,7 +54,6 @@ type Item = {
   icon: string;
   type?: "category" | "account";
 };
-export type Comparison = { prevIncome: number; prevExpense: number } | null;
 
 function aggregate(list: TransactionDTO[], by: "category" | "account"): Item[] {
   const map = new Map<string, Item>();
@@ -94,7 +94,7 @@ type AnalyticsTabProps = {
   accounts: AccountDTO[];
   recurring: RecurringDTO[];
   netWorth: NetWorthPoint[];
-  comparison: Comparison;
+  comparison: Comparison | null;
   analytics: AnalyticsData;
   canEdit: boolean;
   showAuthors: boolean;
@@ -247,10 +247,10 @@ function SummaryView({
   }
 
   const incomeDelta = comparison
-    ? pctChange(a.totalIncome, comparison.prevIncome)
+    ? pctChange(comparison.income, comparison.prevIncome)
     : null;
   const expenseDelta = comparison
-    ? pctChange(a.totalExpense, comparison.prevExpense)
+    ? pctChange(comparison.expense, comparison.prevExpense)
     : null;
 
   const stats = [
@@ -344,7 +344,7 @@ function SummaryView({
                     : "bg-negative/10 text-negative",
                 )}
               >
-                {s.delta >= 0 ? "▲" : "▼"} {Math.abs(s.delta)}% vs prior
+                {s.delta >= 0 ? "▲" : "▼"} {Math.abs(s.delta)}% vs {comparison?.label}
               </div>
             )}
           </div>

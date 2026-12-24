@@ -12,7 +12,7 @@ import { postRecurringOccurrences } from "./recurring-posting";
 import { getDb } from "./db";
 import { accounts, appSettings, budgets, categories, goals, invitations, notificationPreferences, recurring, splits, tags, transactionTags, transactions, transfers, users, workspaceMembers, workspaces } from "./db/schema";
 import { CURRENCIES, DEFAULT_CURRENCY_CODE, findCurrencyByCode } from "./currencies";
-import { todayISO } from "./dates";
+import { comparePeriod, getRange, todayISO, type RangeType } from "./dates";
 import { countryOfCurrency } from "./card-look";
 import { regionOf, todayIn, validTimezone } from "./regions";
 import { getActiveWorkspaceId } from "./workspace";
@@ -520,6 +520,16 @@ export async function getBudgetProgress(): Promise<BudgetProgressDTO[]> {
   return rows
     .map((r) => ({ categoryId: r.categoryId, name: r.name, icon: r.icon, color: r.color, budget: Number(r.amount), spent: spent[r.categoryId] ?? 0 }))
     .sort((a, b) => b.spent / b.budget - a.spent / a.budget);
+}
+
+/** Income and spending set against a fair stretch before: see comparePeriod. */
+export type Comparison = { income: number; expense: number; prevIncome: number; prevExpense: number; label: string };
+
+export async function getComparison(type: RangeType, anchor: string, today: string): Promise<Comparison | null> {
+  const period = comparePeriod(type, anchor, today);
+  if (!period) return null;
+  const [now, before] = await Promise.all([getRangeTotals(getRange(type, anchor).start, period.currentEnd), getRangeTotals(period.start, period.end)]);
+  return { ...now, prevIncome: before.income, prevExpense: before.expense, label: period.label };
 }
 
 export async function getRangeTotals(start: string, end: string): Promise<{ income: number; expense: number }> {

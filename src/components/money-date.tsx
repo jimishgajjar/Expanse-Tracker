@@ -72,14 +72,15 @@ export function MoneyDatePage() {
       {!data ? <p role={failed ? "alert" : "status"} className="text-sm text-muted-foreground">{failed ? "Couldn't load this month. Check your connection and reload the page." : "Loading…"}</p> : (
         <>
           <ToolSummary items={[
-            { label: "Spent", value: money(data.expense), hint: (() => { const c = change(data.expense, data.prevExpense); return c === null ? "Nothing last month to compare" : `${c > 0 ? "+" : ""}${c}% on last month`; })() },
-            { label: "Came in", value: money(data.income), hint: (() => { const c = change(data.income, data.prevIncome); return c === null ? "Nothing last month to compare" : `${c > 0 ? "+" : ""}${c}% on last month`; })() },
+            { label: "Spent", value: money(data.expense), hint: (() => { const c = change(data.soFar?.expense ?? data.expense, data.prevExpense); return c === null ? "Nothing last month to compare" : `${c > 0 ? "+" : ""}${c}% on ${data.soFar?.label ?? "last month"}`; })() },
+            { label: "Came in", value: money(data.income), hint: (() => { const c = change(data.soFar?.income ?? data.income, data.prevIncome); return c === null ? "Nothing last month to compare" : `${c > 0 ? "+" : ""}${c}% on ${data.soFar?.label ?? "last month"}`; })() },
             { label: "Kept", value: signedMoney(data.income - data.expense), tone: data.income - data.expense < 0 ? "negative" : "positive", hint: data.income > 0 ? `${Math.round(((data.income - data.expense) / data.income) * 100)}% of what came in` : undefined },
           ]} />
 
           <div className="grid items-start gap-6 xl:grid-cols-2">
             <div className="space-y-6">
               <ToolSection title="1. What changed">
+                {data.soFar && data.movers.length > 0 && <p className="px-4 py-3 text-xs text-muted-foreground">This month so far, compared with {data.soFar.label}.</p>}
                 {data.movers.length === 0 && <p className="px-4 py-5 text-sm text-muted-foreground">No categorised spending in these two months yet.</p>}
                 {data.movers.map((m) => {
                   const diff = m.now - m.before;
