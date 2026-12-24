@@ -1,20 +1,18 @@
 import { useState } from "react";
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { Text, TextInput } from "@/components/text";
-import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth";
 import { bindApi } from "@/lib/api";
 import { qk } from "@/lib/query";
-import { Card, IconBubble, Loading } from "@/components/ui";
-import { colors, radius } from "@/lib/theme";
+import { Button, Card, IconBubble, Loading, ScreenHeader, SectionTitle, Segmented } from "@/components/ui";
+import { colors, kit } from "@/lib/theme";
 import type { Member } from "@/lib/types";
 
 export default function Members() {
   const api = bindApi();
-  const router = useRouter();
   const me = useAuth((s) => s.user);
   const q = useQuery({ queryKey: qk.members(), queryFn: () => api<{ members: Member[]; invites: string[] }>("/members") });
   const members = q.data?.members ?? [];
@@ -46,23 +44,18 @@ export default function Members() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["top"]}>
-      <View style={s.head}>
-        <Pressable onPress={() => router.back()} hitSlop={12}>
-          <Feather name="chevron-left" size={26} color={colors.ink} />
-        </Pressable>
-        <Text style={s.title}>Sharing</Text>
-        <View style={{ width: 26 }} />
-      </View>
+      <ScreenHeader title="Sharing" />
       <ScrollView
         contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={q.isFetching} onRefresh={() => void q.refetch()} tintColor={colors.green} />}
       >
-        <Text style={s.section}>Invite someone</Text>
-        <Card style={{ marginBottom: 18, gap: 12 }}>
-          <Text style={{color:colors.inkSoft}}>Invitees choose whether to receive alerts. Someone new can sign up and verify the invited email to join.</Text>
+        <SectionTitle style={{ marginTop: 8 }}>Invite someone</SectionTitle>
+        <Card style={{ gap: 14 }}>
+          <Text style={{color:colors.inkSoft,fontSize:14,lineHeight:20}}>Invitees choose whether to receive alerts. Someone new can sign up and verify the invited email to join.</Text>
           <TextInput
             style={s.input}
+            accessibilityLabel="Email address to invite"
             value={email}
             onChangeText={setEmail}
             autoCapitalize="none"
@@ -71,20 +64,12 @@ export default function Members() {
             placeholder="their@email.com"
             placeholderTextColor={colors.inkFaint}
           />
-          <View style={s.roleToggle}>
-            {(["member", "viewer"] as const).map((r) => (
-              <Pressable key={r} onPress={() => setRole(r)} style={[s.roleBtn, role === r && s.roleActive]}>
-                <Text style={[s.roleText, role === r && s.roleTextActive]}>{r === "member" ? "Can edit" : "View only"}</Text>
-              </Pressable>
-            ))}
-          </View>
+          <Segmented options={[{ value: "member", label: "Can edit" }, { value: "viewer", label: "View only" }]} value={role} onChange={setRole} />
           {error ? <Text style={s.error}>{error}</Text> : null}
-          <Pressable style={[s.invite, busy && { opacity: 0.6 }]} onPress={invite} disabled={busy}>
-            {busy ? <ActivityIndicator color="#fff" /> : <Text style={s.inviteText}>Invite</Text>}
-          </Pressable>
+          <Button title="Invite" onPress={invite} busy={busy} />
         </Card>
 
-        <Text style={s.section}>People · {members.length}</Text>
+        <SectionTitle>People · {members.length}</SectionTitle>
         <Card style={{ padding: 0 }}>
           {q.isLoading ? (
             <View style={{ padding: 24 }}>
@@ -92,8 +77,8 @@ export default function Members() {
             </View>
           ) : (
             members.map((m, i) => (
-              <View key={m.id} style={[s.row, i > 0 && s.divider]}>
-                <IconBubble label={m.name || m.email} color={colors.blue} size={36} />
+              <View key={m.id} style={[s.row, i > 0 && kit.divider]}>
+                <IconBubble label={m.name || m.email} color={colors.blue} size={42} />
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={s.name} numberOfLines={1}>
                     {m.name || m.email}
@@ -104,7 +89,7 @@ export default function Members() {
                   </Text>
                 </View>
                 {m.id !== me?.id && m.role !== "owner" ? (
-                  <Pressable onPress={() => remove(m.id)} hitSlop={8}>
+                  <Pressable onPress={() => remove(m.id)} hitSlop={12} accessibilityRole="button" accessibilityLabel={`Remove ${m.name || m.email}`}>
                     <Feather name="x" size={18} color={colors.inkFaint} />
                   </Pressable>
                 ) : null}
@@ -115,10 +100,10 @@ export default function Members() {
 
         {invites.length > 0 ? (
           <>
-            <Text style={[s.section, { marginTop: 18 }]}>Pending invites</Text>
+            <SectionTitle>Pending invites</SectionTitle>
             <Card style={{ padding: 0 }}>
               {invites.map((e, i) => (
-                <View key={e} style={[s.row, i > 0 && s.divider]}>
+                <View key={e} style={[s.row, i > 0 && kit.divider]}>
                   <Feather name="clock" size={16} color={colors.inkFaint} style={{ marginLeft: 4 }} />
                   <Text style={s.sub}>{e}</Text>
                 </View>
@@ -132,20 +117,9 @@ export default function Members() {
 }
 
 const s = StyleSheet.create({
-  head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12, paddingVertical: 8 },
-  title: { fontSize: 18, color: colors.ink, fontFamily: "SourceSerif4_600SemiBold" },
-  section: { fontSize: 14, fontWeight: "600", color: colors.ink, marginBottom: 8 },
-  input: { borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, color: colors.ink },
-  roleToggle: { flexDirection: "row", backgroundColor: colors.hover, borderRadius: radius.md, padding: 3, gap: 3 },
-  roleBtn: { flex: 1, paddingVertical: 8, borderRadius: radius.sm, alignItems: "center" },
-  roleActive: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
-  roleText: { fontSize: 13, fontWeight: "600", color: colors.inkSoft },
-  roleTextActive: { color: colors.ink },
-  invite: { backgroundColor: colors.green, borderRadius: radius.md, paddingVertical: 12, alignItems: "center" },
-  inviteText: { color: "#fff", fontSize: 15, fontWeight: "600" },
-  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 11, paddingHorizontal: 12 },
-  divider: { borderTopWidth: 1, borderTopColor: colors.border },
-  name: { fontSize: 15, fontWeight: "600", color: colors.ink },
-  sub: { fontSize: 13, color: colors.inkSoft, marginTop: 1 },
-  error: { color: colors.red, fontSize: 13 },
+  input: kit.input,
+  row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 64, paddingVertical: 10, paddingHorizontal: 16 },
+  name: { fontSize: 16, fontWeight: "600", color: colors.ink },
+  sub: { fontSize: 14, color: colors.inkSoft, marginTop: 2 },
+  error: { color: colors.red, fontSize: 14 },
 });

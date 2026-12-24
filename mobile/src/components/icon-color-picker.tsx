@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Text, TextInput } from "@/components/text";
 import { Feather } from "@expo/vector-icons";
 import { LucideIcon } from "@/lib/icons";
-import { colors, radius } from "@/lib/theme";
+import { colors, kit, readable, tint } from "@/lib/theme";
 
 export const ICON_CHOICES = [
   "wallet", "piggy-bank", "banknote", "credit-card", "landmark", "coins", "dollar-sign", "home",
@@ -131,9 +131,12 @@ export function IconColorPicker({
             <Pressable
               key={i}
               onPress={() => onIcon(i)}
-              style={[s.icon, { backgroundColor: icon === i ? color + "22" : colors.hover, borderColor: icon === i ? color : "transparent" }]}
+              accessibilityRole="button"
+              accessibilityLabel={`Icon ${i.replaceAll("-", " ")}`}
+              accessibilityState={{ selected: icon === i }}
+              style={[s.icon, { backgroundColor: icon === i ? tint(color) : colors.cardAlt, borderColor: icon === i ? readable(color) : "transparent" }]}
             >
-              <LucideIcon name={i} size={20} color={icon === i ? color : colors.inkSoft} />
+              <LucideIcon name={i} size={20} color={icon === i ? readable(color) : colors.inkSoft} />
             </Pressable>
           ))}
         </View>
@@ -143,9 +146,9 @@ export function IconColorPicker({
 }
 
 const s = StyleSheet.create({
-  label: { fontSize: 13, fontWeight: "600", color: colors.inkSoft, marginBottom: 10 },
+  label: kit.label,
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  swatch: { width: 34, height: 34, borderRadius: 17, borderWidth: 3, borderColor: "transparent" },
+  swatch: { width: 44, height: 44, borderRadius: 22, borderWidth: 4, borderColor: "transparent" },
   swatchActive: { borderColor: colors.ink },
   swatchTool: { backgroundColor: colors.hover, alignItems: "center", justifyContent: "center" },
   customPanel: { marginTop: 12, gap: 6 },
@@ -154,16 +157,6 @@ const s = StyleSheet.create({
   spectrumActive: { borderColor: colors.ink },
   hexRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 6 },
   hexPreview: { width: 34, height: 34, borderRadius: 17, borderWidth: 1, borderColor: colors.border },
-  hexInput: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    borderRadius: radius.md,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    fontSize: 16,
-    color: colors.ink,
-    fontVariant: ["tabular-nums"],
-  },
-  icon: { width: 46, height: 46, borderRadius: radius.md, alignItems: "center", justifyContent: "center", borderWidth: 1.5 },
+  hexInput: { ...kit.input, flex: 1, minWidth: 0 },
+  icon: { width: 50, height: 50, borderRadius: 16, alignItems: "center", justifyContent: "center", borderWidth: 1.5 },
 });

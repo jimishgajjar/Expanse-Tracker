@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from "react";
-import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, View, type TextInputProps } from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet, View, type TextInputProps } from "react-native";
 import { Text, TextInput } from "@/components/text";
 import { SafeAreaView } from "react-native-safe-area-context";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { Feather } from "@expo/vector-icons";
 import { format, parseISO } from "date-fns";
-import { colors, radius } from "@/lib/theme";
+import { Button, Chip, ChipRow, FormHeader } from "@/components/ui";
+import { colors, kit } from "@/lib/theme";
 
 /** A full-screen form: Cancel and a title on top, the fields, then one save button. */
 export function FormScreen({ title, onCancel, onSave, saveLabel, busy, disabled, error, children }: {
@@ -13,19 +14,13 @@ export function FormScreen({ title, onCancel, onSave, saveLabel, busy, disabled,
 }) {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["top", "bottom"]}>
-      <View style={s.header}>
-        <Pressable onPress={onCancel} hitSlop={12} accessibilityRole="button"><Text style={s.cancel}>Cancel</Text></Pressable>
-        <Text style={s.title} accessibilityRole="header">{title}</Text>
-        <View style={{ width: 54 }} />
-      </View>
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 18 }} keyboardShouldPersistTaps="handled">
+      <FormHeader title={title} onCancel={onCancel} />
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 20 }} keyboardShouldPersistTaps="handled">
         {children}
         {error ? <Text style={s.error} accessibilityRole="alert">{error}</Text> : null}
       </ScrollView>
       <View style={s.footer}>
-        <Pressable style={[s.save, (busy || disabled) && { opacity: 0.5 }]} onPress={onSave} disabled={busy || disabled} accessibilityRole="button">
-          {busy ? <ActivityIndicator color="#fff" /> : <Text style={s.saveText}>{saveLabel}</Text>}
-        </Pressable>
+        <Button title={saveLabel} onPress={onSave} busy={busy} disabled={disabled} />
       </View>
     </SafeAreaView>
   );
@@ -49,18 +44,9 @@ export function Choice<T extends string>({ label, options, value, onChange }: {
   return (
     <View>
       <Text style={s.label}>{label}</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-        {options.map((o) => {
-          const on = o.value === value;
-          return (
-            <Pressable key={o.value} onPress={() => onChange(o.value)} accessibilityRole="radio" accessibilityState={{ selected: on }}
-              style={[s.chip, on && { backgroundColor: colors.greenSoft, borderColor: colors.green }]}>
-              <Text style={[s.chipText, on && { color: colors.green }]}>{o.label}</Text>
-              {o.detail ? <Text style={s.chipDetail}>{o.detail}</Text> : null}
-            </Pressable>
-          );
-        })}
-      </ScrollView>
+      <ChipRow>
+        {options.map((o) => <Chip key={o.value} role="radio" label={o.label} detail={o.detail} active={o.value === value} onPress={() => onChange(o.value)} />)}
+      </ChipRow>
     </View>
   );
 }
@@ -86,17 +72,9 @@ export function DateField({ label, value, onChange, hint }: { label: string; val
 }
 
 const s = StyleSheet.create({
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.border },
-  cancel: { fontSize: 16, color: colors.inkSoft },
-  title: { fontSize: 16, color: colors.ink, fontFamily: "SourceSerif4_600SemiBold" },
-  label: { fontSize: 13, fontWeight: "600", color: colors.inkSoft, marginBottom: 8 },
-  hint: { fontSize: 12, color: colors.inkSoft, marginTop: 6, lineHeight: 17 },
-  input: { borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 14, minHeight: 48, paddingVertical: 12, fontSize: 16, color: colors.ink, backgroundColor: colors.card },
-  chip: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: 14, minHeight: 44, justifyContent: "center", backgroundColor: colors.card },
-  chipText: { fontSize: 14, fontWeight: "600", color: colors.ink },
-  chipDetail: { fontSize: 11, color: colors.inkSoft, fontVariant: ["tabular-nums"] },
+  label: kit.label,
+  hint: { fontSize: 13, color: colors.inkSoft, marginTop: 8, lineHeight: 19 },
+  input: kit.input,
   error: { color: colors.red, fontSize: 14 },
-  footer: { padding: 16, borderTopWidth: 1, borderTopColor: colors.border },
-  save: { backgroundColor: colors.green, borderRadius: radius.md, paddingVertical: 15, alignItems: "center" },
-  saveText: { color: "#fff", fontSize: 16, fontWeight: "600" },
+  footer: { paddingHorizontal: 16, paddingVertical: 12 },
 });

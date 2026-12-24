@@ -1,12 +1,13 @@
 import { createContext, use } from "react";
 import { StyleSheet, Text as NativeText, TextInput as NativeTextInput, type TextProps, type TextStyle } from "react-native";
-import { fonts } from "@/lib/theme";
+import { colors, fonts } from "@/lib/theme";
 
 // Every screen imports Text and TextInput from here, not from react-native, so the whole app
-// is set in the website's typeface. A custom font has one family per weight, so the weight a
-// style asks for is turned into the matching family.
+// is set in the website's typeface and ink. A custom font has one family per weight, so the
+// weight a style asks for is turned into the matching family.
 const OURS = new Set<string>(Object.values(fonts));
 const InsideText = createContext(false);
+const ink = { color: colors.ink };
 
 function typeface(style: TextProps["style"], nested: boolean): TextStyle | null {
   const flat = (StyleSheet.flatten(style) ?? {}) as TextStyle;
@@ -23,11 +24,11 @@ export function Text({ style, ...props }: React.ComponentProps<typeof NativeText
   const nested = use(InsideText);
   return (
     <InsideText value>
-      <NativeText {...props} style={[style, typeface(style, nested)]} />
+      <NativeText {...props} style={[nested ? null : ink, style, typeface(style, nested)]} />
     </InsideText>
   );
 }
 
 export function TextInput({ style, ...props }: React.ComponentProps<typeof NativeTextInput>) {
-  return <NativeTextInput {...props} style={[style, typeface(style, false)]} />;
+  return <NativeTextInput placeholderTextColor={colors.inkFaint} {...props} style={[ink, style, typeface(style, false)]} />;
 }

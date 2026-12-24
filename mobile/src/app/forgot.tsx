@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from "react-native";
-import { Text, TextInput } from "@/components/text";
+import { View } from "react-native";
+import { Text } from "@/components/text";
 import { useRouter } from "expo-router";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import { bindApi } from "@/lib/api";
-import { colors, radius } from "@/lib/theme";
+import { AuthField, AuthScreen } from "@/components/auth-screen";
+import { Button } from "@/components/ui";
+import { colors } from "@/lib/theme";
 
 export default function Forgot() {
   const api = bindApi();
@@ -27,64 +28,27 @@ export default function Forgot() {
     }
   }
 
+  const back = () => (router.canGoBack() ? router.back() : router.replace("/login"));
   return (
-    <SafeAreaView style={s.screen}>
-      <View style={s.head}>
-        <Pressable onPress={() => router.back()} hitSlop={12}>
-          <Feather name="chevron-left" size={26} color={colors.ink} />
-        </Pressable>
-      </View>
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={s.body}>
-        <Text style={s.title}>Reset password</Text>
-        <Text style={s.sub}>Enter your email and we&apos;ll send a reset link.</Text>
-        <View style={{ height: 26 }} />
-        {sent ? (
-          <View style={s.sentBox}>
-            <Feather name="mail" size={30} color={colors.green} />
-            <Text style={s.sentText}>
+    <AuthScreen title={sent ? "Check your email" : "Reset password"} sub={sent ? undefined : "Enter your email and we'll send a reset link."} onBack={back}>
+      {sent ? (
+        <>
+          <View style={{ flexDirection: "row", gap: 12, backgroundColor: colors.greenSoft, borderRadius: 18, padding: 16 }}>
+            <Feather name="mail" size={22} color={colors.mintInk} />
+            <Text style={{ flex: 1, fontSize: 15, color: colors.mintInk, lineHeight: 22 }}>
               If an account exists for {email.trim()}, a reset link is on its way. Open it on any device to set a new password.
             </Text>
-            <Pressable onPress={() => router.back()}>
-              <Text style={s.link}>Back to sign in</Text>
-            </Pressable>
           </View>
-        ) : (
-          <>
-            <Text style={s.label}>Email</Text>
-            <TextInput
-              style={s.input}
-              value={email}
-              onChangeText={setEmail}
-              autoCapitalize="none"
-              autoCorrect={false}
-              keyboardType="email-address"
-              inputMode="email"
-              placeholder="you@example.com"
-              placeholderTextColor={colors.inkFaint}
-              onSubmitEditing={submit}
-              returnKeyType="send"
-            />
-            <Pressable style={[s.button, busy && { opacity: 0.6 }]} onPress={submit} disabled={busy}>
-              {busy ? <ActivityIndicator color="#fff" /> : <Text style={s.buttonText}>Send reset link</Text>}
-            </Pressable>
-          </>
-        )}
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+          <Button title="Back to sign in" onPress={back} />
+        </>
+      ) : (
+        <>
+          <AuthField label="Email address" icon="mail" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false}
+            keyboardType="email-address" inputMode="email" autoComplete="email" placeholder="name@example.com" onSubmitEditing={submit} returnKeyType="send" />
+          <Button title="Send reset link" onPress={submit} busy={busy} style={{ marginTop: 4 }} />
+          <Button title="Back to sign in" kind="outline" onPress={back} />
+        </>
+      )}
+    </AuthScreen>
   );
 }
-
-const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
-  head: { paddingHorizontal: 12, paddingVertical: 8 },
-  body: { flex: 1, justifyContent: "center", paddingHorizontal: 24, marginTop: -60 },
-  title: { fontSize: 26, color: colors.ink, letterSpacing: -0.4, fontFamily: "SourceSerif4_600SemiBold" },
-  sub: { fontSize: 15, color: colors.inkSoft, marginTop: 4 },
-  label: { fontSize: 13, fontWeight: "600", color: colors.inkSoft, marginBottom: 6 },
-  input: { borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, color: colors.ink },
-  button: { backgroundColor: colors.green, borderRadius: radius.md, paddingVertical: 15, alignItems: "center", marginTop: 20 },
-  buttonText: { color: "#fff", fontSize: 16, fontWeight: "600" },
-  sentBox: { alignItems: "center", gap: 14 },
-  sentText: { fontSize: 15, color: colors.inkSoft, textAlign: "center", lineHeight: 22 },
-  link: { color: colors.green, fontSize: 15, fontWeight: "600", marginTop: 6 },
-});

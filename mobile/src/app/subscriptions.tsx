@@ -8,8 +8,8 @@ import { differenceInCalendarDays, format, parseISO } from "date-fns";
 import { useApp } from "@/lib/store";
 import { bindApi } from "@/lib/api";
 import { qk } from "@/lib/query";
-import { Card, IconBubble, Loading, Pill } from "@/components/ui";
-import { colors } from "@/lib/theme";
+import { Button, Card, Empty, IconBubble, IconButton, Loading, Pill, ScreenHeader } from "@/components/ui";
+import { colors, kit } from "@/lib/theme";
 import type { Recurring } from "@/lib/types";
 
 export default function Subscriptions() {
@@ -26,15 +26,7 @@ export default function Subscriptions() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["top"]}>
-      <View style={s.head}>
-        <Pressable onPress={() => router.back()} hitSlop={12}>
-          <Feather name="chevron-left" size={26} color={colors.ink} />
-        </Pressable>
-        <Text style={s.title}>Subscriptions &amp; bills</Text>
-        <Pressable onPress={() => router.push("/recurring-form")} hitSlop={12}>
-          <Feather name="plus" size={24} color={colors.green} />
-        </Pressable>
-      </View>
+      <ScreenHeader title="Subscriptions & bills" right={<IconButton icon="plus" label="Add a subscription or bill" color={colors.green} onPress={() => router.push("/recurring-form")} />} />
       <ScrollView
         contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
         refreshControl={<RefreshControl refreshing={q.isFetching} onRefresh={() => void q.refetch()} tintColor={colors.green} />}
@@ -44,7 +36,7 @@ export default function Subscriptions() {
             <Loading />
           </View>
         ) : items.length === 0 ? (
-          <Text style={s.empty}>No recurring items yet. Tap + to add a subscription or bill.</Text>
+          <Empty icon="repeat" text="No recurring items yet. Add a subscription or bill to see when it is due." action={<Button small title="Add one" onPress={() => router.push("/recurring-form")} />} />
         ) : (
           <Card style={{ padding: 0 }}>
             {items.map((r, i) => {
@@ -64,22 +56,22 @@ export default function Subscriptions() {
                       ? { label: "due tomorrow", color: colors.yellow }
                       : { label: `in ${daysUntil} days`, color: colors.inkFaint };
               return (
-                <View key={r.id} style={[s.row, i > 0 && s.divider]}>
+                <View key={r.id} style={[s.row, i > 0 && kit.divider]}>
                   <View style={s.rowTop}>
-                    <IconBubble icon={cat?.icon ?? acc?.icon} color={color} size={36} />
+                    <IconBubble icon={cat?.icon ?? acc?.icon} color={color} size={42} />
                     <Text style={[s.rowTitle, { flex: 1, minWidth: 0 }]} numberOfLines={1}>
                       {title}
                     </Text>
-                    <Text style={[s.amount, { color: r.type === "income" ? colors.green : colors.red }]}>
+                    <Text style={[s.amount, { color: r.type === "income" ? colors.green : colors.ink }]}>
                       {money.signed(r.type === "income" ? r.amount : -r.amount)}
                     </Text>
-                    <Pressable onPress={() => remove(r.id)} hitSlop={8} style={{ marginLeft: 10 }}>
+                    <Pressable onPress={() => remove(r.id)} hitSlop={12} accessibilityRole="button" accessibilityLabel={`Delete ${title}`} style={{ marginLeft: 6 }}>
                       <Feather name="trash-2" size={16} color={colors.inkFaint} />
                     </Pressable>
                   </View>
                   <View style={s.rowMeta}>
                     <Text style={[s.rowSub, { flex: 1, minWidth: 0 }]} numberOfLines={1}>
-                      {r.frequency} · next <Text style={s.rowSubStrong}>{format(parseISO(r.nextDate), "EEE, d MMM")}</Text>
+                      {r.frequency[0].toUpperCase() + r.frequency.slice(1)} · next <Text style={s.rowSubStrong}>{format(parseISO(r.nextDate), "EEE, d MMM")}</Text>
                       {acc ? ` · ${acc.name}` : ""}
                     </Text>
                     <Text style={[s.rowSub, { color: due.color, fontWeight: daysUntil <= 1 ? "600" : "400" }]}>{due.label}</Text>
@@ -100,16 +92,12 @@ export default function Subscriptions() {
 }
 
 const s = StyleSheet.create({
-  head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12, paddingVertical: 8 },
-  title: { fontSize: 16, color: colors.ink, fontFamily: "SourceSerif4_600SemiBold" },
-  empty: { color: colors.inkSoft, fontSize: 14, textAlign: "center", marginTop: 48, paddingHorizontal: 24 },
-  row: { paddingVertical: 10, paddingHorizontal: 12, gap: 6 },
-  tags: { flexDirection: "row", flexWrap: "wrap", gap: 5, marginLeft: 48 },
+  row: { paddingVertical: 14, paddingHorizontal: 14, gap: 8 },
+  tags: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   rowTop: { flexDirection: "row", alignItems: "center", gap: 12 },
   rowMeta: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
-  divider: { borderTopWidth: 1, borderTopColor: colors.border },
-  rowTitle: { fontSize: 15, fontWeight: "600", color: colors.ink },
-  rowSub: { fontSize: 13, color: colors.inkSoft },
+  rowTitle: { fontSize: 16, fontWeight: "600", color: colors.ink },
+  rowSub: { fontSize: 14, color: colors.inkSoft },
   rowSubStrong: { color: colors.ink, fontWeight: "600" },
-  amount: { fontSize: 15, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  amount: { fontSize: 16, fontWeight: "600", fontVariant: ["tabular-nums"] },
 });

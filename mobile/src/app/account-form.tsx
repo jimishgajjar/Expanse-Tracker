@@ -1,14 +1,13 @@
 import { useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { Text, TextInput } from "@/components/text";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Feather } from "@expo/vector-icons";
 import { useApp } from "@/lib/store";
 import { bindApi } from "@/lib/api";
-import { Loading } from "@/components/ui";
+import { Button, Chip, ChipRow, FormHeader, IconButton, Loading } from "@/components/ui";
 import { IconColorPicker } from "@/components/icon-color-picker";
-import { colors, radius } from "@/lib/theme";
+import { colors, kit } from "@/lib/theme";
 
 // New cards are added under Credit cards, which also asks for the statement day.
 const TYPES = ["bank", "cash", "savings", "investment", "wallet"];
@@ -64,19 +63,7 @@ export default function AccountForm() {
 
   return (
     <SafeAreaView style={s.screen} edges={["top", "bottom"]}>
-      <View style={s.header}>
-        <Pressable onPress={dismiss} hitSlop={12}>
-          <Text style={s.cancel}>Cancel</Text>
-        </Pressable>
-        <Text style={s.title}>{isEdit ? "Edit account" : "New account"}</Text>
-        {isEdit ? (
-          <Pressable onPress={remove} hitSlop={12} disabled={busy}>
-            <Feather name="trash-2" size={20} color={colors.red} />
-          </Pressable>
-        ) : (
-          <View style={{ width: 54 }} />
-        )}
-      </View>
+      <FormHeader title={isEdit ? "Edit account" : "New account"} onCancel={dismiss} right={isEdit ? <IconButton icon="trash-2" label="Delete" color={colors.red} onPress={remove} disabled={busy} /> : undefined} />
 
       <ScrollView contentContainerStyle={{ padding: 16, gap: 20 }} keyboardShouldPersistTaps="handled">
         <View>
@@ -86,13 +73,11 @@ export default function AccountForm() {
 
         <View>
           <Text style={s.label}>Type</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+          <ChipRow>
             {(editing?.type === "card" ? [...TYPES, "card"] : TYPES).map((t) => (
-              <Pressable key={t} onPress={() => setType(t)} style={[s.chip, type === t ? { backgroundColor: color + "22", borderColor: color } : { borderColor: colors.border }]}>
-                <Text style={[s.chipText, type === t && { color }]}>{t}</Text>
-              </Pressable>
+              <Chip key={t} label={t[0].toUpperCase() + t.slice(1)} active={type === t} onPress={() => setType(t)} />
             ))}
-          </ScrollView>
+          </ChipRow>
         </View>
 
         <IconColorPicker icon={icon} color={color} onIcon={setIcon} onColor={setColor} />
@@ -101,9 +86,7 @@ export default function AccountForm() {
       </ScrollView>
 
       <View style={s.footer}>
-        <Pressable style={[s.save, busy && { opacity: 0.6 }]} onPress={save} disabled={busy}>
-          {busy ? <ActivityIndicator color="#fff" /> : <Text style={s.saveText}>{isEdit ? "Save changes" : "Add account"}</Text>}
-        </Pressable>
+        <Button title={isEdit ? "Save changes" : "Add account"} onPress={save} busy={busy} />
       </View>
     </SafeAreaView>
   );
@@ -111,15 +94,8 @@ export default function AccountForm() {
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.border },
-  cancel: { fontSize: 16, color: colors.inkSoft },
-  title: { fontSize: 16, color: colors.ink, fontFamily: "SourceSerif4_600SemiBold" },
-  label: { fontSize: 13, fontWeight: "600", color: colors.inkSoft, marginBottom: 8 },
-  input: { borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, color: colors.ink },
-  chip: { borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 8 },
-  chipText: { fontSize: 14, fontWeight: "600", color: colors.inkSoft, textTransform: "capitalize" },
+  label: kit.label,
+  input: kit.input,
   error: { color: colors.red, fontSize: 14 },
-  footer: { padding: 16, borderTopWidth: 1, borderTopColor: colors.border },
-  save: { backgroundColor: colors.green, borderRadius: radius.md, paddingVertical: 15, alignItems: "center" },
-  saveText: { color: "#fff", fontSize: 16, fontWeight: "600" },
+  footer: { paddingHorizontal: 16, paddingVertical: 12 },
 });

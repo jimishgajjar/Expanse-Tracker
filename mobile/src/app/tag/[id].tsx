@@ -1,17 +1,16 @@
 import { useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Alert, ScrollView, StyleSheet, View } from "react-native";
 import { Text, TextInput } from "@/components/text";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Feather } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import { useApp } from "@/lib/store";
 import { bindApi } from "@/lib/api";
-import { Card, Loading } from "@/components/ui";
+import { Card, DeepPanel, Empty, IconButton, Loading, ScreenHeader } from "@/components/ui";
 import { TxRow } from "@/components/tx-row";
 import { formatDay } from "@/lib/format";
 import { tapSuccess } from "@/lib/haptics";
-import { colors, radius } from "@/lib/theme";
+import { colors, fonts, kit } from "@/lib/theme";
 import type { Transaction } from "@/lib/types";
 
 export default function TagDetail() {
@@ -86,55 +85,37 @@ export default function TagDetail() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["top"]}>
-      <View style={s.head}>
-        <Pressable onPress={() => router.back()} hitSlop={12}>
-          <Feather name="chevron-left" size={26} color={colors.ink} />
-        </Pressable>
-      </View>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 120 }} keyboardShouldPersistTaps="handled">
+      <ScreenHeader title={tag?.name ?? "Tag"} right={<>
+        <IconButton icon="edit-2" label="Rename tag" onPress={() => { setName(tag?.name ?? ""); setEditing(true); }} />
+        <IconButton icon="trash-2" label="Delete tag" color={colors.red} onPress={confirmDelete} />
+      </>} />
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         {editing ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 16 }}>
             <TextInput value={name} onChangeText={setName} autoFocus maxLength={40} style={s.input} onSubmitEditing={rename} returnKeyType="done" placeholder="Tag name" placeholderTextColor={colors.inkFaint} />
-            <Pressable onPress={rename} disabled={busy} hitSlop={8} style={s.iconBtn}>
-              {busy ? <ActivityIndicator color={colors.green} /> : <Feather name="check" size={20} color={colors.green} />}
-            </Pressable>
-            <Pressable onPress={() => { setEditing(false); setName(tag?.name ?? ""); }} hitSlop={8} style={s.iconBtn}>
-              <Feather name="x" size={20} color={colors.inkSoft} />
-            </Pressable>
+            <IconButton icon="check" label="Save name" color={colors.green} onPress={rename} disabled={busy} />
+            <IconButton icon="x" label="Cancel" onPress={() => { setEditing(false); setName(tag?.name ?? ""); }} />
           </View>
-        ) : (
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 16 }}>
-            <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: tag?.color ?? colors.inkSoft }} />
-            <Text style={s.title} numberOfLines={1}>
-              {tag?.name ?? "Tag"}
-            </Text>
-            <Pressable onPress={() => { setName(tag?.name ?? ""); setEditing(true); }} hitSlop={8} style={{ marginLeft: "auto" }}>
-              <Feather name="edit-2" size={18} color={colors.inkSoft} />
-            </Pressable>
-            <Pressable onPress={confirmDelete} hitSlop={8}>
-              <Feather name="trash-2" size={18} color={colors.red} />
-            </Pressable>
-          </View>
-        )}
+        ) : null}
 
-        <Card style={{ marginBottom: 16 }}>
-          <Text style={s.cardLabel}>Net across {txns.length} transactions</Text>
-          <Text style={[s.total, { color: total >= 0 ? colors.green : colors.red }]}>{money.signed(total)}</Text>
-        </Card>
+        <DeepPanel style={{ marginBottom: 22 }}>
+          <Text style={s.soft}>Net across {txns.length} {txns.length === 1 ? "transaction" : "transactions"}</Text>
+          <Text style={[s.balance, { marginTop: 4 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>{money.signed(total)}</Text>
+        </DeepPanel>
 
         {q.isLoading ? (
           <View style={{ paddingTop: 40 }}>
             <Loading />
           </View>
         ) : groups.length === 0 ? (
-          <Text style={s.empty}>No transactions with this tag.</Text>
+          <Empty icon="tag" text="No transactions with this tag." />
         ) : (
           groups.map(([day, list]) => (
-            <View key={day} style={{ marginBottom: 16 }}>
+            <View key={day} style={{ marginBottom: 18 }}>
               <Text style={s.day}>{formatDay(day)}</Text>
               <Card style={{ padding: 0 }}>
                 {list.map((t, i) => (
-                  <View key={t.id} style={i > 0 ? s.divider : undefined}>
+                  <View key={t.id} style={i > 0 ? kit.divider : undefined}>
                     <TxRow tx={t} fmt={money} />
                   </View>
                 ))}
@@ -148,13 +129,8 @@ export default function TagDetail() {
 }
 
 const s = StyleSheet.create({
-  head: { paddingHorizontal: 12, paddingVertical: 4 },
-  title: { fontSize: 22, color: colors.ink, flexShrink: 1, fontFamily: "SourceSerif4_600SemiBold" },
-  input: { flex: 1, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 9, fontSize: 18, fontWeight: "600", color: colors.ink },
-  iconBtn: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
-  cardLabel: { fontSize: 13, color: colors.inkSoft },
-  total: { fontSize: 28, fontWeight: "800", letterSpacing: -0.5, marginTop: 4 },
-  day: { fontSize: 13, fontWeight: "600", color: colors.inkSoft, marginBottom: 6, paddingHorizontal: 2 },
-  divider: { borderTopWidth: 1, borderTopColor: colors.border },
-  empty: { color: colors.inkSoft, fontSize: 14, textAlign: "center", marginTop: 48 },
+  soft: { fontSize: 14, color: colors.deepInk, opacity: 0.85 },
+  balance: { fontFamily: fonts.display, fontSize: 42, letterSpacing: -1.6, color: "#ffffff", marginTop: 14, fontVariant: ["tabular-nums"] },
+  input: { ...kit.input, flex: 1, minWidth: 0 },
+  day: { fontSize: 14, fontWeight: "600", color: colors.ink, marginBottom: 8, paddingHorizontal: 4 },
 });

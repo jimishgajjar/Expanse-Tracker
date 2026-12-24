@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { Text, TextInput } from "@/components/text";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -8,8 +8,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useApp } from "@/lib/store";
 import { bindApi } from "@/lib/api";
 import { qk } from "@/lib/query";
-import { Card, Loading } from "@/components/ui";
-import { colors, radius } from "@/lib/theme";
+import { Button, Card, Chip, ChipRow, Empty, IconButton, Loading, ScreenHeader, SectionTitle } from "@/components/ui";
+import { colors, kit } from "@/lib/theme";
 import type { SplitData } from "@/lib/types";
 
 export default function Split() {
@@ -61,15 +61,7 @@ export default function Split() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["top"]}>
-      <View style={s.head}>
-        <Pressable onPress={() => router.back()} hitSlop={12}>
-          <Feather name="chevron-left" size={26} color={colors.ink} />
-        </Pressable>
-        <Text style={s.title}>Split</Text>
-        <Pressable onPress={openAdd} hitSlop={12} disabled={!sd || sd.otherMembers.length === 0}>
-          <Feather name="plus" size={24} color={!sd || sd.otherMembers.length === 0 ? colors.inkFaint : colors.green} />
-        </Pressable>
-      </View>
+      <ScreenHeader title="Split" right={<IconButton icon="plus" label="Add a split" color={colors.green} onPress={openAdd} disabled={!sd || sd.otherMembers.length === 0} />} />
       <ScrollView
         contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
         keyboardShouldPersistTaps="handled"
@@ -80,7 +72,7 @@ export default function Split() {
             <Loading />
           </View>
         ) : !sd || sd.otherMembers.length === 0 ? (
-          <Text style={s.empty}>Invite someone in Sharing to split expenses together.</Text>
+          <Empty icon="users" text="Invite someone in Sharing to split expenses together." action={<Button small title="Open Sharing" onPress={() => router.push("/members")} />} />
         ) : (
           <>
             {adding ? (
@@ -92,23 +84,19 @@ export default function Split() {
                 <Text style={s.pickLabel}>For</Text>
                 <People people={people} value={debtorId} onChange={setDebtorId} />
                 <View style={{ flexDirection: "row", gap: 8 }}>
-                  <Pressable style={s.cancelBtn} onPress={() => setAdding(false)}>
-                    <Text style={s.cancelText}>Cancel</Text>
-                  </Pressable>
-                  <Pressable style={[s.addBtn, busy && { opacity: 0.6 }]} onPress={addSplit} disabled={busy}>
-                    {busy ? <ActivityIndicator color="#fff" /> : <Text style={s.addText}>Add split</Text>}
-                  </Pressable>
+                  <Button title="Cancel" kind="outline" onPress={() => setAdding(false)} style={{ flex: 1 }} />
+                  <Button title="Add split" onPress={addSplit} busy={busy} style={{ flex: 1.4 }} />
                 </View>
               </Card>
             ) : null}
 
-            <Text style={s.section}>Balances</Text>
-            <Card style={{ padding: 0, marginBottom: 18 }}>
+            <SectionTitle style={{ marginTop: 8 }}>Balances</SectionTitle>
+            <Card style={{ padding: 0 }}>
               {sd.balances.length === 0 ? (
                 <Text style={s.rowEmpty}>All settled up.</Text>
               ) : (
                 sd.balances.map((b, i) => (
-                  <View key={b.userId} style={[s.row, i > 0 && s.divider]}>
+                  <View key={b.userId} style={[s.row, i > 0 && kit.divider]}>
                     <View style={{ flex: 1 }}>
                       <Text style={s.name}>{b.name}</Text>
                       <Text style={[s.balText, { color: b.net > 0 ? colors.green : b.net < 0 ? colors.red : colors.inkSoft }]}>
@@ -116,22 +104,20 @@ export default function Split() {
                       </Text>
                     </View>
                     {b.net !== 0 ? (
-                      <Pressable style={s.settleBtn} onPress={() => settle(b.userId)}>
-                        <Text style={s.settleText}>Settle</Text>
-                      </Pressable>
+                      <Button small kind="soft" title="Settle" onPress={() => settle(b.userId)} accessibilityLabel={`Settle up with ${b.name}`} />
                     ) : null}
                   </View>
                 ))
               )}
             </Card>
 
-            <Text style={s.section}>Splits</Text>
+            <SectionTitle>Splits</SectionTitle>
             <Card style={{ padding: 0 }}>
               {sd.splits.length === 0 ? (
                 <Text style={s.rowEmpty}>No splits yet.</Text>
               ) : (
                 sd.splits.map((sp, i) => (
-                  <View key={sp.id} style={[s.row, i > 0 && s.divider]}>
+                  <View key={sp.id} style={[s.row, i > 0 && kit.divider]}>
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <Text style={s.name} numberOfLines={1}>
                         {sp.note || "Split"}
@@ -141,7 +127,7 @@ export default function Split() {
                       </Text>
                     </View>
                     <Text style={s.amount}>{money.money(sp.amount)}</Text>
-                    <Pressable onPress={() => remove(sp.id)} hitSlop={8} style={{ marginLeft: 10 }}>
+                    <Pressable onPress={() => remove(sp.id)} hitSlop={12} accessibilityRole="button" accessibilityLabel={`Delete ${sp.note || "split"}`} style={{ marginLeft: 6 }}>
                       <Feather name="trash-2" size={16} color={colors.inkFaint} />
                     </Pressable>
                   </View>
@@ -157,36 +143,19 @@ export default function Split() {
 
 function People({ people, value, onChange }: { people: { id: string; name: string }[]; value: string; onChange: (id: string) => void }) {
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-      {people.map((p) => (
-        <Pressable key={p.id} onPress={() => onChange(p.id)} style={[s.chip, value === p.id ? { backgroundColor: colors.green + "22", borderColor: colors.green } : { borderColor: colors.border }]}>
-          <Text style={[s.chipText, value === p.id && { color: colors.green }]}>{p.name}</Text>
-        </Pressable>
-      ))}
-    </ScrollView>
+    <ChipRow>
+      {people.map((p) => <Chip key={p.id} label={p.name} active={value === p.id} onPress={() => onChange(p.id)} />)}
+    </ChipRow>
   );
 }
 
 const s = StyleSheet.create({
-  head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12, paddingVertical: 8 },
-  title: { fontSize: 18, color: colors.ink, fontFamily: "SourceSerif4_600SemiBold" },
-  empty: { color: colors.inkSoft, fontSize: 14, textAlign: "center", marginTop: 48, paddingHorizontal: 24 },
-  section: { fontSize: 14, fontWeight: "600", color: colors.ink, marginBottom: 8 },
-  input: { borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, color: colors.ink },
-  pickLabel: { fontSize: 13, fontWeight: "600", color: colors.inkSoft },
-  chip: { borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 8 },
-  chipText: { fontSize: 14, fontWeight: "600", color: colors.inkSoft },
-  cancelBtn: { flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingVertical: 12, alignItems: "center" },
-  cancelText: { color: colors.inkSoft, fontSize: 15, fontWeight: "600" },
-  addBtn: { flex: 2, backgroundColor: colors.green, borderRadius: radius.md, paddingVertical: 12, alignItems: "center" },
-  addText: { color: "#fff", fontSize: 15, fontWeight: "600" },
-  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 11, paddingHorizontal: 12 },
-  rowEmpty: { color: colors.inkSoft, fontSize: 14, padding: 14 },
-  divider: { borderTopWidth: 1, borderTopColor: colors.border },
-  name: { fontSize: 15, fontWeight: "600", color: colors.ink },
-  balText: { fontSize: 13, marginTop: 1, fontWeight: "500" },
-  sub: { fontSize: 13, color: colors.inkSoft, marginTop: 1 },
-  amount: { fontSize: 15, fontWeight: "700", color: colors.ink },
-  settleBtn: { borderWidth: 1, borderColor: colors.green, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 6 },
-  settleText: { color: colors.green, fontSize: 13, fontWeight: "600" },
+  input: kit.input,
+  pickLabel: { fontSize: 14, fontWeight: "500", color: colors.ink },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 64, paddingVertical: 10, paddingHorizontal: 16 },
+  rowEmpty: { color: colors.inkSoft, fontSize: 15, padding: 18 },
+  name: { fontSize: 16, fontWeight: "600", color: colors.ink },
+  balText: { fontSize: 14, marginTop: 2, fontWeight: "500" },
+  sub: { fontSize: 14, color: colors.inkSoft, marginTop: 2 },
+  amount: { fontSize: 16, fontWeight: "600", color: colors.ink, fontVariant: ["tabular-nums"] },
 });

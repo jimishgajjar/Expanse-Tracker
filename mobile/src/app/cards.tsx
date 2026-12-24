@@ -1,15 +1,14 @@
 import { useState } from "react";
-import { Alert, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View, type DimensionValue } from "react-native";
+import { Alert, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "@/components/text";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Feather } from "@expo/vector-icons";
 import { useApp } from "@/lib/store";
 import { bindApi } from "@/lib/api";
 import { dueLine, owedWord, refreshCards, shortDay, useCards } from "@/lib/cards";
-import { Card as Panel, Loading } from "@/components/ui";
+import { Button, Card as Panel, DeepPanel, Empty, IconButton, Loading, Progress, ScreenHeader, SectionTitle } from "@/components/ui";
 import { CardFace } from "@/components/card-face";
-import { colors, radius } from "@/lib/theme";
+import { colors, kit } from "@/lib/theme";
 import type { Card } from "@/lib/types";
 
 /** Every credit card: what is owed, when it is due, and paying it. */
@@ -43,17 +42,7 @@ export default function Cards() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["top"]}>
-      <View style={s.head}>
-        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace("/home"))} hitSlop={12} accessibilityRole="button" accessibilityLabel="Back">
-          <Feather name="chevron-left" size={26} color={colors.ink} />
-        </Pressable>
-        <Text style={s.title} accessibilityRole="header">Credit cards</Text>
-        {canEdit ? (
-          <Pressable onPress={() => router.push("/card-form")} hitSlop={12} accessibilityRole="button" accessibilityLabel="Add a card">
-            <Feather name="plus" size={24} color={colors.green} />
-          </Pressable>
-        ) : <View style={{ width: 26 }} />}
-      </View>
+      <ScreenHeader title="Credit cards" right={canEdit ? <IconButton icon="plus" label="Add a card" color={colors.green} onPress={() => router.push("/card-form")} /> : undefined} />
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 12 }}
         refreshControl={<RefreshControl refreshing={q.isFetching} onRefresh={() => void q.refetch()} tintColor={colors.green} />}>
         {error ? <Text style={s.error} accessibilityRole="alert">{error}</Text> : null}
@@ -61,34 +50,28 @@ export default function Cards() {
           : q.error && !q.data ? (
             <Panel>
               <Text style={s.error} accessibilityRole="alert">{q.error instanceof Error ? q.error.message : "Couldn't load your cards."}</Text>
-              <Pressable onPress={() => void q.refetch()} style={{ marginTop: 10 }}><Text style={s.link}>Try again</Text></Pressable>
+              <Button small kind="soft" title="Try again" onPress={() => void q.refetch()} style={{ marginTop: 12 }} />
             </Panel>
           ) : cards.length === 0 ? (
-            <Panel>
-              <Text style={s.name}>No credit cards yet</Text>
-              <Text style={[s.soft, { marginTop: 4 }]}>
-                {canEdit ? "Add each card you use and what you owe on it now. Purchases then count on the day you make them, and paying the bill is never counted as spending twice." : "Someone who can edit this tracker can add cards here."}
-              </Text>
-              {canEdit ? <Pressable style={[s.primary, { marginTop: 14, alignSelf: "flex-start" }]} onPress={() => router.push("/card-form")}><Text style={s.primaryText}>Add a card</Text></Pressable> : null}
-            </Panel>
+            <Empty icon="credit-card" text={canEdit ? "Add each card you use and what you owe on it now. Purchases then count on the day you make them, and paying the bill is never counted as spending twice." : "Someone who can edit this tracker can add cards here."}
+              action={canEdit ? <Button title="Add a card" onPress={() => router.push("/card-form")} /> : null} />
           ) : (
             <>
-              <Panel style={{ flexDirection: "row", padding: 0 }}>
+              <DeepPanel style={{ flexDirection: "row", gap: 16 }}>
                 <View style={s.cell}>
-                  <Text style={s.soft}>Owed on all cards</Text>
-                  <Text style={[s.figure, owed > 0 && { color: colors.red }]} numberOfLines={1} adjustsFontSizeToFit>{money.money(owed)}</Text>
+                  <Text style={s.deepSoft}>Owed on all cards</Text>
+                  <Text style={s.figure} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{money.money(owed)}</Text>
                 </View>
-                <View style={[s.cell, { borderLeftWidth: 1, borderLeftColor: colors.border }]}>
-                  <Text style={s.soft}>Next payment</Text>
-                  <Text style={s.figure} numberOfLines={1} adjustsFontSizeToFit>{next ? money.money(next.status.remaining!) : "None due"}</Text>
-                  {next ? <Text style={s.soft} numberOfLines={2}>{next.name}, {next.status.overdue ? "was due" : "due"} {shortDay(next.status.due!)}</Text> : null}
+                <View style={[s.cell, s.cellRule]}>
+                  <Text style={s.deepSoft}>Next payment</Text>
+                  <Text style={s.figure} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{next ? money.money(next.status.remaining!) : "None due"}</Text>
+                  {next ? <Text style={s.deepSoft} numberOfLines={2}>{next.name}, {next.status.overdue ? "was due" : "due"} {shortDay(next.status.due!)}</Text> : null}
                 </View>
-              </Panel>
+              </DeepPanel>
               {cards.map((c) => {
                 const st = c.status;
-                const width: DimensionValue = `${Math.min(100, st.used ?? 0)}%`;
                 return (
-                  <Panel key={c.id} style={[{ gap: 12 }, asked === c.id ? { borderColor: colors.green } : {}]}>
+                  <Panel key={c.id} style={[{ gap: 14 }, asked === c.id ? { borderColor: colors.green } : {}]}>
                     {/* Tapping the card opens its purchases and payments, like tapping an account. */}
                     <Pressable onPress={() => router.push(`/account/${c.id}`)} accessibilityRole="link" accessibilityLabel={`See activity on ${c.name}`}>
                       <CardFace name={c.name} last4={c.last4} holder={c.holder} look={c.look} />
@@ -105,10 +88,8 @@ export default function Cards() {
                     </View>
                     {st.used !== null ? (
                       <View>
-                        <View style={s.track} accessibilityRole="progressbar" accessibilityLabel={`${c.name} limit used`} accessibilityValue={{ min: 0, max: 100, now: Math.min(100, st.used) }}>
-                          <View style={[s.fill, { width, backgroundColor: st.used >= 80 ? colors.red : colors.green }]} />
-                        </View>
-                        <Text style={[s.soft, { marginTop: 4 }]}>{st.used}% of {money.money(c.limit!)} used, {money.money(Math.max(0, st.available!))} available</Text>
+                        <Progress percent={st.used} color={st.used >= 80 ? colors.red : colors.green} label={`${c.name} limit used`} />
+                        <Text style={[s.soft, { marginTop: 8 }]}>{st.used}% of {money.money(c.limit!)} used, {money.money(Math.max(0, st.available!))} available</Text>
                       </View>
                     ) : null}
                     {st.difference !== null && st.difference !== 0 ? (
@@ -123,10 +104,10 @@ export default function Cards() {
                     {st.difference === 0 ? <Text style={[s.soft, { color: colors.green }]}>Matches your {shortDay(st.close!)} bill.</Text> : null}
                     {canEdit ? (
                       <>
-                        <View style={{ flexDirection: "row", gap: 8 }}>
-                          <Pressable style={[s.primary, { flex: 1 }]} onPress={() => router.push(`/card-pay?id=${c.id}`)} accessibilityRole="button" accessibilityLabel={`Pay ${c.name}`}><Text style={s.primaryText}>Pay card</Text></Pressable>
-                          <Pressable style={[s.button, { flex: 1 }]} onPress={() => router.push(`/add?account=${c.id}`)} accessibilityRole="button" accessibilityLabel={`Add a purchase on ${c.name}`}><Text style={s.buttonText}>Purchase</Text></Pressable>
-                          {st.close ? <Pressable style={[s.button, { flex: 1 }]} onPress={() => router.push(`/card-bill?id=${c.id}`)} accessibilityRole="button" accessibilityLabel={`Enter the bill for ${c.name}`}><Text style={s.buttonText}>Enter bill</Text></Pressable> : null}
+                        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+                          <Button small title="Pay card" onPress={() => router.push(`/card-pay?id=${c.id}`)} accessibilityLabel={`Pay ${c.name}`} style={{ flexGrow: 1, flexBasis: 98 }} />
+                          <Button small kind="soft" title="Purchase" onPress={() => router.push(`/add?account=${c.id}`)} accessibilityLabel={`Add a purchase on ${c.name}`} style={{ flexGrow: 1, flexBasis: 98 }} />
+                          {st.close ? <Button small kind="soft" title="Enter bill" onPress={() => router.push(`/card-bill?id=${c.id}`)} accessibilityLabel={`Enter the bill for ${c.name}`} style={{ flexGrow: 1, flexBasis: 98 }} /> : null}
                         </View>
                         <View style={s.links}>
                           <Pressable onPress={() => router.push(`/card-form?id=${c.id}`)} hitSlop={8} style={s.linkTap}><Text style={s.link}>Edit</Text></Pressable>
@@ -143,10 +124,10 @@ export default function Cards() {
           )}
         {archived.length > 0 ? (
           <>
-            <Text style={s.section}>Archived cards</Text>
+            <SectionTitle style={{ marginBottom: 0 }}>Archived cards</SectionTitle>
             <Panel style={{ padding: 0 }}>
               {archived.map((a, i) => (
-                <View key={a.id} style={[s.archived, i > 0 && { borderTopWidth: 1, borderTopColor: colors.border }]}>
+                <View key={a.id} style={[s.archived, i > 0 && kit.divider]}>
                   <Pressable style={{ flex: 1, minWidth: 0 }} onPress={() => router.push(`/account/${a.id}`)}>
                     <Text style={s.name} numberOfLines={1}>{a.name}</Text>
                     <Text style={s.soft}>{money.money(a.balance)} {owedWord(-a.balance)}</Text>
@@ -168,24 +149,17 @@ export default function Cards() {
 }
 
 const s = StyleSheet.create({
-  head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12, paddingVertical: 8 },
-  title: { fontSize: 18, color: colors.ink, fontFamily: "SourceSerif4_600SemiBold" },
-  section: { fontSize: 13, fontWeight: "700", color: colors.inkSoft, marginTop: 8 },
-  cell: { flex: 1, minWidth: 0, padding: 14, gap: 2 },
-  figure: { fontSize: 19, fontWeight: "700", color: colors.ink, fontVariant: ["tabular-nums"] },
-  name: { fontSize: 15, fontWeight: "700", color: colors.ink },
-  soft: { fontSize: 12, color: colors.inkSoft, lineHeight: 17 },
-  owed: { fontSize: 17, fontWeight: "700", color: colors.ink, fontVariant: ["tabular-nums"] },
-  track: { height: 6, backgroundColor: colors.hover, borderRadius: 3, overflow: "hidden" },
-  fill: { height: 6, borderRadius: 3 },
-  note: { fontSize: 12, color: colors.ink, backgroundColor: colors.cardAlt, borderRadius: radius.md, padding: 10, lineHeight: 17 },
-  primary: { backgroundColor: colors.green, borderRadius: radius.md, minHeight: 44, paddingHorizontal: 12, alignItems: "center", justifyContent: "center" },
-  primaryText: { color: "#fff", fontSize: 14, fontWeight: "600" },
-  button: { borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, minHeight: 44, paddingHorizontal: 8, alignItems: "center", justifyContent: "center", backgroundColor: colors.card },
-  buttonText: { color: colors.ink, fontSize: 14, fontWeight: "600" },
+  deepSoft: { fontSize: 13, color: colors.deepInk, opacity: 0.85 },
+  cellRule: { borderLeftWidth: 1, borderLeftColor: "rgba(233,243,238,0.18)", paddingLeft: 16 },
+  cell: { flex: 1, minWidth: 0, gap: 3 },
+  figure: { fontSize: 20, fontWeight: "600", letterSpacing: -0.5, color: "#ffffff", fontVariant: ["tabular-nums"] },
+  name: { fontSize: 17, fontWeight: "600", letterSpacing: -0.2, color: colors.ink },
+  soft: { fontSize: 14, color: colors.inkSoft, lineHeight: 20 },
+  owed: { fontSize: 20, fontWeight: "600", letterSpacing: -0.4, color: colors.ink, fontVariant: ["tabular-nums"] },
+  note: { fontSize: 14, color: colors.ink, backgroundColor: colors.cardAlt, borderRadius: 14, padding: 12, lineHeight: 20 },
   links: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 4 },
   linkTap: { minHeight: 40, justifyContent: "center" },
-  link: { color: colors.green, fontSize: 13, fontWeight: "600" },
+  link: { color: colors.green, fontSize: 14, fontWeight: "600" },
   archived: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingVertical: 10 },
   error: { color: colors.red, fontSize: 14 },
 });

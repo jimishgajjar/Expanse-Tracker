@@ -1,28 +1,21 @@
-import { Image, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { StatusBar } from "expo-status-bar";
+import { BrandMark } from "@/components/brand";
 import { Text } from "@/components/text";
-import { colors } from "@/lib/theme";
+import { colors, fonts } from "@/lib/theme";
 
-/** Branded loading screen shown while auth hydrates. In Expo Go the native
-    splash is Expo Go's own, so this is what actually shows the logo there; it
-    also matches the native splash (white bg + logo) for a seamless hand-off. */
+/** Shown while sign-in is checked. Same green and mark as the native splash, for a seamless hand-off. */
 export function Splash() {
   return (
     <View style={styles.container}>
-      <Image source={require("../../assets/images/logo.png")} style={styles.logo} resizeMode="contain" />
+      <StatusBar style="light" />
+      <BrandMark size={88} color={colors.deepInk} />
       <Text style={styles.name}>Expense Tracker</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: "#ffffff",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 18,
-    zIndex: 100,
-  },
-  logo: { width: 100, height: 100, borderRadius: 22 },
-  name: { fontSize: 17, fontWeight: "700", color: colors.ink, letterSpacing: -0.2 },
+  container: { ...StyleSheet.absoluteFill, backgroundColor: colors.deep, alignItems: "center", justifyContent: "center", gap: 20, zIndex: 100 },
+  name: { fontFamily: fonts.display, fontSize: 20, color: colors.deepInk, letterSpacing: -0.3 },
 });
