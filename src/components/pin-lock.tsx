@@ -49,15 +49,17 @@ export function PinLock({ pin, onChange }: { pin: { on: boolean; recent: boolean
         )}
       </div>
       {mode && (
-        <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+        <form className="flex flex-wrap items-end gap-x-6 gap-y-4" onSubmit={(e) => { e.preventDefault(); submit(); }}>
           {askCurrent && <Digits label="Current PIN" value={current} onChange={setCurrent} autoFocus />}
           {mode === "set" && <Digits label="New PIN" value={first} onChange={setFirst} autoFocus={!askCurrent} />}
           {mode === "set" && <Digits label="New PIN again" value={again} onChange={setAgain} />}
+          <div className="flex min-h-11 items-center gap-2">
           <Button type="submit" size="sm" variant={mode === "off" ? "destructive" : "default"}
             disabled={pending || (askCurrent && current.length < 4) || (mode === "set" && (first.length < 4 || again.length < 4))}>
             {mode === "off" ? "Turn off PIN lock" : "Save PIN"}
           </Button>
           <Button type="button" size="sm" variant="ghost" onClick={close}>Cancel</Button>
+          </div>
           <FormError>{error}</FormError>
         </form>
       )}
@@ -66,5 +68,5 @@ export function PinLock({ pin, onChange }: { pin: { on: boolean; recent: boolean
 }
 
 function Digits({ label, ...props }: { label: string; value: string; onChange: (v: string) => void; autoFocus?: boolean }) {
-  return <label className="grid gap-1 text-xs font-medium">{label}<PinInput {...props} className="w-28 text-center tracking-[0.4em]" /></label>;
+  return <label className="grid gap-1.5 text-xs font-medium">{label}<PinInput {...props} /></label>;
 }

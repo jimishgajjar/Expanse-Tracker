@@ -15,7 +15,7 @@ export default async function UnlockPage({ searchParams }: { searchParams: Promi
   if (!owed && !session) redirect("/login");
   if (session && !(await newTabNeedsPin(await getDb(), session.user.id, session.sessionId))) redirect(next);
   return (
-    <AuthShell headline="Your ledger is locked" sub="Your PIN keeps it private when the app is opened again on this device.">
+    <AuthShell locked headline="Your ledger is locked" sub="Your PIN keeps it private when the app is opened again on this device.">
       <PinForm email={owed?.email ?? session!.user.email} next={next} />
     </AuthShell>
   );

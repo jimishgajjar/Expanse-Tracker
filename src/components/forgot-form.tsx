@@ -35,12 +35,12 @@ export function ForgotForm() {
       <AuthHeading title="Reset your password" sub="Enter your email and we'll send you a link to set a new one." />
       <form action={action} className="space-y-4">
         <div className="space-y-1.5">
-          <Label htmlFor="email" className="text-xs font-semibold text-foreground/90">
+          <Label htmlFor="email" className="text-sm font-medium">
             Email address
           </Label>
           <div className="relative">
             <Mail
-              className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground/60"
+              className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
               aria-hidden
             />
             <Input
@@ -49,7 +49,7 @@ export function ForgotForm() {
               type="email"
               autoComplete="email"
               placeholder="name@example.com"
-              className="h-11 rounded-xl border-border/80 bg-muted/30 pl-10 pr-3 text-sm transition-all hover:bg-muted/50 focus-visible:border-brand focus-visible:bg-background focus-visible:ring-2 focus-visible:ring-brand/20 shadow-2xs"
+              className="h-12 rounded-xl bg-card pl-10 pr-3 text-base hover:border-foreground/30 md:text-base dark:bg-card"
               autoFocus
               required
             />
@@ -58,7 +58,7 @@ export function ForgotForm() {
 
         <Button
           type="submit"
-          className="group mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand text-brand-foreground font-semibold shadow-xs hover:bg-brand/90 hover:shadow-md active:scale-[0.99] transition-all"
+          className="group mt-2 h-12 w-full gap-2 rounded-full text-base font-semibold"
           disabled={pending}
         >
           {pending ? (
