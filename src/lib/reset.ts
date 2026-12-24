@@ -5,10 +5,10 @@ import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "./db";
-import { passwordResets, users, workspaceMembers, workspaces } from "./db/schema";
+import { passwordResets, users } from "./db/schema";
 import { consumePasswordReset } from "./password-update";
 import { hashPassword } from "./password";
-import { createSession } from "./session";
+import { finishSignIn } from "./sign-in";
 import { sendEmail } from "./email";
 import { renderEmail } from "./email-template";
 import { rateLimit } from "./rate-limit";
@@ -50,16 +50,9 @@ export async function resetPassword(_prev: string | undefined, formData: FormDat
   if (!pwP.success) return pwP.error.issues[0].message;
   if (pwP.data !== String(formData.get("confirm") ?? "")) return "Passwords don't match.";
 
-  const db = await getDb();
   const userId = await consumePasswordReset(token, hashPassword(pwP.data));
   if (!userId) return "This reset link is invalid or has expired.";
 
-  const [owned] = await db.select({ id: workspaces.id }).from(workspaces).where(eq(workspaces.ownerId, userId)).limit(1);
-  let wid = owned?.id ?? null;
-  if (!wid) {
-    const [m] = await db.select({ id: workspaceMembers.workspaceId }).from(workspaceMembers).where(eq(workspaceMembers.userId, userId)).limit(1);
-    wid = m?.id ?? null;
-  }
-  await createSession(userId, wid); // sign them in
-  redirect("/");
+  // Sign them in. With two-step sign-in on, the emailed link alone isn't enough: the code is still asked for.
+  redirect(await finishSignIn(userId, "/"));
 }

@@ -3,6 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
+import { encode } from "uqr";
 import { KeyRound, LaptopMinimal, ShieldCheck, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -105,6 +106,17 @@ export function SecurityPanel() {
   );
 }
 
+/** Drawn in the browser, so the secret inside never goes to another service. Always dark on white: scanners need it. */
+function QrCode({ text }: { text: string }) {
+  const { data, size } = encode(text, { border: 4 });
+  const dots = data.flatMap((line, y) => line.flatMap((on, x) => on ? [`M${x} ${y}h1v1h-1z`] : [])).join("");
+  return (
+    <svg viewBox={`0 0 ${size} ${size}`} role="img" aria-label="Setup code to scan with your authenticator app" shapeRendering="crispEdges" className="my-2 block size-48 rounded-lg border border-border bg-white">
+      <path d={dots} fill="#000" />
+    </svg>
+  );
+}
+
 function TwoStep({ mfa, onChange }: { mfa: Overview["mfa"]; onChange: () => void }) {
   const [setup, setSetup] = useState<{ secret: string; uri: string } | null>(null);
   const [code, setCode] = useState("");
@@ -119,7 +131,7 @@ function TwoStep({ mfa, onChange }: { mfa: Overview["mfa"]; onChange: () => void
       <div className="space-y-3 px-4 py-4 sm:px-5">
         <h3 className="text-sm font-semibold">Save your recovery codes</h3>
         <p className="text-sm text-muted-foreground">If you lose your phone, each of these signs you in once. Save them somewhere safe, like your password manager. They won&apos;t be shown again.</p>
-        <ul className="amount grid grid-cols-2 gap-2 rounded-xl border border-border bg-muted/40 p-3 text-sm sm:grid-cols-4">
+        <ul className="grid grid-cols-2 [font-family:ui-monospace,Consolas,monospace] gap-2 rounded-xl border border-border bg-muted/40 p-3 text-sm sm:grid-cols-4">
           {codes.map((c) => <li key={c}>{c}</li>)}
         </ul>
         <div className="flex flex-wrap gap-2">
@@ -180,8 +192,12 @@ function TwoStep({ mfa, onChange }: { mfa: Overview["mfa"]; onChange: () => void
     }); }}>
       <h3 className="text-sm font-semibold">Set up your authenticator app</h3>
       <ol className="list-decimal space-y-2 pl-5 text-sm text-muted-foreground">
-        <li>On your phone, <a href={setup.uri} className="text-link">open this link</a> to add Expense Tracker to your authenticator app. On a computer, choose &ldquo;Enter a setup key&rdquo; in the app and type this key:
-          <code className="amount mt-1.5 block break-all rounded-lg bg-muted px-3 py-2 text-sm tracking-wider text-foreground">{setup.secret.match(/.{1,4}/g)?.join(" ")}</code>
+        <li>
+          <span className="pointer-coarse:hidden">In your authenticator app, choose to add an account and scan this square:</span>
+          <span className="hidden pointer-coarse:inline"><a href={setup.uri} className="text-link">Open your authenticator app</a> to add Expense Tracker. Setting up another phone? Scan this square with it:</span>
+          <QrCode text={setup.uri} />
+          Can&apos;t scan it? Choose &ldquo;Enter a setup key&rdquo; in the app and type this key:
+          <code className="mt-1.5 block break-words [font-family:ui-monospace,Consolas,monospace] rounded-lg bg-muted px-3 py-2 text-sm tracking-wider text-foreground">{setup.secret.match(/.{1,4}/g)?.join(" ")}</code>
         </li>
         <li>Type the 6-digit code the app shows.</li>
       </ol>
