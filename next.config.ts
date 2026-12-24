@@ -8,6 +8,11 @@ const nextConfig: NextConfig = {
   // PGlite ships a WASM binary and must not be bundled by the server compiler.
   // (Neon's driver is pure JS and needs no special handling.)
   serverExternalPackages: ["@electric-sql/pglite", "exceljs", "web-push"],
+  // No other website may show this one inside its own page.
+  headers: async () => [{ source: "/:path*", headers: [
+    { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+    { key: "X-Frame-Options", value: "DENY" },
+  ] }],
 };
 
 export default nextConfig;

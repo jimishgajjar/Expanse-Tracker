@@ -13,6 +13,8 @@ import { sendEmail } from "./email";
 import { renderEmail } from "./email-template";
 
 const DAYS = 30;
+/** Marks a phone app token, so a copied website sign-in can't be passed off as one to skip the PIN. */
+const APP_TOKEN = "app_";
 
 /**
  * Note which device a new session belongs to, and email a heads-up the first time a new
@@ -63,7 +65,7 @@ export async function createSession(userId: string, workspaceId: string | null) 
     native/API clients that store the token themselves and send it as a Bearer. */
 export async function createApiSession(userId: string, workspaceId: string | null): Promise<string> {
   const db = await getDb();
-  const token = randomBytes(32).toString("hex");
+  const token = APP_TOKEN + randomBytes(32).toString("hex");
   const expiresAt = new Date(Date.now() + DAYS * 86_400_000);
   await db.insert(sessions).values({ id: token, userId, workspaceId, expiresAt });
   // Device details are best-effort: a session is still valid without them.
@@ -84,7 +86,7 @@ const loadSession = cache(async () => {
   if (!token) return null;
   const db = await getDb();
   const [row] = await db
-    .select({ user: users, workspaceId: sessions.workspaceId, expiresAt: sessions.expiresAt, role: workspaceMembers.role, locked: lockedSql })
+    .select({ user: users, workspaceId: sessions.workspaceId, expiresAt: sessions.expiresAt, role: workspaceMembers.role, locked: lockedSql, pinUser: userPins.userId })
     .from(sessions)
     .innerJoin(users, eq(sessions.userId, users.id))
     .leftJoin(workspaceMembers, and(eq(workspaceMembers.userId, sessions.userId), eq(workspaceMembers.workspaceId, sessions.workspaceId)))
@@ -92,8 +94,9 @@ const loadSession = cache(async () => {
     .where(eq(sessions.id, token))
     .limit(1);
   if (!row || row.expiresAt.getTime() < Date.now()) return null;
-  // The PIN protects the web app. The phone app sends its own token and has no PIN screen.
-  return { ...row, token, locked: !bearer && row.locked };
+  // The PIN protects the web app. The phone app sends its own token and has no PIN screen, so with
+  // a PIN on, only tokens made for the app are let past it. Older app sign-ins must sign in again.
+  return { ...row, token, locked: bearer ? row.pinUser !== null && !token.startsWith(APP_TOKEN) : row.locked };
 });
 
 /** Signed in on this browser, but the PIN is owed before anything is shown. */
