@@ -5,7 +5,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import * as schema from "../db/schema";
-import { getSession, pinOwed } from "../session";
+import { createApiSession, getSession, pinOwed } from "../session";
 import { setPin, turnOffPin, unlockWithPin } from "../pin-actions";
 import { easyPin } from "../pin";
 import { GET as check } from "@/app/api/tracker-view/route";
@@ -41,10 +41,22 @@ it("locks other browsers at once, and shows nothing until the PIN is right", asy
   expect(await as("b", getSession)).toBeNull();
   expect(await as("b", pinOwed)).toMatchObject({ email: "u@demo.test" });
   expect(await poll("b", "?active=1")).toEqual({ viewKey: null, locked: true });
-  expect(await as("b", getSession, true)).not.toBeNull(); // the phone app has no PIN screen
   expect(await as("b", () => unlockWithPin("2581"))).toMatchObject({ ok: false, error: expect.stringContaining("4 tries") });
   expect(await as("b", () => unlockWithPin("2580"))).toEqual({ ok: true });
   expect(await as("b", getSession)).not.toBeNull();
+});
+
+it("lets the phone app past the PIN, but not a website sign-in sent as if it were the app", async () => {
+  expect(await as("a", getSession, true)).not.toBeNull(); // no PIN yet, so older app sign-ins carry on
+  const app = await as("a", () => createApiSession("u", null));
+  await as("a", () => setPin("2580", ""));
+  expect(await as(app, getSession, true)).not.toBeNull();
+  expect(await as(app, getSession)).toBeNull(); // the app's token doesn't open the website
+  expect(await as("a", getSession)).not.toBeNull();
+  expect(await as("a", getSession, true)).toBeNull();
+  expect(await as("b", getSession, true)).toBeNull();
+  expect(await as("b", () => unlockWithPin("2580"), true)).toEqual({ ok: true });
+  expect(await as("b", getSession, true)).toBeNull();
 });
 
 it("asks in a new tab and after 15 quiet minutes, but not while the page is in use", async () => {

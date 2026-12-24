@@ -2,7 +2,8 @@
 
 import { Delete } from "lucide-react";
 
-const key = "grid h-14 short-phone:h-12 place-items-center rounded-2xl text-2xl font-medium transition-[background-color,transform] duration-100 select-none touch-manipulation focus-visible:outline-2 focus-visible:outline-brand active:scale-95 active:bg-mint disabled:opacity-50";
+// Keys look the same when tapped, so someone watching the screen can't read the PIN from them.
+const key = "grid h-14 short-phone:h-12 place-items-center rounded-2xl text-2xl font-medium select-none [-webkit-tap-highlight-color:transparent] touch-manipulation focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-50";
 
 /** A number pad for touch screens. Computers type instead, so it only shows where a finger is the pointer. */
 export function PinKeypad({ value, onChange, disabled }: { value: string; onChange: (value: string) => void; disabled?: boolean }) {
