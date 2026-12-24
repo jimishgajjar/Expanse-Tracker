@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
@@ -58,6 +58,17 @@ it("accepts each recovery code exactly once", async () => {
   expect(await checkSecondFactor(db, "u", codes[0].toUpperCase())).toBe("recovery");
   expect(await checkSecondFactor(db, "u", codes[0])).toBeNull();
   expect((await mfaState(db, "u")).recoveryLeft).toBe(7);
+});
+
+it("still takes a recovery code when the server's key was lost or replaced", async () => {
+  const { secret, codes } = await enrol();
+  vi.stubEnv("MFA_ENCRYPTION_KEY", "a different key");
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    const later = T0 + 90_000;
+    expect(await checkSecondFactor(db, "u", totpCode(secret, stepAt(later)), later)).toBeNull();
+    expect(await checkSecondFactor(db, "u", codes[0], later)).toBe("recovery");
+  } finally { vi.unstubAllEnvs(); log.mockRestore(); }
 });
 
 it("ends the attempt after five wrong codes", async () => {

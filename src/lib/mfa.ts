@@ -51,6 +51,16 @@ export async function disableMfa(db: AppDb, userId: string) {
   await db.execute(sql`DELETE FROM user_mfa WHERE user_id = ${userId}`);
 }
 
+function matchingStep(row: MfaRow, code: string, now: number): number | null {
+  try {
+    return verifyTotp(openSecret(row.secret), code, now, row.lastStep);
+  } catch (error) {
+    // The server's key is missing or was replaced. Recovery codes don't need it, so they still work.
+    console.error("Two-step codes can't be checked", error instanceof Error ? error.message : error);
+    return null;
+  }
+}
+
 /**
  * Check a sign-in code or a recovery code. Each update only succeeds once, so the same
  * code cannot be used twice even by two requests at the same moment.
@@ -58,7 +68,7 @@ export async function disableMfa(db: AppDb, userId: string) {
 export async function checkSecondFactor(db: AppDb, userId: string, code: string, now = Date.now()): Promise<"code" | "recovery" | null> {
   const current = await row(db, userId);
   if (!current?.enabled) return null;
-  const step = verifyTotp(openSecret(current.secret), code, now, current.lastStep);
+  const step = matchingStep(current, code, now);
   if (step !== null) {
     const used = await db.execute(sql`UPDATE user_mfa SET last_step = ${step} WHERE user_id = ${userId} AND last_step < ${step} RETURNING 1`);
     return used.rows.length ? "code" : null;
