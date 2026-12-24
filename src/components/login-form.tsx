@@ -25,7 +25,7 @@ export function LoginForm({ next, google = false, problem }: { next: string; goo
     <div className="w-full space-y-6">
       <AuthHeading
         title="Welcome back"
-        sub="Enter your email and password to access your personal ledger."
+        sub="Sign in to see your money."
       />
 
       {problem && !error && <FormError>{problem}</FormError>}
@@ -35,12 +35,12 @@ export function LoginForm({ next, google = false, problem }: { next: string; goo
         <input type="hidden" name="next" value={next} />
 
         <div className="space-y-1.5">
-          <Label htmlFor="email" className="text-xs font-semibold text-foreground/90">
+          <Label htmlFor="email" className="text-sm font-medium">
             Email address
           </Label>
           <div className="relative">
             <Mail
-              className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground/60"
+              className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
               aria-hidden
             />
             <Input
@@ -49,7 +49,7 @@ export function LoginForm({ next, google = false, problem }: { next: string; goo
               type="email"
               autoComplete="email"
               placeholder="name@example.com"
-              className="h-11 rounded-xl border-border/80 bg-muted/30 pl-10 pr-3 text-sm transition-all hover:bg-muted/50 focus-visible:border-brand focus-visible:bg-background focus-visible:ring-2 focus-visible:ring-brand/20 shadow-2xs"
+              className="h-12 rounded-xl bg-card pl-10 pr-3 text-base hover:border-foreground/30 md:text-base dark:bg-card"
               autoFocus
               required
             />
@@ -58,7 +58,7 @@ export function LoginForm({ next, google = false, problem }: { next: string; goo
 
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
-            <Label htmlFor="password" className="text-xs font-semibold text-foreground/90">
+            <Label htmlFor="password" className="text-sm font-medium">
               Password
             </Label>
             <Link
@@ -70,7 +70,7 @@ export function LoginForm({ next, google = false, problem }: { next: string; goo
           </div>
           <div className="relative">
             <Lock
-              className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground/60"
+              className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
               aria-hidden
             />
             <Input
@@ -79,13 +79,13 @@ export function LoginForm({ next, google = false, problem }: { next: string; goo
               type={showPassword ? "text" : "password"}
               autoComplete="current-password"
               placeholder="••••••••"
-              className="h-11 rounded-xl border-border/80 bg-muted/30 pl-10 pr-10 text-sm transition-all hover:bg-muted/50 focus-visible:border-brand focus-visible:bg-background focus-visible:ring-2 focus-visible:ring-brand/20 shadow-2xs"
+              className="h-12 rounded-xl bg-card pl-10 pr-10 text-base hover:border-foreground/30 md:text-base dark:bg-card"
               required
             />
             <button
               type="button"
               onClick={() => setShowPassword((v) => !v)}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-muted-foreground/60 transition-colors hover:text-foreground"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-muted-foreground transition-colors hover:text-foreground"
               aria-label={showPassword ? "Hide password" : "Show password"}
             >
               {showPassword ? (
@@ -101,7 +101,7 @@ export function LoginForm({ next, google = false, problem }: { next: string; goo
 
         <Button
           type="submit"
-          className="group mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand text-brand-foreground font-semibold shadow-xs hover:bg-brand/90 hover:shadow-md active:scale-[0.99] transition-all"
+          className="group mt-2 h-12 w-full gap-2 rounded-full text-base font-semibold"
           disabled={pending}
         >
           {pending ? (
@@ -117,24 +117,10 @@ export function LoginForm({ next, google = false, problem }: { next: string; goo
         </Button>
       </form>
 
-      <div className="relative">
-        <div className="absolute inset-0 flex items-center">
-          <span className="w-full border-t border-border/70" />
-        </div>
-        <div className="relative flex justify-center text-xs">
-          <span className="bg-background px-2 text-[11px] font-medium text-muted-foreground">
-            Don&apos;t have an account?
-          </span>
-        </div>
-      </div>
-
-      <Link
-        href="/signup"
-        className="flex h-11 w-full items-center justify-center rounded-xl border border-border/80 bg-muted/20 font-medium text-sm text-foreground hover:bg-muted/50 hover:border-border transition-all"
-      >
-        Create an account
-      </Link>
-
+      <p className="text-center text-sm text-muted-foreground">
+        Don&apos;t have an account?{" "}
+        <Link href="/signup" className="inline-flex min-h-6 items-center font-semibold text-brand underline-offset-4 hover:underline">Create an account</Link>
+      </p>
     </div>
   );
 }

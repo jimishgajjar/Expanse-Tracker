@@ -1,13 +1,15 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { signOutForPin, unlockWithPin } from "@/lib/pin-actions";
 import { markTabOpened } from "@/lib/tab-opened";
 import { AuthHeading } from "@/components/auth-heading";
-import { FormError } from "@/components/form-error";
 import { PinInput } from "@/components/pin-input";
-import { Button } from "@/components/ui/button";
+import { PinKeypad } from "@/components/pin-keypad";
 import { Label } from "@/components/ui/label";
+
+const TOUCH = "(pointer: coarse)";
+const watchTouch = (changed: () => void) => { const q = matchMedia(TOUCH); q.addEventListener("change", changed); return () => q.removeEventListener("change", changed); };
 
 export function PinForm({ email, next }: { email: string; next: string }) {
   const [pin, setPin] = useState("");
@@ -15,8 +17,15 @@ export function PinForm({ email, next }: { email: string; next: string }) {
   const [pending, start] = useTransition();
   const [opening, setOpening] = useState(false);
 
+  const touch = useSyncExternalStore(watchTouch, () => matchMedia(TOUCH).matches, () => false);
+  const field = useRef<HTMLInputElement>(null);
+  // Not on touch screens: focusing there would bring up the phone's own keyboard over ours.
+  useEffect(() => { if (!matchMedia(TOUCH).matches) field.current?.focus(); }, []);
+  const busy = pending || opening;
+  const change = (value: string) => { setPin(value); setError(""); if (value.length === 4) submit(value); };
+
   const submit = (value: string) => {
-    if (pending || opening || value.length < 4) return;
+    if (busy || value.length < 4) return;
     setError("");
     start(async () => {
       const r = await unlockWithPin(value).catch(() => ({ ok: false as const, error: "Couldn't check your PIN. Check your connection and try again.", signedOut: false }));
@@ -34,21 +43,19 @@ export function PinForm({ email, next }: { email: string; next: string }) {
   };
 
   return (
-    <div className="w-full space-y-6">
-      <AuthHeading title="Enter your PIN" sub={`You're signed in as ${email}.`} />
-      <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); submit(pin); }}>
-        <div className="space-y-1.5">
-          <Label htmlFor="pin" className="text-xs font-semibold">4-digit PIN</Label>
-          <PinInput id="pin" value={pin} autoFocus onChange={(v) => { setPin(v); if (v.length === 4) submit(v); }}
-            className="h-14 rounded-xl text-center text-2xl tracking-[0.6em]" />
+    <div className="w-full space-y-6 text-center short-phone:space-y-3">
+      <AuthHeading title="Enter your PIN" sub={<span className="break-words">{email}</span>} />
+      <form className="grid justify-items-center gap-3" onSubmit={(e) => { e.preventDefault(); submit(pin); }}>
+        <Label htmlFor="pin" className="sr-only">4-digit PIN</Label>
+        <PinInput id="pin" ref={field} size="lg" value={pin} keypad={touch} invalid={!!error} readOnly={busy} onChange={change} />
+        {/* Always a line high, so the number pad stays put when a message appears. */}
+        <div className="min-h-5 text-sm">
+          {error ? <p role="alert" className="font-medium text-negative">{error}</p> : <p role="status" className="text-muted-foreground">{busy && "Opening…"}</p>}
         </div>
-        <FormError>{error}</FormError>
-        <Button type="submit" disabled={pending || opening || pin.length < 4} className="h-11 w-full rounded-xl font-semibold">
-          {pending || opening ? "Opening…" : "Open"}
-        </Button>
       </form>
+      <PinKeypad value={pin} onChange={change} disabled={busy} />
       <form action={signOutForPin}>
-        <button className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+        <button className="min-h-11 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
           Forgot your PIN? Sign in again
         </button>
       </form>

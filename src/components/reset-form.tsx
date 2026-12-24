@@ -25,12 +25,12 @@ export function ResetForm({ token }: { token: string }) {
         <input type="hidden" name="token" value={token} />
 
         <div className="space-y-1.5">
-          <Label htmlFor="password" className="text-xs font-semibold text-foreground/90">
+          <Label htmlFor="password" className="text-sm font-medium">
             New password
           </Label>
           <div className="relative">
             <Lock
-              className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground/60"
+              className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
               aria-hidden
             />
             <Input
@@ -38,7 +38,7 @@ export function ResetForm({ token }: { token: string }) {
               name="password"
               type={showPassword ? "text" : "password"}
               autoComplete="new-password"
-              className="h-11 rounded-xl border-border/80 bg-muted/30 pl-10 pr-10 text-sm transition-all hover:bg-muted/50 focus-visible:border-brand focus-visible:bg-background focus-visible:ring-2 focus-visible:ring-brand/20 shadow-2xs"
+              className="h-12 rounded-xl bg-card pl-10 pr-10 text-base hover:border-foreground/30 md:text-base dark:bg-card"
               minLength={8}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -49,7 +49,7 @@ export function ResetForm({ token }: { token: string }) {
             <button
               type="button"
               onClick={() => setShowPassword((v) => !v)}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-muted-foreground/60 transition-colors hover:text-foreground"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-muted-foreground transition-colors hover:text-foreground"
               aria-label={showPassword ? "Hide password" : "Show password"}
             >
               {showPassword ? (
@@ -59,18 +59,18 @@ export function ResetForm({ token }: { token: string }) {
               )}
             </button>
           </div>
-          <p id="reset-hint" className="text-[11px] text-muted-foreground">
+          <p id="reset-hint" className="text-xs text-muted-foreground">
             Minimum 8 characters.
           </p>
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="confirm" className="text-xs font-semibold text-foreground/90">
+          <Label htmlFor="confirm" className="text-sm font-medium">
             Confirm new password
           </Label>
           <div className="relative">
             <Lock
-              className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground/60"
+              className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
               aria-hidden
             />
             <Input
@@ -78,7 +78,7 @@ export function ResetForm({ token }: { token: string }) {
               name="confirm"
               type={showPassword ? "text" : "password"}
               autoComplete="new-password"
-              className="h-11 rounded-xl border-border/80 bg-muted/30 pl-10 pr-3 text-sm transition-all hover:bg-muted/50 focus-visible:border-brand focus-visible:bg-background focus-visible:ring-2 focus-visible:ring-brand/20 shadow-2xs"
+              className="h-12 rounded-xl bg-card pl-10 pr-3 text-base hover:border-foreground/30 md:text-base dark:bg-card"
               minLength={8}
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}
@@ -93,7 +93,7 @@ export function ResetForm({ token }: { token: string }) {
 
         <Button
           type="submit"
-          className="group mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand text-brand-foreground font-semibold shadow-xs hover:bg-brand/90 hover:shadow-md active:scale-[0.99] transition-all"
+          className="group mt-2 h-12 w-full gap-2 rounded-full text-base font-semibold"
           disabled={pending || mismatch || tooShort || !password || !confirm}
         >
           {pending ? (

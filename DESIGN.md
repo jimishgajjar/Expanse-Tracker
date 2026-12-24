@@ -41,7 +41,9 @@ The household green stays; everything around it is lighter. Where an older secti
 
 Overview is a short answer: balance with safe to spend, Income / Spent / Kept, Where it went beside Next bills, accounts, cards, one folded "to review" line, then recent activity. The money map, months chart, spending calendar, what changed and forecast live in Insights. A person can switch "Money map" and "All charts" back on under Customise; a saved arrangement keeps its own order and starts with those two hidden only if it has never seen them. On phones Income / Spent / Kept stay side by side and cards swipe sideways.
 
-Landing: one deep green hero with a sample ledger page (a transfer row marked as not spending, Spent and Kept at the foot), then quiet paper sections set in type. Marketing copy makes only claims the product supports: no encryption or speed claims.
+Sign-in pages (`auth-shell.tsx`): the money map drawn as streams (`money-stream.tsx`) on deep green, beside the form on computers and above it as a rounded sheet on phones. The PIN page pulls the same streams through a lime lock. The PIN is four boxes that fill with dots and opens on the fourth; touch screens get our own number pad and the phone's keyboard stays away.
+
+Landing: a rounded deep green hero with a sample month drawn as the money map, to scale and in the visitor's currency; then four tiles that each show the feature itself (transfer, safe to spend, country formats, card), large plain statements, and a closing green panel with the streams. Marketing copy makes only claims the product supports: no encryption or speed claims.
 
 ## Interaction
 
@@ -170,3 +172,12 @@ Chart colours are not picked by eye. `lib/chart-colors.ts` and the `--series-*`,
 ## Landing page
 
 After the hero, each claim sits beside the real object from the product: a transfer between two accounts, a card face with its bill, the safe-to-spend sum, and one amount written the way four countries write it. No icons, no illustration, and only claims the product supports.
+
+## Phone app
+
+The Expo app in `mobile/` uses the same tokens, kept in `mobile/src/lib/theme.ts`, with Figtree throughout. Light or dark is picked when the app starts, from the phone's setting.
+
+- Build screens from `mobile/src/components/ui.tsx`: `ScreenHeader` or `FormHeader` on top, `SectionTitle`, `Card` with divided rows, `Chip`, `Segmented`, `Progress`, `Button`. No screen draws its own version of these.
+- One `DeepPanel` per screen holds the number the screen is about. Lime is for the Add button in the tab bar and the line on that panel.
+- User-picked colours pass through `readable()` for text and `tint()` for grounds, so they stay legible in both themes.
+- Login, signup, password reset and the lock screen share `AuthScreen` with the money streams.

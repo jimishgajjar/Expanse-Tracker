@@ -20,7 +20,7 @@ export function SignInCodeForm() {
       />
       <form action={action} className="space-y-4">
         <div className="space-y-1.5">
-          <Label htmlFor="code" className="text-xs font-semibold">{recovery ? "Recovery code" : "6-digit code"}</Label>
+          <Label htmlFor="code" className="text-sm font-medium">{recovery ? "Recovery code" : "6-digit code"}</Label>
           <Input
             key={recovery ? "recovery" : "code"}
             id="code"
@@ -32,11 +32,11 @@ export function SignInCodeForm() {
             pattern={recovery ? undefined : "[0-9 ]{6,7}"}
             maxLength={recovery ? 12 : 7}
             placeholder={recovery ? "abcd-efgh" : "123 456"}
-            className="h-12 rounded-xl text-center text-lg tracking-[0.3em]"
+            className="h-14 rounded-xl bg-card text-center text-xl tracking-[0.3em] md:text-xl dark:bg-card"
           />
         </div>
         <FormError>{error}</FormError>
-        <Button type="submit" disabled={pending} className="h-11 w-full rounded-xl font-semibold">
+        <Button type="submit" disabled={pending} className="h-12 w-full rounded-full text-base font-semibold">
           {pending ? "Checking…" : "Sign in"}
         </Button>
       </form>

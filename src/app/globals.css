@@ -4,6 +4,7 @@
 @import "./base.css" layer(base);
 
 @custom-variant dark (&:is(.dark *));
+@custom-variant short-phone (@media (max-width: 639px) and (max-height: 700px));
 
 @theme inline {
   --color-background: var(--background);
@@ -416,6 +417,14 @@
 .grow-x { transform-origin: left; animation: grow-x 520ms cubic-bezier(0.16, 1, 0.3, 1); }
 @keyframes grow-x { from { transform: scaleX(0); } }
 
+/* Sign-in pages: the streams run in once, a PIN dot lands, a wrong PIN shakes. */
+.stream-in { animation: stream-in 1100ms cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes stream-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+.pin-dot { animation: pin-dot 160ms cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes pin-dot { from { transform: scale(0.3); } }
+.pin-shake { animation: pin-shake 360ms ease-out; }
+@keyframes pin-shake { 20% { transform: translateX(-8px); } 45% { transform: translateX(6px); } 70% { transform: translateX(-3px); } }
+
 /* Phone rows that swipe sideways instead of stacking. */
 @media (max-width: 639px) {
   .swipe-row { display: flex; gap: 12px; margin-inline: -1rem; padding-inline: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 1rem; scrollbar-width: none; }
@@ -589,7 +598,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid
  [data-slot="input"], [data-slot="textarea"] { min-height:44px; font-size:16px; }
  :is(.transaction-sheet, .form-dialog) { top:auto; bottom:0; left:0; width:100%; max-width:100%; max-height:92dvh; transform:none; translate:none; animation:none; --tw-translate-x:0px; --tw-translate-y:0px; border-radius:20px 20px 0 0; padding:20px 20px max(20px,env(safe-area-inset-bottom)); }
 }
-@media (prefers-reduced-motion:reduce) { .surface-enter, .settle, .grow-x { animation:none; } }
+@media (prefers-reduced-motion:reduce) { .surface-enter, .settle, .grow-x, .stream-in, .pin-dot, .pin-shake { animation:none; } }
 
 /* Shared form rhythm and touch targets across editing surfaces. */
 .form-layout { display:grid; min-width:0; gap:16px; }
