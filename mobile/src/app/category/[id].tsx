@@ -1,16 +1,16 @@
 import { useMemo } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "@/components/text";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Feather } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import { useApp } from "@/lib/store";
 import { bindApi } from "@/lib/api";
-import { Card, IconBubble, Loading } from "@/components/ui";
+import { Card, DeepPanel, Empty, IconButton, Loading, ScreenHeader } from "@/components/ui";
+import { LucideIcon } from "@/lib/icons";
 import { TxRow } from "@/components/tx-row";
 import { formatDay } from "@/lib/format";
-import { colors } from "@/lib/theme";
+import { colors, fonts, kit } from "@/lib/theme";
 import type { Transaction } from "@/lib/types";
 
 export default function CategoryDetail() {
@@ -42,43 +42,27 @@ export default function CategoryDetail() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["top"]}>
-      <View style={s.head}>
-        <Pressable onPress={() => router.back()} hitSlop={12}>
-          <Feather name="chevron-left" size={26} color={colors.ink} />
-        </Pressable>
-        <Pressable onPress={() => router.push(`/category-form?id=${id}`)} hitSlop={12}>
-          <Feather name="edit-2" size={18} color={colors.inkSoft} />
-        </Pressable>
-      </View>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 120 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 16 }}>
-          <IconBubble icon={cat?.icon} label={cat?.name} color={cat?.color} size={44} />
-          <View style={{ minWidth: 0 }}>
-            <Text style={s.title} numberOfLines={1}>
-              {cat?.name ?? "Category"}
-            </Text>
-            {cat?.kind ? <Text style={s.kind}>{cat.kind}</Text> : null}
-          </View>
-        </View>
-
-        <Card style={{ marginBottom: 16 }}>
-          <Text style={s.cardLabel}>Net across {txns.length} transactions</Text>
-          <Text style={[s.total, { color: total >= 0 ? colors.green : colors.red }]}>{money.signed(total)}</Text>
-        </Card>
+      <ScreenHeader title={cat?.name ?? "Category"} right={<IconButton icon="edit-2" label="Edit category" onPress={() => router.push(`/category-form?id=${id}`)} />} />
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+        <DeepPanel style={{ marginBottom: 22 }}>
+          <View style={[s.icon, { marginBottom: 14 }]}><LucideIcon name={cat?.icon} size={22} color="#ffffff" /></View>
+          <Text style={s.soft}>Net across {txns.length} {txns.length === 1 ? "transaction" : "transactions"}</Text>
+          <Text style={[s.balance, { marginTop: 4 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>{money.signed(total)}</Text>
+        </DeepPanel>
 
         {q.isLoading ? (
           <View style={{ paddingTop: 40 }}>
             <Loading />
           </View>
         ) : groups.length === 0 ? (
-          <Text style={s.empty}>No transactions in this category.</Text>
+          <Empty icon="tag" text="No transactions in this category." />
         ) : (
           groups.map(([day, list]) => (
-            <View key={day} style={{ marginBottom: 16 }}>
+            <View key={day} style={{ marginBottom: 18 }}>
               <Text style={s.day}>{formatDay(day)}</Text>
               <Card style={{ padding: 0 }}>
                 {list.map((t, i) => (
-                  <View key={t.id} style={i > 0 ? s.divider : undefined}>
+                  <View key={t.id} style={i > 0 ? kit.divider : undefined}>
                     <TxRow tx={t} fmt={money} />
                   </View>
                 ))}
@@ -92,12 +76,8 @@ export default function CategoryDetail() {
 }
 
 const s = StyleSheet.create({
-  head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12, paddingVertical: 4 },
-  title: { fontSize: 22, color: colors.ink, fontFamily: "SourceSerif4_600SemiBold" },
-  kind: { fontSize: 13, color: colors.inkSoft, textTransform: "capitalize", marginTop: 1 },
-  cardLabel: { fontSize: 13, color: colors.inkSoft },
-  total: { fontSize: 28, fontWeight: "800", letterSpacing: -0.5, marginTop: 4 },
-  day: { fontSize: 13, fontWeight: "600", color: colors.inkSoft, marginBottom: 6, paddingHorizontal: 2 },
-  divider: { borderTopWidth: 1, borderTopColor: colors.border },
-  empty: { color: colors.inkSoft, fontSize: 14, textAlign: "center", marginTop: 48 },
+  icon: { width: 44, height: 44, borderRadius: 14, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center" },
+  soft: { fontSize: 14, color: colors.deepInk, opacity: 0.85 },
+  balance: { fontFamily: fonts.display, fontSize: 42, letterSpacing: -1.6, color: "#ffffff", marginTop: 14, fontVariant: ["tabular-nums"] },
+  day: { fontSize: 14, fontWeight: "600", color: colors.ink, marginBottom: 8, paddingHorizontal: 4 },
 });

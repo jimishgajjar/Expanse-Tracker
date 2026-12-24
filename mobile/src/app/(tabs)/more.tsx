@@ -5,37 +5,37 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import { useApp } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
-import { Card } from "@/components/ui";
+import { Button, Card, DeepPanel, SectionTitle } from "@/components/ui";
 import { tapLight } from "@/lib/haptics";
-import { colors, radius } from "@/lib/theme";
+import { colors, kit } from "@/lib/theme";
 import { currentDraftScope } from "@/lib/device-drafts";
 import { apiBase } from "@/lib/api";
 
-type Item = { label: string; icon: keyof typeof Feather.glyphMap; href: string; color: string };
+type Item = { label: string; icon: keyof typeof Feather.glyphMap; href: string };
 
 const GROUPS: { title: string; items: Item[] }[] = [
   {
     title: "Manage",
     items: [
-      { label: "Credit cards", icon: "credit-card", href: "/cards", color: "#a51414" },
-      { label: "Categories", icon: "tag", href: "/categories", color: "#2f6f9e" },
-      { label: "Device drafts", icon: "edit-3", href: "/device-drafts", color: "#0d6e55" },
-      { label: "Subscriptions & bills", icon: "repeat", href: "/subscriptions", color: "#6b5b95" },
-      { label: "Savings goals", icon: "target", href: "/goals", color: "#0d6e55" },
+      { label: "Credit cards", icon: "credit-card", href: "/cards" },
+      { label: "Categories", icon: "tag", href: "/categories" },
+      { label: "Device drafts", icon: "edit-3", href: "/device-drafts" },
+      { label: "Subscriptions & bills", icon: "repeat", href: "/subscriptions" },
+      { label: "Savings goals", icon: "target", href: "/goals" },
     ],
   },
   {
     title: "Shared",
     items: [
-      { label: "Split expenses", icon: "users", href: "/split", color: "#dd6b20" },
-      { label: "Sharing", icon: "user-plus", href: "/members", color: "#d53f8c" },
+      { label: "Split expenses", icon: "users", href: "/split" },
+      { label: "Sharing", icon: "user-plus", href: "/members" },
     ],
   },
   {
     title: "App",
     items: [
-      { label: "Add account", icon: "plus-square", href: "/account-form", color: "#6366f1" },
-      { label: "Settings", icon: "settings", href: "/settings", color: "#787774" },
+      { label: "Add account", icon: "plus-square", href: "/account-form" },
+      { label: "Settings", icon: "settings", href: "/settings" },
     ],
   },
 ];
@@ -49,9 +49,9 @@ export default function More() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["top"]}>
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
-        <Text style={s.bigTitle}>More</Text>
+        <Text style={[kit.pageTitle, { marginBottom: 14 }]} accessibilityRole="header">More</Text>
 
-        <Card style={s.profile}>
+        <DeepPanel style={s.profile}>
           <View style={s.avatar}>
             <Text style={s.avatarText}>{initial}</Text>
           </View>
@@ -63,12 +63,12 @@ export default function More() {
               {user?.email}
             </Text>
           </View>
-        </Card>
+        </DeepPanel>
 
         {GROUPS.map((g) => (
           <View key={g.title}>
-            <Text style={s.section}>{g.title}</Text>
-            <Card style={{ padding: 0, marginBottom: 18 }}>
+            <SectionTitle>{g.title}</SectionTitle>
+            <Card style={{ padding: 0}}>
               {g.items.filter(it=>it.href!=="/device-drafts" || currentDraftScope()).map((it, i) => (
                 <Pressable
                   key={it.href + it.label}
@@ -76,10 +76,10 @@ export default function More() {
                     tapLight();
                     router.push(it.href as never);
                   }}
-                  style={({ pressed }) => [s.row, i > 0 && s.divider, pressed && { backgroundColor: colors.hover }]}
+                  style={({ pressed }) => [s.row, i > 0 && kit.divider, pressed && { backgroundColor: colors.hover }]}
                 >
-                  <View style={[s.tile, { backgroundColor: it.color }]}>
-                    <Feather name={it.icon} size={16} color="#fff" />
+                  <View style={s.tile}>
+                    <Feather name={it.icon} size={19} color={colors.mintInk} />
                   </View>
                   <Text style={s.rowText}>{it.label}</Text>
                   <Feather name="chevron-right" size={18} color={colors.inkFaint} />
@@ -89,37 +89,29 @@ export default function More() {
           </View>
         ))}
 
-        <Text style={s.section}>Open on the website</Text>
-        <Text style={{color:colors.inkSoft,marginBottom:8}}>Confirm your tracker in the browser before making changes.</Text>
-        <Card style={{padding:0,marginBottom:18}}>
-          {[{name:"Planning & forecasts",path:"/?tab=planning"},...(data?.finance?[{name:"Debt & currencies",path:"/financial-position"}]:[])].map(item=>
-            <Pressable key={item.path} accessibilityRole="link" style={s.row} onPress={()=>{
+        <SectionTitle style={{ marginBottom: 4 }}>Open on the website</SectionTitle>
+        <Text style={{color:colors.inkSoft,fontSize:14,lineHeight:20,marginBottom:12}}>Confirm your tracker in the browser before making changes.</Text>
+        <Card style={{padding:0}}>
+          {[{name:"Planning & forecasts",path:"/?tab=planning"},...(data?.finance?[{name:"Debt & currencies",path:"/financial-position"}]:[])].map((item,i)=>
+            <Pressable key={item.path} accessibilityRole="link" style={[s.row, i > 0 && kit.divider]} onPress={()=>{
               const url=new URL(item.path,apiBase());
               if(url.protocol!=="https:" && !["localhost","127.0.0.1","10.0.2.2"].includes(url.hostname)) return Alert.alert("Open the secure tracker website to continue.");
               void Linking.openURL(url.href).catch(()=>Alert.alert("Could not open your browser."));
             }}><Text style={s.rowText}>{item.name}</Text><Feather name="external-link" size={16} color={colors.inkSoft}/></Pressable>)}
         </Card>
-        <Pressable onPress={signOut} style={s.signOut}>
-          <Feather name="log-out" size={16} color={colors.red} />
-          <Text style={s.signOutText}>Sign out</Text>
-        </Pressable>
+        <Button title="Sign out" kind="danger" icon="log-out" onPress={() => void signOut()} style={{ marginTop: 24 }} />
       </ScrollView>
     </SafeAreaView>
   );
 }
 
 const s = StyleSheet.create({
-  bigTitle: { fontSize: 24, color: colors.ink, letterSpacing: -0.5, marginBottom: 12, fontFamily: "SourceSerif4_600SemiBold" },
-  profile: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 16 },
-  avatar: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.green, alignItems: "center", justifyContent: "center" },
-  avatarText: { color: "#fff", fontSize: 17, fontWeight: "800" },
-  name: { fontSize: 15, fontWeight: "700", color: colors.ink },
-  email: { fontSize: 12, color: colors.inkSoft, marginTop: 1 },
-  section: { fontSize: 14, fontWeight: "600", color: colors.ink, marginBottom: 8, marginLeft: 4 },
-  row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48, paddingVertical: 8, paddingHorizontal: 12 },
-  divider: { borderTopWidth: 1, borderTopColor: colors.border },
-  tile: { width: 28, height: 28, borderRadius: 8, alignItems: "center", justifyContent: "center" },
-  rowText: { flex: 1, fontSize: 13, fontWeight: "600", color: colors.ink },
-  signOut: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 14, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, marginTop: 4 },
-  signOutText: { color: colors.red, fontSize: 15, fontWeight: "600" },
+  profile: { flexDirection: "row", alignItems: "center", gap: 14 },
+  avatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.deepInk, alignItems: "center", justifyContent: "center" },
+  avatarText: { color: "#0c4634", fontSize: 21, fontWeight: "600" },
+  name: { fontSize: 18, fontWeight: "600", color: "#ffffff" },
+  email: { fontSize: 14, color: colors.deepInk, opacity: 0.85, marginTop: 2 },
+  row: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 60, paddingVertical: 9, paddingHorizontal: 14 },
+  tile: { width: 40, height: 40, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: colors.greenSoft },
+  rowText: { flex: 1, fontSize: 16, fontWeight: "500", color: colors.ink },
 });

@@ -1,7 +1,6 @@
 import { Redirect, Tabs, useRouter } from "expo-router";
-import { NativeTabs } from "expo-router/native-tabs";
 import type { BottomTabBarProps } from "expo-router/tabs";
-import { Platform, Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "@/components/text";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
@@ -11,13 +10,14 @@ import { tapLight } from "@/lib/haptics";
 import { colors } from "@/lib/theme";
 
 const ITEMS = [
-  { name: "home", label: "Overview", icon: "home" },
+  { name: "home", label: "Home", icon: "home" },
   { name: "activity", label: "Activity", icon: "list" },
   { name: "insights", label: "Insights", icon: "bar-chart-2" },
   { name: "more", label: "More", icon: "grid" },
 ] as const;
 
-function AndroidBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
+/** The website's bottom bar, the same on iPhone and Android: four places and one lime Add. */
+function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const renderItem = (name: typeof ITEMS[number]["name"]) => {
@@ -39,7 +39,7 @@ function AndroidBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
         style={styles.item}
       >
         <View style={[styles.iconFrame, selected && styles.selectedFrame]}>
-          <Feather name={item.icon} size={20} color={selected ? colors.green : colors.inkSoft} />
+          <Feather name={item.icon} size={21} color={selected ? colors.mintInk : colors.inkSoft} />
         </View>
         <Text style={[styles.label, selected && styles.selectedLabel]}>{item.label}</Text>
       </Pressable>
@@ -56,7 +56,7 @@ function AndroidBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
         accessibilityLabel="Add transaction"
         style={styles.addItem}
       >
-        <View style={styles.addButton}><Feather name="plus" size={24} color={colors.white} /></View>
+        <View style={styles.addButton}><Feather name="plus" size={26} color={colors.limeInk} /></View>
         <Text style={styles.addLabel}>Add</Text>
       </Pressable>
       {renderItem("insights")}
@@ -65,30 +65,13 @@ function AndroidBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   );
 }
 
-function IosTabs() {
-  return (
-    <NativeTabs
-      tintColor={colors.green}
-      iconColor={{ default: colors.inkSoft, selected: colors.green }}
-      labelStyle={{ default: { color: colors.inkSoft, fontSize: 10 }, selected: { color: colors.green, fontSize: 10, fontWeight: "600" } }}
-    >
-      <NativeTabs.Trigger name="home"><NativeTabs.Trigger.Icon sf={{ default: "house", selected: "house.fill" }} /><NativeTabs.Trigger.Label>Overview</NativeTabs.Trigger.Label></NativeTabs.Trigger>
-      <NativeTabs.Trigger name="activity"><NativeTabs.Trigger.Icon sf={{ default: "list.bullet", selected: "list.bullet" }} /><NativeTabs.Trigger.Label>Activity</NativeTabs.Trigger.Label></NativeTabs.Trigger>
-      <NativeTabs.Trigger name="capture"><NativeTabs.Trigger.Icon sf={{ default: "plus.circle", selected: "plus.circle.fill" }} /><NativeTabs.Trigger.Label>Add</NativeTabs.Trigger.Label></NativeTabs.Trigger>
-      <NativeTabs.Trigger name="insights"><NativeTabs.Trigger.Icon sf={{ default: "chart.bar", selected: "chart.bar.fill" }} /><NativeTabs.Trigger.Label>Insights</NativeTabs.Trigger.Label></NativeTabs.Trigger>
-      <NativeTabs.Trigger name="more"><NativeTabs.Trigger.Icon sf={{ default: "square.grid.2x2", selected: "square.grid.2x2.fill" }} /><NativeTabs.Trigger.Label>More</NativeTabs.Trigger.Label></NativeTabs.Trigger>
-    </NativeTabs>
-  );
-}
-
 export default function TabsLayout() {
   const { ready, token } = useApp();
   if (!ready) return <Loading />;
   if (!token) return <Redirect href="/login" />;
-  if (Platform.OS === "ios") return <IosTabs />;
 
   return (
-    <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <AndroidBar {...props} />}>
+    <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <TabBar {...props} />}>
       <Tabs.Screen name="home" />
       <Tabs.Screen name="activity" />
       <Tabs.Screen name="insights" />
@@ -100,16 +83,16 @@ export default function TabsLayout() {
 
 const styles = StyleSheet.create({
   bar: {
-    flexDirection: "row", alignItems: "center", backgroundColor: colors.card,
-    borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.borderStrong,
-    paddingTop: 7, paddingHorizontal: 8,
+    flexDirection: "row", alignItems: "flex-end", backgroundColor: colors.card,
+    borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border,
+    paddingTop: 8, paddingHorizontal: 8,
   },
-  item: { flex: 1, minHeight: 52, alignItems: "center", justifyContent: "center", gap: 2 },
-  iconFrame: { width: 48, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  item: { flex: 1, minHeight: 52, alignItems: "center", justifyContent: "flex-end", gap: 3 },
+  iconFrame: { width: 56, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   selectedFrame: { backgroundColor: colors.greenSoft },
-  label: { color: colors.inkSoft, fontSize: 10, fontWeight: "500" },
-  selectedLabel: { color: colors.green, fontWeight: "600" },
-  addItem: { flex: 1, minHeight: 52, alignItems: "center", justifyContent: "center", gap: 2 },
-  addButton: { width: 44, height: 44, borderRadius: 22, marginTop: -14, backgroundColor: colors.deep, alignItems: "center", justifyContent: "center" },
-  addLabel: { color: colors.green, fontSize: 10, fontWeight: "700" },
+  label: { color: colors.inkSoft, fontSize: 11, fontWeight: "500" },
+  selectedLabel: { color: colors.ink, fontWeight: "600" },
+  addItem: { flex: 1, minHeight: 52, alignItems: "center", justifyContent: "flex-end", gap: 3 },
+  addButton: { width: 54, height: 54, borderRadius: 27, marginTop: -28, backgroundColor: colors.lime, borderWidth: 4, borderColor: colors.card, alignItems: "center", justifyContent: "center" },
+  addLabel: { color: colors.ink, fontSize: 11, fontWeight: "600" },
 });

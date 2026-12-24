@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Alert, ScrollView, StyleSheet, View } from "react-native";
 import { Text, TextInput } from "@/components/text";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { format } from "date-fns";
 import { newDraftId, openDeviceDrafts } from "../lib/device-drafts";
 import type { Draft, DraftBody, DraftScope } from "../lib/draft-vault";
-import { colors } from "../lib/theme";
+import { colors, kit } from "../lib/theme";
+import { Button, Chip, ScreenHeader } from "./ui";
 
-function Action({label, onPress, disabled=false, selected}: {label:string; onPress:()=>void; disabled?:boolean; selected?:boolean}) {
-  return <Pressable accessibilityRole="button" accessibilityState={{disabled,selected}} disabled={disabled}
-    onPress={onPress} style={[s.action,selected && s.selected,disabled && {opacity:0.5}]}>
-    <Text style={s.actionText}>{label}</Text></Pressable>;
+function Action({label, onPress, disabled=false, selected, primary=false}: {label:string; onPress:()=>void; disabled?:boolean; selected?:boolean; primary?:boolean}) {
+  if (selected !== undefined) return <Chip label={label} active={selected} onPress={onPress}/>;
+  return <Button small kind={primary?"primary":"soft"} title={label} onPress={onPress} disabled={disabled}/>;
 }
 const emptyBody = (): DraftBody => ({type:"expense",amount:"",date:format(new Date(),"yyyy-MM-dd"),note:"",
   accountId:"",categoryId:null,tagIds:[]});
@@ -64,27 +64,25 @@ export function DeviceDrafts({scope,accounts,categories=[],tags=[],onClose,offli
       onPost?.();return receipt.replayed ? "Already posted. The original entry was confirmed." : "Posted to Activity.";
     });
   }
-  return <SafeAreaView style={s.safe}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.page}>
-    <Action label={offline?"Back to connection options":"Back"} onPress={onClose} disabled={busy}/>
-    <Text accessibilityRole="header" style={s.title}>Device drafts</Text>
+  return <SafeAreaView style={s.safe}><ScreenHeader title="Device drafts" onBack={()=>{if(!busy)onClose();}}/><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.page}>
     <Text style={s.hint}>{offline?"Offline · Capture income or expenses now. Choose an account and post after reconnecting.":"Private to you in this tracker. Drafts affect your balances only after you post them."}</Text>
     {showForm ? <View style={s.card}>
       <Text accessibilityRole="header" style={s.heading}>{editing?"Edit draft":"New draft"}</Text>
       <View style={s.wrap}>{(["expense","income"] as const).map(type=><Action key={type} label={type==="expense"?"Expense":"Income"}
         selected={body.type===type} onPress={()=>setBody({...body,type,categoryId:body.type===type?body.categoryId:null})}/>)}</View>
-      <Text>Amount</Text><TextInput accessibilityLabel="Amount" style={s.input} value={body.amount} onChangeText={amount=>setBody({...body,amount})} keyboardType="decimal-pad" maxLength={16}/>
-      <Text>Date (YYYY-MM-DD)</Text><TextInput accessibilityLabel="Date in year month day format" style={s.input} value={body.date} onChangeText={date=>setBody({...body,date})} maxLength={10}/>
-      <Text>Note</Text><TextInput accessibilityLabel="Note" style={s.input} value={body.note} onChangeText={note=>setBody({...body,note})} maxLength={200}/>
-      {!offline && <><Text>Account</Text><View style={s.wrap}>{accounts.map(a=><Action key={a.id} label={a.name} selected={a.id===body.accountId}
+      <Text style={s.label}>Amount</Text><TextInput accessibilityLabel="Amount" style={s.input} value={body.amount} onChangeText={amount=>setBody({...body,amount})} keyboardType="decimal-pad" maxLength={16}/>
+      <Text style={s.label}>Date (YYYY-MM-DD)</Text><TextInput accessibilityLabel="Date in year month day format" style={s.input} value={body.date} onChangeText={date=>setBody({...body,date})} maxLength={10}/>
+      <Text style={s.label}>Note</Text><TextInput accessibilityLabel="Note" style={s.input} value={body.note} onChangeText={note=>setBody({...body,note})} maxLength={200}/>
+      {!offline && <><Text style={s.label}>Account</Text><View style={s.wrap}>{accounts.map(a=><Action key={a.id} label={a.name} selected={a.id===body.accountId}
         onPress={()=>setBody({...body,accountId:a.id})}/>)}</View>
-        <Text>Category</Text><View style={s.wrap}><Action label="Uncategorized" selected={!body.categoryId} onPress={()=>setBody({...body,categoryId:null})}/>
+        <Text style={s.label}>Category</Text><View style={s.wrap}><Action label="Uncategorized" selected={!body.categoryId} onPress={()=>setBody({...body,categoryId:null})}/>
           {categories.filter(c=>c.kind===body.type).map(c=><Action key={c.id} label={c.name} selected={body.categoryId===c.id} onPress={()=>setBody({...body,categoryId:c.id})}/>)}</View>
-        {(tags.length>0 || body.tagIds.length>0) && <><Text>Tags</Text><View style={s.wrap}><Action label="Clear tags" onPress={()=>setBody({...body,tagIds:[]})}/>
+        {(tags.length>0 || body.tagIds.length>0) && <><Text style={s.label}>Tags</Text><View style={s.wrap}><Action label="Clear tags" onPress={()=>setBody({...body,tagIds:[]})}/>
           {tags.map(t=><Action key={t.id} label={t.name} selected={body.tagIds.includes(t.id)} onPress={()=>setBody({...body,
             tagIds:body.tagIds.includes(t.id)?body.tagIds.filter(id=>id!==t.id):[...body.tagIds,t.id]})}/>)}</View></>}
       </>}
-      <View style={s.wrap}><Action label="Save on this phone" onPress={save} disabled={busy}/><Action label="Cancel" onPress={()=>setShowForm(false)} disabled={busy}/></View>
-    </View>:<Action label="New device draft" onPress={()=>edit(null)} disabled={busy}/>}
+      <View style={s.wrap}><Action primary label="Save on this phone" onPress={save} disabled={busy}/><Action label="Cancel" onPress={()=>setShowForm(false)} disabled={busy}/></View>
+    </View>:<Action primary label="New device draft" onPress={()=>edit(null)} disabled={busy}/>}
     {message ? <Text accessibilityLiveRegion="polite" accessibilityRole="alert">{message}</Text>:null}
     <Text accessibilityRole="header" style={s.heading}>Waiting for review · {drafts.length}</Text>
     {drafts.map(draft=>{
@@ -108,10 +106,8 @@ export function DeviceDrafts({scope,accounts,categories=[],tags=[],onClose,offli
   </ScrollView></SafeAreaView>;
 }
 const s=StyleSheet.create({
-  safe:{flex:1,backgroundColor:colors.bg},page:{padding:18,gap:12,paddingBottom:40},
-  title:{fontSize:24,fontWeight:"700",color:colors.ink},heading:{fontSize:17,fontWeight:"600",color:colors.ink},
-  hint:{color:colors.inkSoft,fontSize:15},card:{padding:16,gap:10,backgroundColor:colors.card,borderRadius:12,borderWidth:1,borderColor:colors.border},
-  wrap:{flexDirection:"row",flexWrap:"wrap",gap:8},action:{minHeight:46,justifyContent:"center",paddingHorizontal:14,paddingVertical:8,backgroundColor:colors.cardAlt,borderRadius:8},
-  selected:{backgroundColor:colors.greenSoft,borderColor:colors.green,borderWidth:1},actionText:{fontSize:15,color:colors.green,fontWeight:"600"},
-  input:{borderWidth:1,borderColor:colors.borderStrong,borderRadius:8,minHeight:46,padding:10,color:colors.ink,fontSize:16},
+  safe:{flex:1,backgroundColor:colors.bg},page:{padding:16,gap:14,paddingBottom:40},
+  heading:{...kit.section,marginTop:4},label:{fontSize:14,fontWeight:"500"},
+  hint:{color:colors.inkSoft,fontSize:14,lineHeight:20},card:{padding:16,gap:12,backgroundColor:colors.card,borderRadius:20,borderWidth:1,borderColor:colors.cardEdge},
+  wrap:{flexDirection:"row",flexWrap:"wrap",gap:8},input:kit.input,
 });

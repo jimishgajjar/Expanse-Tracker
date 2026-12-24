@@ -13,7 +13,7 @@ export function CardFace({ name, last4, holder, look, small = false }: {
   const label = [title, product, look?.network, last4 && `ending ${last4}`, holder && `name on card ${holder}`].filter(Boolean).join(", ");
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={label}
-      style={[s.face, { backgroundColor: look?.ground ?? "#0b3d31", borderRadius: small ? 10 : 14, padding: small ? 11 : 16 }]}>
+      style={[s.face, { backgroundColor: look?.ground ?? "#0c4634", borderRadius: small ? 12 : 18, padding: small ? 11 : 16 }]}>
       <Guilloche color="#ffffff" opacity={0.14} style={s.lines} />
       <View style={s.row}>
         <View style={{ flex: 1, minWidth: 0 }}>
@@ -24,7 +24,7 @@ export function CardFace({ name, last4, holder, look, small = false }: {
       </View>
       <View style={[s.chip, small ? { width: 26, height: 19 } : { width: 36, height: 27 }]} />
       <View>
-        <Text style={[s.text, s.digits, { fontSize: small ? 12 : 16 }]} numberOfLines={1}>•••• •••• •••• {last4 || "••••"}</Text>
+        <Text style={[s.text, s.digits, { fontSize: small ? 12 : 16 }]} numberOfLines={1}>{small ? "" : "•••• •••• "}•••• {last4 || "••••"}</Text>
         <View style={[s.row, { alignItems: "baseline", marginTop: small ? 0 : 3 }]}>
           <Text style={[s.text, { flex: 1, fontSize: small ? 12 : 14 }]} numberOfLines={1}>{holder ?? ""}</Text>
           {look?.network ? <Text style={[s.text, { fontSize: small ? 12 : 16, fontWeight: "700" }]}>{look.network}</Text> : null}

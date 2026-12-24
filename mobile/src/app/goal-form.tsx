@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Text, TextInput } from "@/components/text";
 import { Redirect, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -7,9 +7,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useApp } from "@/lib/store";
 import { bindApi } from "@/lib/api";
 import { qk } from "@/lib/query";
-import { Loading } from "@/components/ui";
+import { Button, FormHeader, Loading } from "@/components/ui";
 import { COLOR_CHOICES } from "@/components/icon-color-picker";
-import { colors, radius } from "@/lib/theme";
+import { colors, kit } from "@/lib/theme";
 
 export default function GoalForm() {
   const api = bindApi();
@@ -48,13 +48,7 @@ export default function GoalForm() {
 
   return (
     <SafeAreaView style={s.screen} edges={["top", "bottom"]}>
-      <View style={s.header}>
-        <Pressable onPress={dismiss} hitSlop={12}>
-          <Text style={s.cancel}>Cancel</Text>
-        </Pressable>
-        <Text style={s.title}>New goal</Text>
-        <View style={{ width: 54 }} />
-      </View>
+      <FormHeader title="New goal" onCancel={dismiss} />
 
       <ScrollView contentContainerStyle={{ padding: 16, gap: 20 }} keyboardShouldPersistTaps="handled">
         <View>
@@ -73,7 +67,7 @@ export default function GoalForm() {
           <Text style={s.label}>Color</Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
             {COLOR_CHOICES.map((c) => (
-              <Pressable key={c} onPress={() => setColor(c)} style={[s.swatch, { backgroundColor: c }, color === c && s.swatchActive]} />
+              <Pressable key={c} accessibilityRole="button" accessibilityLabel={`Colour ${c}`} accessibilityState={{ selected: color === c }} onPress={() => setColor(c)} style={[s.swatch, { backgroundColor: c }, color === c && s.swatchActive]} />
             ))}
           </View>
         </View>
@@ -81,9 +75,7 @@ export default function GoalForm() {
       </ScrollView>
 
       <View style={s.footer}>
-        <Pressable style={[s.save, busy && { opacity: 0.6 }]} onPress={save} disabled={busy}>
-          {busy ? <ActivityIndicator color="#fff" /> : <Text style={s.saveText}>Add goal</Text>}
-        </Pressable>
+        <Button title="Add goal" onPress={save} busy={busy} />
       </View>
     </SafeAreaView>
   );
@@ -91,15 +83,10 @@ export default function GoalForm() {
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.border },
-  cancel: { fontSize: 16, color: colors.inkSoft },
-  title: { fontSize: 16, color: colors.ink, fontFamily: "SourceSerif4_600SemiBold" },
-  label: { fontSize: 13, fontWeight: "600", color: colors.inkSoft, marginBottom: 8 },
-  input: { borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, color: colors.ink },
-  swatch: { width: 34, height: 34, borderRadius: 17, borderWidth: 3, borderColor: "transparent" },
+  label: kit.label,
+  input: kit.input,
+  swatch: { width: 44, height: 44, borderRadius: 22, borderWidth: 4, borderColor: "transparent" },
   swatchActive: { borderColor: colors.ink },
   error: { color: colors.red, fontSize: 14 },
-  footer: { padding: 16, borderTopWidth: 1, borderTopColor: colors.border },
-  save: { backgroundColor: colors.green, borderRadius: radius.md, paddingVertical: 15, alignItems: "center" },
-  saveText: { color: "#fff", fontSize: 16, fontWeight: "600" },
+  footer: { paddingHorizontal: 16, paddingVertical: 12 },
 });

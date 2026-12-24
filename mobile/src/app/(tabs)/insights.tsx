@@ -1,13 +1,5 @@
 import { useMemo, useState } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  View,
-  type DimensionValue,
-} from "react-native";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { Text, TextInput } from "@/components/text";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
@@ -17,9 +9,10 @@ import { bindApi } from "@/lib/api";
 import { qk } from "@/lib/query";
 import { usePeriod } from "@/lib/period";
 import { shiftAnchor, canNavigate } from "@/lib/dates";
-import { Card, Loading } from "@/components/ui";
-import { LineChart } from "@/components/line-chart";
-import { colors, radius } from "@/lib/theme";
+import { Button, Card, Chip, ChipRow, DeepPanel, Loading, Progress, SectionTitle, TextLink } from "@/components/ui";
+import { Sparkline } from "@/components/sparkline";
+import { PeriodBar } from "@/components/period-bar";
+import { colors, fonts, kit } from "@/lib/theme";
 import type { Budget, NetWorthPoint } from "@/lib/types";
 import { FinancialPosition } from "@/components/financial-position";
 
@@ -106,73 +99,63 @@ export default function Insights() {
           />
         }
       >
-        <Text style={s.title}>Insights</Text>
-        {data.finance && <FinancialPosition finance={data.finance} original={original} toggle={()=>setOriginal(!original)}/>}
+        <Text style={[kit.pageTitle, { marginBottom: 14 }]} accessibilityRole="header">Insights</Text>
+        {data.finance?.report && <FinancialPosition finance={data.finance} original={original} toggle={()=>setOriginal(!original)}/>}
         {(!data.finance?.report || original) && <>
 
+        <View style={{ marginBottom: 12 }}><PeriodBar /></View>
+
         {series.length >= 2 ? (
-          <Card style={{ marginBottom: 16 }}>
-            <Text style={s.cardLabel}>Net worth</Text>
-            <Text style={s.bigValue}>{money.balance(series[series.length - 1].value)}</Text>
-            <View style={{ marginTop: 10 }}>
-              <LineChart data={series.map((p) => p.value)} color={colors.green} />
-            </View>
-          </Card>
+          <DeepPanel>
+            <Text style={s.deepSoft}>Net worth</Text>
+            <Text style={s.worth} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>{money.balance(series[series.length - 1].value)}</Text>
+            <View style={{ marginTop: 14 }}><Sparkline values={series.map((p) => p.value)} height={96} /></View>
+          </DeepPanel>
         ) : null}
 
-        <View style={{ flexDirection: "row", gap: 10, marginBottom: 10 }}>
-          <Stat label="Income" value={money.money(stats.income)} tone={colors.green} delta={incomeDelta != null ? { pct: incomeDelta, good: incomeDelta >= 0 } : undefined} />
-          <Stat label="Expenses" value={money.money(stats.expense)} tone={colors.red} delta={expenseDelta != null ? { pct: expenseDelta, good: expenseDelta <= 0 } : undefined} />
+        <View style={{ flexDirection: "row", gap: 10, marginTop: 10 }}>
+          <Stat label="Income" value={money.money(stats.income)} delta={incomeDelta != null ? { pct: incomeDelta, good: incomeDelta >= 0 } : undefined} />
+          <Stat label="Spent" value={money.money(stats.expense)} delta={expenseDelta != null ? { pct: expenseDelta, good: expenseDelta <= 0 } : undefined} />
         </View>
-        <Card style={{ marginBottom: 6 }}>
-          <Text style={s.cardLabel}>Net this period</Text>
-          <Text style={[s.bigValue, { color: stats.net >= 0 ? colors.green : colors.red }]}>{money.signed(stats.net)}</Text>
+        <Card style={{ marginTop: 10, gap: 14 }}>
+          <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: 10 }}>
+            <Text style={s.cardLabel}>Net this period</Text>
+            <Text style={[s.statValue, { color: stats.net >= 0 ? colors.green : colors.red }]}>{money.signed(stats.net)}</Text>
+          </View>
+          {/* Money in against money out, on one scale. */}
+          <Flow label="In" value={stats.income} max={Math.max(stats.income, stats.expense)} color={colors.flowIn} />
+          <Flow label="Out" value={stats.expense} max={Math.max(stats.income, stats.expense)} color={colors.flowOut} />
         </Card>
 
-        <Text style={s.section}>Spending by category</Text>
-        <Card>
+        <SectionTitle>Spending by category</SectionTitle>
+        <Card style={{ padding: 0 }}>
           {stats.byCategory.length === 0 ? (
             <Text style={s.empty}>No spending yet this period.</Text>
           ) : (
             stats.byCategory.map((c, i) => {
-              const pct: DimensionValue = `${Math.max(4, Math.round((c.amount / max) * 100))}%`;
               return (
-                <View key={c.name} style={[{ paddingVertical: 10 }, i > 0 && s.divider]}>
-                  <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 6 }}>
+                <View key={c.name} style={[{ paddingVertical: 14, paddingHorizontal: 16 }, i > 0 && kit.divider]}>
+                  <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 9 }}>
                     <Text style={s.catName}>{c.name}</Text>
                     <Text style={s.catAmount}>{money.money(c.amount)}</Text>
                   </View>
-                  <View style={s.track}>
-                    <View style={[s.fill, { width: pct, backgroundColor: c.color }]} />
-                  </View>
+                  <Progress percent={Math.max(4, (c.amount / max) * 100)} color={c.color} />
                 </View>
               );
             })
           )}
         </Card>
 
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 22, marginBottom: 10 }}>
-          <Text style={[s.section, { marginBottom: 0 }]}>Budgets</Text>
-          <Pressable onPress={() => setSetting((v) => !v)} hitSlop={8} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-            <Feather name={setting ? "x" : "plus"} size={16} color={colors.green} />
-            <Text style={{ color: colors.green, fontSize: 13, fontWeight: "600" }}>{setting ? "Close" : "Set"}</Text>
-          </Pressable>
-        </View>
+        <SectionTitle action={<TextLink icon={setting ? "x" : "plus"} title={setting ? "Close" : "Set"} onPress={() => setSetting((v) => !v)} />}>Budgets</SectionTitle>
         <Card style={{ padding: 0 }}>
           {setting ? (
-            <View style={{ padding: 12, gap: 12, borderBottomWidth: budgets.length ? 1 : 0, borderBottomColor: colors.border }}>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-                {expenseCats.map((c) => (
-                  <Pressable key={c.id} onPress={() => setCatId(c.id)} style={[s.chip, catId === c.id ? { backgroundColor: c.color + "22", borderColor: c.color } : { borderColor: colors.border }]}>
-                    <Text style={[s.chipText, catId === c.id && { color: c.color }]}>{c.name}</Text>
-                  </Pressable>
-                ))}
-              </ScrollView>
+            <View style={{ padding: 16, gap: 14, borderBottomWidth: budgets.length ? 1 : 0, borderBottomColor: colors.border }}>
+              <ChipRow>
+                {expenseCats.map((c) => <Chip key={c.id} label={c.name} color={c.color} active={catId === c.id} onPress={() => setCatId(c.id)} />)}
+              </ChipRow>
               <View style={{ flexDirection: "row", gap: 8 }}>
                 <TextInput style={s.input} value={amt} onChangeText={setAmt} keyboardType="decimal-pad" placeholder="Monthly limit" placeholderTextColor={colors.inkFaint} />
-                <Pressable style={[s.saveBtn, busy && { opacity: 0.6 }]} onPress={saveBudget} disabled={busy}>
-                  {busy ? <ActivityIndicator color="#fff" /> : <Text style={s.saveText}>Save</Text>}
-                </Pressable>
+                <Button title="Save" onPress={saveBudget} busy={busy} />
               </View>
             </View>
           ) : null}
@@ -182,23 +165,20 @@ export default function Insights() {
             budgets.map((b, i) => {
               const ratio = b.budget > 0 ? b.spent / b.budget : 0;
               const over = ratio > 1;
-              const pct: DimensionValue = `${Math.min(100, Math.round(ratio * 100))}%`;
               return (
-                <View key={b.categoryId} style={[{ padding: 12 }, i > 0 && s.divider]}>
-                  <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 6 }}>
+                <View key={b.categoryId} style={[{ padding: 16 }, i > 0 && kit.divider]}>
+                  <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 9 }}>
                     <Text style={s.catName}>{b.name}</Text>
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
                       <Text style={[s.catAmount, over && { color: colors.red }]}>
                         {money.money(b.spent)} / {money.money(b.budget)}
                       </Text>
-                      <Pressable onPress={() => delBudget(b.categoryId)} hitSlop={6}>
-                        <Feather name="trash-2" size={14} color={colors.inkFaint} />
+                      <Pressable onPress={() => delBudget(b.categoryId)} hitSlop={14} accessibilityRole="button" accessibilityLabel={`Remove the ${b.name} budget`}>
+                        <Feather name="trash-2" size={16} color={colors.inkFaint} />
                       </Pressable>
                     </View>
                   </View>
-                  <View style={s.track}>
-                    <View style={[s.fill, { width: pct, backgroundColor: over ? colors.red : b.color }]} />
-                  </View>
+                  <Progress percent={ratio * 100} color={over ? colors.red : b.color} label={`${b.name} budget used`} />
                 </View>
               );
             })
@@ -210,37 +190,37 @@ export default function Insights() {
   );
 }
 
-function Stat({ label, value, tone, delta }: { label: string; value: string; tone: string; delta?: { pct: number; good: boolean } }) {
+function Flow({ label, value, max, color }: { label: string; value: number; max: number; color: string }) {
   return (
-    <Card style={{ flex: 1, gap: 3 }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+      <Text style={[s.cardLabel, { width: 28 }]}>{label}</Text>
+      <View style={{ flex: 1 }}><Progress percent={max > 0 ? (value / max) * 100 : 0} color={color} /></View>
+    </View>
+  );
+}
+
+function Stat({ label, value, delta }: { label: string; value: string; delta?: { pct: number; good: boolean } }) {
+  return (
+    <Card style={{ flex: 1, minWidth: 0, gap: 4 }}>
       <Text style={s.cardLabel}>{label}</Text>
-      <Text style={[s.statValue, { color: tone }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-        {value}
-      </Text>
+      <Text style={s.statValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{value}</Text>
       {delta ? (
-        <Text style={{ fontSize: 11, fontWeight: "600", color: delta.good ? colors.green : colors.red }}>
-          {delta.pct >= 0 ? "▲" : "▼"} {Math.abs(Math.round(delta.pct))}% vs last
-        </Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+          <Feather name={delta.pct >= 0 ? "trending-up" : "trending-down"} size={14} color={delta.good ? colors.green : colors.red} />
+          <Text style={{ fontSize: 13, fontWeight: "500", color: delta.good ? colors.green : colors.red }}>{Math.abs(Math.round(delta.pct))}% vs last</Text>
+        </View>
       ) : null}
     </Card>
   );
 }
 
 const s = StyleSheet.create({
-  title: { fontSize: 24, color: colors.ink, letterSpacing: -0.5, marginBottom: 12, fontFamily: "SourceSerif4_600SemiBold" },
-  cardLabel: { fontSize: 12, color: colors.inkSoft },
-  bigValue: { fontSize: 26, fontWeight: "700", color: colors.ink, letterSpacing: -0.5, marginTop: 4 },
-  statValue: { fontSize: 17, fontWeight: "700", fontVariant: ["tabular-nums"] },
-  section: { fontSize: 14, fontWeight: "600", color: colors.ink, marginTop: 18, marginBottom: 8 },
-  catName: { fontSize: 14, fontWeight: "600", color: colors.ink },
-  catAmount: { fontSize: 14, fontWeight: "700", color: colors.ink },
-  track: { height: 8, backgroundColor: colors.hover, borderRadius: 4, overflow: "hidden" },
-  fill: { height: 8, borderRadius: 4 },
-  divider: { borderTopWidth: 1, borderTopColor: colors.border },
-  empty: { color: colors.inkSoft, fontSize: 14, padding: 14 },
-  chip: { borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 13, paddingVertical: 7 },
-  chipText: { fontSize: 13, fontWeight: "600", color: colors.inkSoft },
-  input: { flex: 1, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15, color: colors.ink },
-  saveBtn: { backgroundColor: colors.green, borderRadius: radius.md, paddingHorizontal: 20, alignItems: "center", justifyContent: "center", minWidth: 70 },
-  saveText: { color: "#fff", fontWeight: "700", fontSize: 15 },
+  deepSoft: { fontSize: 15, fontWeight: "500", color: colors.deepInk },
+  worth: { fontFamily: fonts.display, fontSize: 42, letterSpacing: -1.6, color: "#ffffff", marginTop: 4, fontVariant: ["tabular-nums"] },
+  cardLabel: { fontSize: 14, color: colors.inkSoft },
+  statValue: { fontSize: 21, fontWeight: "600", letterSpacing: -0.5, color: colors.ink, fontVariant: ["tabular-nums"] },
+  catName: { flex: 1, minWidth: 0, fontSize: 15, fontWeight: "500", color: colors.ink },
+  catAmount: { fontSize: 15, fontWeight: "600", color: colors.ink, fontVariant: ["tabular-nums"] },
+  empty: { color: colors.inkSoft, fontSize: 15, padding: 18 },
+  input: { ...kit.input, flex: 1, minWidth: 0 },
 });

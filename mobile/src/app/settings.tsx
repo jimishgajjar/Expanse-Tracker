@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, View } from "react-native";
+import { Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, View } from "react-native";
 import { Text } from "@/components/text";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { DeliveryChannel, NotificationOptions, NotificationTopic } from "../../../src/lib/notification-options";
@@ -10,9 +10,9 @@ import { useApp } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
 import { bindApi } from "@/lib/api";
 import { registerForPush } from "@/lib/push";
-import { Card, Loading } from "@/components/ui";
+import { Button, Card, Loading, ScreenHeader, SectionTitle } from "@/components/ui";
 import { RegionSettings } from "@/components/region-settings";
-import { colors } from "@/lib/theme";
+import { colors, kit } from "@/lib/theme";
 
 
 export default function Settings() {
@@ -47,37 +47,31 @@ export default function Settings() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["top"]}>
-      <View style={s.head}>
-        <Pressable onPress={() => router.back()} hitSlop={12}>
-          <Feather name="chevron-left" size={26} color={colors.ink} />
-        </Pressable>
-        <Text style={s.title}>Settings</Text>
-        <View style={{ width: 26 }} />
-      </View>
+      <ScreenHeader title="Settings" />
       <ScrollView
         contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={reload} tintColor={colors.green} />}
       >
-        {Platform.OS!=="web" && <Card style={{gap:8,marginBottom:18}}>
-          <Text style={s.cardLabel}>Privacy on this phone</Text>
-          <Text>Lock on return with your face, fingerprint, or device passcode. Enable this to open device drafts while offline.</Text>
-          <Button title={phoneLock?"Turn off phone lock":"Enable phone lock"} disabled={busy} onPress={()=>{
+        {Platform.OS!=="web" && <Card style={{gap:12,marginBottom:4}}>
+          <Text style={kit.section}>Privacy on this phone</Text>
+          <Text style={s.cardLabel}>Lock on return with your face, fingerprint, or device passcode. Enable this to open device drafts while offline.</Text>
+          <Button title={phoneLock?"Turn off phone lock":"Enable phone lock"} kind="soft" icon={phoneLock?"unlock":"lock"} disabled={busy} onPress={()=>{
             setBusy(true);setLockMessage("");void configureLock(!phoneLock).catch(e=>setLockMessage(e.message)).finally(()=>setBusy(false));
           }}/>
           {lockMessage ? <Text accessibilityRole="alert">{lockMessage}</Text>:null}
         </Card>}
-        <Text style={s.section}>Account</Text>
-        <Card style={{ marginBottom: 18 }}>
+        <SectionTitle>Account</SectionTitle>
+        <Card>
           <Text style={s.cardLabel}>Email</Text>
           <Text style={s.cardValue}>{user?.email ?? "—"}</Text>
         </Card>
 
         {data.workspaces.length > 1 ? (
           <>
-            <Text style={s.section}>Trackers</Text>
-            <Card style={{ padding: 0, marginBottom: 18 }}>
+            <SectionTitle>Trackers</SectionTitle>
+            <Card style={{ padding: 0 }}>
               {data.workspaces.map((w, i) => (
-                <Pressable key={w.id} onPress={() => switchTo(w.id)} style={[s.row, i > 0 && s.divider]}>
+                <Pressable key={w.id} onPress={() => switchTo(w.id)} style={[s.row, i > 0 && kit.divider]}>
                   <Text style={s.rowText} numberOfLines={1}>
                     {w.name}
                   </Text>
@@ -88,11 +82,11 @@ export default function Settings() {
           </>
         ) : null}
 
-        <Text style={s.section}>Country, currency and time zone</Text>
+        <SectionTitle>Country, currency and time zone</SectionTitle>
         <RegionSettings key={data.activeWorkspaceId ?? "none"} />
 
-        <Text style={s.section}>Security</Text>
-        <Card style={{ padding: 0, marginBottom: 18 }}>
+        <SectionTitle>Security</SectionTitle>
+        <Card style={{ padding: 0 }}>
           <Pressable onPress={() => router.push("/change-password")} style={s.row}>
             <Feather name="lock" size={16} color={colors.ink} style={{ width: 24 }} />
             <Text style={s.rowText}>Change password</Text>
@@ -100,22 +94,16 @@ export default function Settings() {
           </Pressable>
         </Card>
 
-        <Text style={s.section}>Reminders and digests</Text>
-        <Card style={{ marginBottom: 18 }}>
+        <SectionTitle>Reminders and digests</SectionTitle>
+        <Card>
           {data.activeWorkspaceId ?
             <NotificationChoices key={data.activeWorkspaceId} workspace={data.activeWorkspaceId} /> :
             <Text style={s.cardLabel}>Open a household tracker to choose your reminders and digests.</Text>}
-          <Pressable onPress={enableNotifications} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-            <Feather name="bell" size={16} color={colors.ink} />
-            <Text style={s.rowText}>Enable push on this device</Text>
-          </Pressable>
+          <Button small kind="soft" icon="bell" title="Enable push on this device" onPress={enableNotifications} />
           {notif ? <Text style={{ color: colors.inkSoft, fontSize: 13, marginTop: 8 }}>{notif}</Text> : null}
         </Card>
 
-        <Pressable onPress={signOut} style={s.signOut}>
-          <Feather name="log-out" size={16} color={colors.red} />
-          <Text style={s.signOutText}>Sign out</Text>
-        </Pressable>
+        <Button title="Sign out" kind="danger" icon="log-out" onPress={() => void signOut()} style={{ marginTop: 28 }} />
       </ScrollView>
     </SafeAreaView>
   );
@@ -138,12 +126,12 @@ function NotificationChoices({workspace}: {workspace:string}) {
   if (!options.data) return <Text style={s.cardLabel}>Loading your choices…</Text>;
   return <View style={{gap:8, marginBottom:14}}>
     <Text style={s.cardLabel}>Invitation choices apply across your account. Other choices apply only to this household, including comments that mention you.</Text>
-    {options.data.choices.map(row => <View key={row.topic} style={[s.divider,{paddingTop:8}]}>
+    {options.data.choices.map(row => <View key={row.topic} style={[kit.divider,{paddingTop:12,gap:8}]}>
       <Text style={s.rowText}>{row.label}</Text>
-      <View style={{flexDirection:"row",gap:16,flexWrap:"wrap"}}>{(["email","push"] as const).map(channel =>
-        <View key={channel} style={{flexDirection:"row",gap:5,alignItems:"center"}}>
+      <View style={{flexDirection:"row",gap:24,flexWrap:"wrap"}}>{(["email","push"] as const).map(channel =>
+        <View key={channel} style={{flexDirection:"row",gap:8,alignItems:"center"}}>
           <Text style={s.cardLabel}>{channel === "email" ? "Email" : "Push"}</Text>
-          <Switch accessibilityLabel={row.label+" by "+channel} value={row[channel]}
+          <Switch trackColor={{true:colors.flowIn,false:colors.borderStrong}} thumbColor="#ffffff" accessibilityLabel={row.label+" by "+channel} value={row[channel]}
             disabled={save.isPending || (channel === "email" && !options.data.emailVerified && !row.email)}
             onValueChange={enabled => save.mutate({topic:row.topic,channel,enabled})} />
         </View>)}</View>
@@ -155,15 +143,8 @@ function NotificationChoices({workspace}: {workspace:string}) {
 }
 
 const s = StyleSheet.create({
-  head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12, paddingVertical: 8 },
-  title: { fontSize: 18, color: colors.ink, fontFamily: "SourceSerif4_600SemiBold" },
-  section: { fontSize: 14, fontWeight: "600", color: colors.ink, marginBottom: 8 },
-  cardLabel: { fontSize: 13, color: colors.inkSoft },
+  cardLabel: { fontSize: 14, lineHeight: 20, color: colors.inkSoft },
   cardValue: { fontSize: 16, fontWeight: "600", color: colors.ink, marginTop: 2 },
-  row: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 13, paddingHorizontal: 14 },
-  divider: { borderTopWidth: 1, borderTopColor: colors.border },
-  symbol: { fontSize: 16, fontWeight: "700", color: colors.ink, width: 36 },
-  rowText: { flex: 1, fontSize: 15, color: colors.ink },
-  signOut: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 13, borderRadius: 8, borderWidth: 1, borderColor: colors.border },
-  signOutText: { color: colors.red, fontSize: 15, fontWeight: "600" },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingVertical: 10, paddingHorizontal: 16 },
+  rowText: { flex: 1, fontSize: 16, fontWeight: "500", color: colors.ink },
 });

@@ -6,8 +6,8 @@ import { Feather } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import { bindApi } from "@/lib/api";
 import { useApp } from "@/lib/store";
-import { Card } from "@/components/ui";
-import { colors, radius } from "@/lib/theme";
+import { Card, FormHeader } from "@/components/ui";
+import { colors, kit } from "@/lib/theme";
 
 type Region = { code: string; name: string; currency: string; locale: string; timezone: string };
 type Options = {
@@ -53,7 +53,7 @@ export function RegionSettings() {
   }
 
   if (!o) return (
-    <Card style={{ marginBottom: 18 }}>
+    <Card>
       <Pressable onPress={() => void q.refetch()}>
         <Text style={s.soft}>{q.error ? "Couldn't load these settings. Tap to try again." : "Loading…"}</Text>
       </Pressable>
@@ -75,7 +75,7 @@ export function RegionSettings() {
       <Card style={{ padding: 0, marginBottom: 8 }}>
         {rows.map((r, i) => (
           <Pressable key={r.key} disabled={busy} onPress={() => setOpen(r.key)} accessibilityRole="button" accessibilityLabel={`${r.label}: ${r.value}`}
-            style={[s.row, i > 0 && { borderTopWidth: 1, borderTopColor: colors.border }]}>
+            style={[s.row, i > 0 && kit.divider]}>
             <Text style={s.label}>{r.label}</Text>
             <Text style={s.value} numberOfLines={1}>{r.value}</Text>
             <Feather name="chevron-right" size={18} color={colors.inkFaint} />
@@ -88,7 +88,7 @@ export function RegionSettings() {
         </Pressable>
       ) : null}
       {error ? <Text style={{ color: colors.red, fontSize: 13 }} accessibilityRole="alert">{error}</Text> : null}
-      <Text style={[s.soft, { marginBottom: 18 }]}>It decides suggestions, how numbers are written, and what counts as today. Changing the currency changes only the symbol; no amount is converted.</Text>
+      <Text style={s.soft}>It decides suggestions, how numbers are written, and what counts as today. Changing the currency changes only the symbol; no amount is converted.</Text>
       <Picker title={rows.find((r) => r.key === open)?.label ?? ""} visible={!!open} choices={choices}
         selected={open === "country" ? o.settings.chosenCountry ?? "" : open === "currency" ? o.settings.currencyCode : o.settings.timezone ?? ""}
         onChoose={choose} onClose={() => setOpen(null)} />
@@ -106,18 +106,14 @@ function Picker({ title, visible, choices, selected, onChoose, onClose }: { titl
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose} onShow={() => setSearch("")}>
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["top", "bottom"]}>
-        <View style={s.head}>
-          <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button"><Text style={{ fontSize: 16, color: colors.inkSoft }}>Cancel</Text></Pressable>
-          <Text style={s.title} accessibilityRole="header">{title}</Text>
-          <View style={{ width: 54 }} />
-        </View>
+        <FormHeader title={title} onCancel={onClose} />
         <TextInput style={s.search} value={search} onChangeText={setSearch} placeholder="Search" placeholderTextColor={colors.inkFaint} autoCorrect={false} autoCapitalize="none" accessibilityLabel={`Search ${title}`} />
         <FlatList data={shown} keyExtractor={(c) => c.value || "none"} keyboardShouldPersistTaps="handled" initialNumToRender={20}
           ListEmptyComponent={<Text style={[s.soft, { padding: 16 }]}>Nothing matches. Try a shorter search.</Text>}
           renderItem={({ item }) => (
             <Pressable onPress={() => onChoose(item.value)} accessibilityRole="button" accessibilityState={{ selected: item.value === selected }} style={s.option}>
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={{ fontSize: 15, color: colors.ink }}>{item.label}</Text>
+                <Text style={{ fontSize: 16 }}>{item.label}</Text>
                 {item.detail ? <Text style={s.soft}>{item.detail}</Text> : null}
               </View>
               {item.value === selected ? <Feather name="check" size={18} color={colors.green} /> : null}
@@ -129,13 +125,11 @@ function Picker({ title, visible, choices, selected, onChoose, onClose }: { titl
 }
 
 const s = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 48, paddingHorizontal: 14, paddingVertical: 8 },
-  label: { fontSize: 13, fontWeight: "600", color: colors.ink, width: 84 },
-  value: { flex: 1, fontSize: 13, color: colors.inkSoft, textAlign: "right" },
-  soft: { fontSize: 12, color: colors.inkSoft, lineHeight: 17 },
-  link: { color: colors.green, fontSize: 13, fontWeight: "600" },
-  head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.border },
-  title: { fontSize: 16, color: colors.ink, fontFamily: "SourceSerif4_600SemiBold" },
-  search: { margin: 12, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 14, minHeight: 46, fontSize: 16, color: colors.ink, backgroundColor: colors.card },
-  option: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 50, paddingHorizontal: 16, paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.border },
+  row: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 56, paddingHorizontal: 16, paddingVertical: 10 },
+  label: { fontSize: 16, fontWeight: "500", color: colors.ink },
+  value: { flex: 1, fontSize: 15, color: colors.inkSoft, textAlign: "right" },
+  soft: { fontSize: 14, color: colors.inkSoft, lineHeight: 20 },
+  link: { color: colors.green, fontSize: 14, fontWeight: "600" },
+  search: { ...kit.input, margin: 16, marginTop: 8, borderRadius: 999, paddingHorizontal: 18 },
+  option: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 56, paddingHorizontal: 20, paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.border },
 });

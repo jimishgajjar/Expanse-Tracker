@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Text, TextInput } from "@/components/text";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -8,9 +8,9 @@ import { Feather } from "@expo/vector-icons";
 import { format, parseISO } from "date-fns";
 import { useApp } from "@/lib/store";
 import { bindApi } from "@/lib/api";
-import { Loading } from "@/components/ui";
+import { Button, Chip, ChipRow, FormHeader, IconButton, Loading, Segmented } from "@/components/ui";
 import { tapSuccess } from "@/lib/haptics";
-import { colors, radius } from "@/lib/theme";
+import { colors, kit, radius } from "@/lib/theme";
 import { currentDraftScope, newDraftId, openDeviceDrafts } from "@/lib/device-drafts";
 import type { Transaction } from "@/lib/types";
 
@@ -209,51 +209,30 @@ function EntryForm({asTab}:{asTab:boolean}) {
 
   return (
     <SafeAreaView style={s.screen} edges={asTab ? ["top"] : ["top", "bottom"]}>
-      <View style={s.header}>
-        <Pressable onPress={dismiss} hitSlop={12}>
-          <Text style={s.cancel}>Cancel</Text>
-        </Pressable>
-        <Text style={s.title}>{isEdit ? "Edit transaction" : "New transaction"}</Text>
-        {isEdit ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Delete transaction" onPress={()=>Alert.alert("Delete this transaction?","This removes the entry from your tracker.",[
-            {text:"Keep",style:"cancel"},{text:"Delete",style:"destructive",onPress:()=>void remove()}])} hitSlop={12} disabled={busy}>
-            <Feather name="trash-2" size={20} color={colors.red} />
-          </Pressable>
-        ) : (
-          <View style={{ width: 54 }} />
-        )}
-      </View>
+      <FormHeader title={isEdit ? "Edit transaction" : "New transaction"} onCancel={dismiss} right={isEdit ? (
+        <IconButton icon="trash-2" label="Delete transaction" color={colors.red} disabled={busy} onPress={()=>Alert.alert("Delete this transaction?","This removes the entry from your tracker.",[
+          {text:"Keep",style:"cancel"},{text:"Delete",style:"destructive",onPress:()=>void remove()}])} />
+      ) : undefined} />
 
       {/* Amount hero */}
-      <View style={[s.hero, { backgroundColor: accent + "0f" }]}>
-        <View style={s.toggle}>
-          {types.map((t) => (
-            <Pressable
-              key={t}
-              onPress={() => {
-                setType(t);
-                setCategoryId(null);
-              }}
-              style={[s.toggleBtn, type === t && { backgroundColor: ACCENT[t] }]}
-            >
-              <Text style={[s.toggleText, type === t && { color: "#fff" }]}>{t[0].toUpperCase() + t.slice(1)}</Text>
-            </Pressable>
-          ))}
-        </View>
+      <View style={s.hero}>
+        <Segmented style={{ alignSelf: "stretch" }} options={types.map((t) => ({ value: t, label: t[0].toUpperCase() + t.slice(1) }))} value={type} tones={ACCENT}
+          onChange={(t) => { setType(t); setCategoryId(null); }} />
         <View style={s.amountRow}>
           <Text style={[s.currency, { color: accent }]}>{symbol}</Text>
           <TextInput
-            style={[s.amountHero, { color: accent }]}
+            style={[s.amountHero, { color: accent, width: Math.min(280, Math.max(4, amount.length) * 33 + 8) }]}
             value={amount}
             onChangeText={setAmount}
             keyboardType="decimal-pad"
             placeholder="0.00"
-            placeholderTextColor={accent + "44"}
+            placeholderTextColor={colors.inkFaint}
+            accessibilityLabel="Amount"
             autoFocus={!isEdit}
           />
         </View>
         {!isEdit && type !== "transfer" && quick.length > 0 && (
-          <View>
+          <View style={{ alignSelf: "stretch" }}>
             <Text style={s.label}>Quick add</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
               {quick.map((q) => (
@@ -288,17 +267,14 @@ function EntryForm({asTab}:{asTab:boolean}) {
         />
       ) : null}
 
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 18 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 8, gap: 22 }} keyboardShouldPersistTaps="handled">
         {!isEdit && type !== "transfer" ? (
           <View>
             <Text style={s.label}>Type it</Text>
             <View style={{ flexDirection: "row", gap: 8 }}>
               <TextInput style={[s.input, { flex: 1 }]} value={sentence} onChangeText={setSentence} onSubmitEditing={() => void fill()} returnKeyType="done"
                 placeholder="40 groceries yesterday" placeholderTextColor={colors.inkFaint} accessibilityLabel="Type the entry as a sentence" />
-              <Pressable onPress={() => void fill()} disabled={filling || !sentence.trim()} accessibilityRole="button"
-                style={{ minWidth: 60, minHeight: 44, paddingHorizontal: 14, borderRadius: radius.md, borderWidth: 1, borderColor: colors.borderStrong, alignItems: "center", justifyContent: "center", opacity: filling || !sentence.trim() ? 0.5 : 1 }}>
-                <Text style={{ fontSize: 14, fontWeight: "600", color: colors.ink }}>{filling ? "…" : "Fill"}</Text>
-              </Pressable>
+              <Button title="Fill" kind="soft" onPress={() => void fill()} busy={filling} disabled={!sentence.trim()} />
             </View>
             <Text style={s.hint}>Fills the amount, date, account, category and note below. Check them, then save.</Text>
           </View>
@@ -316,30 +292,30 @@ function EntryForm({asTab}:{asTab:boolean}) {
               {accounts.length === 0 ? (
                 <Text style={s.hint}>No accounts loaded yet. Go back to Home and pull to refresh.</Text>
               ) : (
-                <Row>
+                <ChipRow>
                   {accounts.map((a) => (
                     <Chip key={a.id} label={a.name} color={a.color} active={accountId === a.id} onPress={() => setAccountId(a.id)} />
                   ))}
-                </Row>
+                </ChipRow>
               )}
             </View>
             <View>
               <Text style={s.label}>Category</Text>
-              <Row>
+              <ChipRow>
                 <Chip label="None" color={colors.inkSoft} active={!categoryId} onPress={() => setCategoryId(null)} />
                 {categories.map((c) => (
                   <Chip key={c.id} label={c.name} color={c.color} active={categoryId === c.id} onPress={() => setCategoryId(c.id)} />
                 ))}
-              </Row>
+              </ChipRow>
             </View>
             {allTags.length > 0 ? (
               <View>
                 <Text style={s.label}>Tags</Text>
-                <Row>
+                <ChipRow>
                   {allTags.map((t) => (
                     <Chip key={t.id} label={t.name} color={t.color} active={tagIds.includes(t.id)} onPress={() => toggleTag(t.id)} />
                   ))}
-                </Row>
+                </ChipRow>
               </View>
             ) : null}
           </>
@@ -354,33 +330,14 @@ function EntryForm({asTab}:{asTab:boolean}) {
         {isEdit && error && <Pressable accessibilityRole="button" disabled={busy} style={{minHeight:44,justifyContent:"center"}}
           onPress={()=>Alert.alert("Load the current entry?","This replaces your unsaved fields with the latest version from Activity.",[
             {text:"Keep editing",style:"cancel"},{text:"Load latest",onPress:()=>void loadLatest()}])}>
-          <Text style={{color:colors.green}}>Review latest version</Text></Pressable>}
+          <Text style={{color:colors.green,fontWeight:"600"}}>Review latest version</Text></Pressable>}
       </ScrollView>
 
       <View style={s.footer}>
-        {scope && !isEdit && type!=="transfer" && <Pressable accessibilityRole="button" onPress={()=>void save(true)} disabled={busy} style={{minHeight:44,justifyContent:"center",alignItems:"center"}}>
-          <Text style={{color:colors.green}}>Save as device draft</Text></Pressable>}
-        <Pressable style={[s.save, { backgroundColor: accent }, busy && { opacity: 0.6 }]} onPress={()=>void save()} disabled={busy}>
-          {busy ? <ActivityIndicator color="#fff" /> : <Text style={s.saveText}>{isEdit ? "Save changes" : `Add ${type}`}</Text>}
-        </Pressable>
+        {scope && !isEdit && type!=="transfer" ? <Button small kind="outline" title="Save as device draft" onPress={()=>void save(true)} disabled={busy} /> : null}
+        <Button title={isEdit ? "Save changes" : `Add ${type}`} onPress={()=>void save()} busy={busy} color={accent} />
       </View>
     </SafeAreaView>
-  );
-}
-
-function Row({ children }: { children: ReactNode }) {
-  return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-      {children}
-    </ScrollView>
-  );
-}
-
-function Chip({ label, color, active, onPress }: { label: string; color: string; active: boolean; onPress: () => void }) {
-  return (
-    <Pressable onPress={onPress} style={[s.chip, active ? { backgroundColor: color + "22", borderColor: color } : { borderColor: colors.border }]}>
-      <Text style={[s.chipText, active && { color }]}>{label}</Text>
-    </Pressable>
   );
 }
 
@@ -398,39 +355,29 @@ function Picker({
   return (
     <View>
       <Text style={s.label}>{label}</Text>
-      <Row>
+      <ChipRow>
         {accounts.map((a) => (
           <Chip key={a.id} label={a.name} color={a.color} active={value === a.id} onPress={() => onChange(a.id)} />
         ))}
-      </Row>
+      </ChipRow>
     </View>
   );
 }
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 12 },
-  cancel: { fontSize: 16, color: colors.inkSoft },
-  title: { fontSize: 16, color: colors.ink, fontFamily: "SourceSerif4_600SemiBold" },
-  hero: { alignItems: "center", paddingTop: 8, paddingBottom: 16, paddingHorizontal: 16, gap: 12 },
-  toggle: { flexDirection: "row", backgroundColor: colors.card, borderRadius: radius.pill, padding: 4, gap: 4, borderWidth: 1, borderColor: colors.border },
-  toggleBtn: { paddingVertical: 8, paddingHorizontal: 18, borderRadius: radius.pill },
-  toggleText: { fontSize: 14, fontWeight: "600", color: colors.inkSoft },
+  hero: { alignItems: "center", paddingTop: 6, paddingBottom: 14, paddingHorizontal: 16, gap: 14 },
   amountRow: { flexDirection: "row", alignItems: "center", justifyContent: "center" },
-  quickChip: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, paddingHorizontal: 12, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card },
+  quickChip: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, paddingHorizontal: 16, borderRadius: radius.pill, backgroundColor: colors.card },
   quickNote: { maxWidth: 150, color: colors.ink, fontSize: 14, fontWeight: "600" },
-  quickAmount: { color: colors.inkSoft, fontSize: 13, fontVariant: ["tabular-nums"] },
-  currency: { fontSize: 28, fontWeight: "700", marginRight: 4 },
-  amountHero: { fontSize: 42, fontWeight: "700", letterSpacing: -1, minWidth: 90, padding: 0, fontVariant: ["tabular-nums"] },
-  dateChip: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 8 },
-  dateText: { fontSize: 13, fontWeight: "600", color: colors.ink },
-  label: { fontSize: 13, fontWeight: "600", color: colors.inkSoft, marginBottom: 8 },
-  hint: { color: colors.inkSoft, fontSize: 14 },
-  input: { borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, color: colors.ink },
-  chip: { borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 13, minHeight: 40, alignItems: "center", justifyContent: "center" },
-  chipText: { fontSize: 13, fontWeight: "600", color: colors.inkSoft },
+  quickAmount: { color: colors.inkSoft, fontSize: 14, fontVariant: ["tabular-nums"] },
+  currency: { fontSize: 30, fontWeight: "600", marginRight: 6 },
+  amountHero: { fontSize: 56, fontWeight: "600", letterSpacing: -2, padding: 0, fontVariant: ["tabular-nums"] },
+  dateChip: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, backgroundColor: colors.card, borderRadius: radius.pill, paddingHorizontal: 18 },
+  dateText: { fontSize: 15, fontWeight: "600", color: colors.ink },
+  label: kit.label,
+  hint: { color: colors.inkSoft, fontSize: 13, lineHeight: 19, marginTop: 8 },
+  input: kit.input,
   error: { color: colors.red, fontSize: 14 },
-  footer: { padding: 16, borderTopWidth: 1, borderTopColor: colors.border },
-  save: { borderRadius: radius.md, paddingVertical: 16, alignItems: "center" },
-  saveText: { color: "#fff", fontSize: 16, fontWeight: "700", textTransform: "capitalize" },
+  footer: { paddingHorizontal: 16, paddingVertical: 12, gap: 8 },
 });

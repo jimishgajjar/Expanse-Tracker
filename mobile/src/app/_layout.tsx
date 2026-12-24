@@ -1,24 +1,25 @@
 import { useEffect, useState } from "react";
-import { Alert, Button, Linking, ScrollView } from "react-native";
+import { Alert, Linking } from "react-native";
 import { Text } from "@/components/text";
 import { Stack, useRouter } from "expo-router";
 import { usePeriod } from "@/lib/period";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 import { DeviceDrafts } from "@/components/device-drafts";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { AppProvider } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
 import { listenForHouseholdTaps } from "@/lib/push";
 import { Splash } from "@/components/splash";
-import { colors } from "@/lib/theme";
+import { AuthError, AuthScreen } from "@/components/auth-screen";
+import { Button } from "@/components/ui";
+import { colors, isDark } from "@/lib/theme";
 import { useFonts } from "expo-font";
-import { IBMPlexSans_400Regular } from "@expo-google-fonts/ibm-plex-sans/400Regular";
-import { IBMPlexSans_500Medium } from "@expo-google-fonts/ibm-plex-sans/500Medium";
-import { IBMPlexSans_600SemiBold } from "@expo-google-fonts/ibm-plex-sans/600SemiBold";
-import { IBMPlexSans_700Bold } from "@expo-google-fonts/ibm-plex-sans/700Bold";
-import { SourceSerif4_600SemiBold } from "@expo-google-fonts/source-serif-4/600SemiBold";
+import { Figtree_400Regular } from "@expo-google-fonts/figtree/400Regular";
+import { Figtree_500Medium } from "@expo-google-fonts/figtree/500Medium";
+import { Figtree_600SemiBold } from "@expo-google-fonts/figtree/600SemiBold";
+import { Figtree_700Bold } from "@expo-google-fonts/figtree/700Bold";
 
 // Hold the native splash until React paints, then hand off to the in-app splash.
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -63,30 +64,29 @@ function Root() {
 
   useEffect(() => {
     // Drop the native splash on the first frame — the in-app <Splash/> (same
-    // logo on white) takes over instantly, so there's never a blank flash.
+    // mark on green) takes over instantly, so there's never a blank flash.
     SplashScreen.hideAsync().catch(() => {});
   }, []);
 
   if (!hydrated) return <Splash/>;
-  if (deviceLocked) return <SafeAreaView style={{flex:1}}><ScrollView contentContainerStyle={{flexGrow:1,justifyContent:"center",padding:24,gap:16}}>
-    <Text accessibilityRole="header" style={{fontSize:22,fontWeight:"600"}}>Tracker locked</Text>
-    <Text>Use your phone’s unlock method to continue.</Text>
-    {unlockError && <Text accessibilityRole="alert">{unlockError}</Text>}
-    <Button title="Unlock tracker" disabled={prompting} onPress={()=>{setPrompting(true);setUnlockError("");
-      void unlockPhone().catch(e=>setUnlockError(e.message)).finally(()=>setPrompting(false));}}/>
-    <Button title="Sign out" onPress={()=>void signOut()}/>
-  </ScrollView></SafeAreaView>;
+  if (deviceLocked) return (
+    <AuthScreen locked title="Tracker locked" sub="Use your phone’s unlock method to continue.">
+      <AuthError>{unlockError}</AuthError>
+      <Button title="Unlock tracker" icon="unlock" busy={prompting} onPress={()=>{setPrompting(true);setUnlockError("");
+        void unlockPhone().catch(e=>setUnlockError(e.message)).finally(()=>setPrompting(false));}}/>
+      <Button title="Sign out" kind="outline" onPress={()=>void signOut()}/>
+    </AuthScreen>
+  );
   if (locked && !error) return <Splash />;
   if (offlineScope && openDrafts) return <DeviceDrafts key={offlineScope.workspace} scope={offlineScope} accounts={[]} offline onClose={()=>setOpenDrafts(false)}/>;
   if (error || (token && !activeWorkspaceId)) return (
-    <SafeAreaView style={{flex:1}}><ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "center", padding: 24, gap: 12 }}>
-      <Text>{error ?? "Choose a tracker you still have access to."}</Text>
-      {error && !offlineScope && <Text>Offline capture requires phone lock and a recent online check of your editing access.</Text>}
-      {offlineScope && <Button title="Open offline drafts" onPress={()=>setOpenDrafts(true)}/>}
+    <AuthScreen title={error ? "Can’t open your tracker" : "Choose a tracker"} sub={error ?? "Choose a tracker you still have access to."}>
+      {error && !offlineScope ? <Text style={{ color: colors.inkSoft, fontSize: 14, lineHeight: 20 }}>Offline capture requires phone lock and a recent online check of your editing access.</Text> : null}
       {error ? <Button title="Check access again" onPress={() => void (token ? verify() : useAuth.getState().hydrate())} />
-        : workspaces.map(w => <Button key={w.id} title={w.name} onPress={() => void switchTracker(w.id).catch(() => verify())} />)}
-      <Button title="Sign out" onPress={() => void signOut()} />
-    </ScrollView></SafeAreaView>
+        : workspaces.map(w => <Button key={w.id} title={w.name} kind="soft" onPress={() => void switchTracker(w.id).catch(() => verify())} />)}
+      {offlineScope ? <Button title="Open offline drafts" kind="soft" onPress={()=>setOpenDrafts(true)}/> : null}
+      <Button title="Sign out" kind="outline" onPress={() => void signOut()} />
+    </AuthScreen>
   );
   return (
     <>
@@ -103,14 +103,14 @@ function Root() {
 }
 
 export default function RootLayout() {
-  // The website's typefaces. If they fail to load the app still opens, in the phone's own font.
-  const [loaded, failed] = useFonts({ IBMPlexSans_400Regular, IBMPlexSans_500Medium, IBMPlexSans_600SemiBold, IBMPlexSans_700Bold, SourceSerif4_600SemiBold });
+  // The website's typeface. If they fail to load the app still opens, in the phone's own font.
+  const [loaded, failed] = useFonts({ Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_700Bold });
   if (!loaded && !failed) return null;
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <AppProvider>
-          <StatusBar style="dark" />
+          <StatusBar style={isDark ? "light" : "dark"} />
           <Root />
         </AppProvider>
       </SafeAreaProvider>
