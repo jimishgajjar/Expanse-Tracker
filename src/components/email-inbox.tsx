@@ -19,7 +19,7 @@ type Reply = { ok: true; connections: Connection[]; entries: Entry[]; found?: nu
 
 const KIND = {
   purchase: { label: "Purchase", icon: ShoppingBag, add: "Add expense", done: "Expense added" },
-  refund: { label: "Refund", icon: RotateCcw, add: "Add refund", done: "Refund added to the card" },
+  refund: { label: "Money in", icon: RotateCcw, add: "Add money in", done: "Money in added" },
   payment: { label: "Card payment", icon: CreditCard, add: "Record payment", done: "Payment recorded as a transfer" },
   statement: { label: "New bill", icon: FileText, add: "Save bill", done: "Bill saved on the card" },
 } as const;
@@ -62,7 +62,7 @@ export function EmailInbox(props: { configured: boolean; connections: Connection
             <h2 className="flex items-center gap-2 font-semibold"><Mail className="size-4" aria-hidden />Connect your Gmail</h2>
             <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
               <li>Read-only: the tracker can&apos;t send, delete or change any email.</li>
-              <li>Only emails that look like card alerts are opened. The tracker keeps the amount, shop, date and card, never the email itself.</li>
+              <li>Only emails that look like card or bank account alerts are opened. The tracker keeps the amount, shop, date and account, never the email itself.</li>
               <li>Each email waits here until you add it or ignore it.</li>
               <li>You can disconnect at any time, here or in your Google account.</li>
             </ul>
@@ -76,7 +76,7 @@ export function EmailInbox(props: { configured: boolean; connections: Connection
                 <h2 className="font-semibold">Connected Gmail</h2>
                 <p className="text-xs text-muted-foreground">Checked once a day, or when you press Check now</p>
               </div>
-                <Button size="sm" disabled={pending} onClick={() => run(checkGmail, (r) => (r.found ? `${r.found} new ${r.found === 1 ? "email" : "emails"} to review` : "No new card emails"))}>
+                <Button size="sm" disabled={pending} onClick={() => run(checkGmail, (r) => (r.found ? `${r.found} new ${r.found === 1 ? "email" : "emails"} to review` : "No new bank emails"))}>
                   <RefreshCw className="size-4" aria-hidden />{pending ? "Checking…" : "Check now"}
                 </Button>
             </div>
@@ -100,7 +100,7 @@ export function EmailInbox(props: { configured: boolean; connections: Connection
             <div className="space-y-1">
               {/* A plain link, as above: Google asks which account to use. */}
               <a href="/api/gmail/connect" className="inline-flex h-9 w-fit items-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted">Connect another Gmail</a>
-              <p className="text-xs text-muted-foreground">Its owner has to sign in to Google and agree. Their card emails will wait here, in your list.</p>
+              <p className="text-xs text-muted-foreground">Its owner has to sign in to Google and agree. Their bank emails will wait here, in your list.</p>
             </div>
           </>
         )}
@@ -111,7 +111,7 @@ export function EmailInbox(props: { configured: boolean; connections: Connection
           <h2 className="font-semibold">Waiting for you{entries.length ? ` · ${entries.length}` : ""}</h2>
           {!entries.length ? (
             <div className="mt-2 space-y-2 text-sm text-muted-foreground">
-              <p>No card emails are waiting.</p>
+              <p>No bank emails are waiting.</p>
               <p>If your bank doesn&apos;t email you about purchases yet, turn on email alerts in your bank&apos;s app or website (often under Alerts or Notifications), sent to {connections.length === 1 ? connections[0].email : "a Gmail connected above"}.</p>
             </div>
           ) : (
@@ -137,7 +137,8 @@ function Row({ entry: e, accounts, categories, showMailbox, open, busy, toggle, 
   const kind = KIND[e.kind];
   const Icon = kind.icon;
   const card = accounts.find((a) => a.id === e.accountId);
-  const title = e.kind === "purchase" || e.kind === "refund" ? e.merchant || e.subject : kind.label;
+  const label = e.kind === "refund" && card?.type === "card" ? "Refund" : kind.label;
+  const title = e.kind === "purchase" || e.kind === "refund" ? e.merchant || e.subject : `${kind.label} ${e.merchant}`.trim();
   return (
     <li className="py-3">
       <div className="flex flex-wrap items-center gap-3">
@@ -145,7 +146,7 @@ function Row({ entry: e, accounts, categories, showMailbox, open, busy, toggle, 
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium">{title}</p>
           <p className="truncate text-xs text-muted-foreground">
-            {title === kind.label ? "" : `${kind.label} · `}{format(parseISO(e.date), "d MMM yyyy")} · {card?.name ?? (e.last4 ? `Card ending ${e.last4}` : "Card not recognised")}
+            {title.startsWith(kind.label) ? "" : `${label} · `}{format(parseISO(e.date), "d MMM yyyy")} · {card?.name ?? (e.last4 ? `Ending in ${e.last4}` : "Account not recognised")}
           </p>
           {showMailbox && e.mailbox && <p className="truncate text-xs text-muted-foreground">From {e.mailbox}</p>}
           {e.recorded && <p className="text-xs font-medium text-negative">Looks like this is already in your tracker.</p>}
@@ -168,13 +169,15 @@ function Review({ entry: e, accounts, categories, apply }: { entry: Entry; accou
   const others = accounts.filter((a) => a.type !== "card");
   const [amount, setAmount] = useState(e.amount === null ? "" : e.amount.toFixed(2));
   const [date, setDate] = useState(e.date);
-  const [account, setAccount] = useState(e.accountId ?? (cards.length === 1 ? cards[0].id : ""));
+  // A purchase can come from a card or a bank account, so an unknown one is never guessed.
+  const [account, setAccount] = useState(e.accountId ?? (cardOnly && cards.length === 1 ? cards[0].id : ""));
   const [note, setNote] = useState(e.merchant);
   const [category, setCategory] = useState("");
   const [from, setFrom] = useState(others.length === 1 ? others[0].id : "");
   const [due, setDue] = useState(e.due ?? "");
   const [minimum, setMinimum] = useState(e.minimum === null ? "" : e.minimum.toFixed(2));
   const [error, setError] = useState("");
+  const onCard = cards.some((c) => c.id === account);
   const [pending, start] = useTransition();
 
   function submit(ev: FormEvent) {
@@ -183,7 +186,7 @@ function Review({ entry: e, accounts, categories, apply }: { entry: Entry; accou
     start(async () => {
       try {
         const r = await addEmailEntry({
-          id: e.id, account, amount: Number(amount), date, note, category: category || null, from: from || null,
+          id: e.id, account, amount: Number(amount), date, note: note.trim() || (onCard ? "" : e.kind === "refund" ? "Money in" : "Bank payment"), category: category || null, from: from || null,
           due: due || null, minimum: minimum.trim() ? Number(minimum) : null,
         });
         if (!r.ok) setError(r.error); else apply(r, kind.done);
@@ -194,11 +197,12 @@ function Review({ entry: e, accounts, categories, apply }: { entry: Entry; accou
   return (
     <form onSubmit={submit} className="mt-3 grid gap-3 rounded-xl border border-border p-3 sm:grid-cols-3">
       <p className="text-xs text-muted-foreground sm:col-span-3">From “{e.subject}” · {e.sender}. Check each field against the email before saving.</p>
+      {e.amount === null && <p className="text-sm font-medium sm:col-span-3">The email didn&apos;t give an amount in your tracker&apos;s currency. Enter the amount from your bank.</p>}
       <label className={label}>{e.kind === "statement" ? "Bill total" : "Amount"}
         <Input type="number" inputMode="decimal" min="0.01" step="0.01" required value={amount} onChange={(x) => setAmount(x.target.value)} />
       </label>
       <div className={label}>{e.kind === "statement" ? "Statement date" : "Date"}<DateField value={date} onChange={setDate} aria-label="Date" /></div>
-      <label className={label}>{cardOnly ? "Card" : "Paid with"}
+      <label className={label}>{cardOnly ? "Card" : e.kind === "refund" ? "Paid into" : "Paid with"}
         <select required value={account} onChange={(x) => setAccount(x.target.value)} className={field}>
           <option value="">Choose</option>
           {(cardOnly ? cards : accounts).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
@@ -236,7 +240,7 @@ function Review({ entry: e, accounts, categories, apply }: { entry: Entry; accou
       <p className="text-xs text-muted-foreground sm:col-span-3">
         {e.kind === "payment" ? "Recorded as a transfer to the card, not as spending."
           : e.kind === "statement" ? "Saves the bill on the card so you can see what is due. No entry is added."
-          : e.kind === "refund" ? "Added as money back on this account." : "Added as an expense, the same as entering it by hand."}
+          : e.kind === "refund" ? "Added as income on this account, or as money back if it is a card." : "Added as an expense, the same as entering it by hand."}
       </p>
       <div className="sm:col-span-3"><FormError>{error}</FormError></div>
       <Button type="submit" size="sm" className="justify-self-start" disabled={pending || !account || !(Number(amount) > 0)}>{pending ? "Saving…" : kind.add}</Button>

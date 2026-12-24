@@ -58,4 +58,66 @@ describe("readMail", () => {
     expect(readMail(mail("Earn 5% back", "Use your Maple Bank Mastercard this week."), cards)).toBeNull();
     expect(readMail(mail("Transaction alert", "A purchase was made with your card ending in 4321."), cards)).toBeNull();
   });
+
+  // Every way of writing an amount, in a tracker that uses that currency.
+  it.each([
+    ["€12,50", "EUR", 12.5], ["€1.234,56", "EUR", 1234.56], ["1 234,56 €", "EUR", 1234.56], ["EUR 1.250", "EUR", 1250], ["45 €", "EUR", 45],
+    ["Rs.1,25,000.50", "INR", 125000.5], ["INR 500", "INR", 500], ["Rs. 1,250", "INR", 1250], ["₹99.00", "INR", 99], ["Rs 750", "PKR", 750],
+    ["AED 150.00", "AED", 150], ["150.00 AED", "AED", 150], ["CHF 1'234.50", "CHF", 1234.5], ["KWD 12.500", "KWD", 12.5], ["SAR 1,204.75", "SAR", 1204.75],
+    ["A$45.20", "AUD", 45.2], ["S$8.90", "SGD", 8.9], ["R$ 1.999,90", "BRL", 1999.9], ["¥5,000", "JPY", 5000], ["5000 JPY", "JPY", 5000],
+    ["249,00 kr", "SEK", 249], ["89,99 zł", "PLN", 89.99], ["RM 32.10", "MYR", 32.1], ["£20", "GBP", 20], ["$1,204.50", "CAD", 1204.5], ["$1,204.50", "USD", 1204.5],
+  ])("reads %s in a %s tracker", (written, home, amount) => {
+    const r = readMail(mail("Transaction alert", `A purchase of ${written} was made at FRESH MART with your card ending in 4321.`), cards, home);
+    expect(r).toMatchObject({ kind: "purchase", amount, foreign: null, merchant: "FRESH MART", accountId: "card-1" });
+  });
+  it("never passes another currency off as the tracker's own", () => {
+    const read = (written: string, home: string) => readMail(mail("Transaction alert", `A purchase of ${written} was made at FRESH MART with your card ending in 4321.`), cards, home);
+    expect(read("AED 150.00", "CAD")).toMatchObject({ amount: null, foreign: "AED 150.00", merchant: "FRESH MART" });
+    expect(read("US$20.00", "CAD")).toMatchObject({ amount: null, foreign: "US$20.00" });
+    expect(read("$20.00", "INR")).toMatchObject({ amount: null, foreign: "$20.00" });
+    const bill = readMail(mail("Your statement is ready", "Card ending in 4321.\nStatement balance: EUR 80,00\nMinimum payment: EUR 10,00"), cards, "CAD");
+    expect(bill).toMatchObject({ kind: "statement", amount: null, foreign: "EUR 80,00", minimum: null });
+  });
+  it("does not mistake card digits or words for money", () => {
+    expect(readMail(mail("Transaction alert", "Card ending in 4321 CAD 50.00 was charged at FRESH MART."), cards, "CAD")).toMatchObject({ amount: 50, last4: "4321" });
+    expect(readMail(mail("Transaction alert", "A purchase was made with your card ending in 4321. We will try 3 times."), cards, "TRY")).toBeNull();
+    expect(readMail(mail("Transaction alert", "Purchase on card ending in 4321. Earn $5% back."), cards, "CAD")).toBeNull();
+  });
+  it.each([
+    ["20-12-2026", "2026-12-24", "2026-12-20"], ["20/12/26", "2026-12-24", "2026-12-20"], ["12/20/2026", "2026-12-24", "2026-12-20"], ["20.12.2026", "2026-12-24", "2026-12-20"],
+    ["20-Dec-26", "2026-12-24", "2026-12-20"], ["2026/12/20", "2026-12-24", "2026-12-20"], ["05/12/2026", "2026-12-06", "2026-12-05"], ["12/05/2026", "2026-12-06", "2026-12-05"], ["45/12/2026", "2026-12-06", "2026-12-06"],
+  ])("reads the date %s in an email from %s", (written, receivedOn, date) => {
+    expect(readMail({ ...mail("Transaction alert", `A purchase of $5.00 was made on ${written} with your card ending in 4321.`), receivedOn }, cards)?.date).toBe(date);
+  });
+});
+
+describe("bank account emails", () => {
+  const accounts: KnownCard[] = [...cards, { id: "bank-1", name: "Maple 7788", last4: null, bank: null, type: "bank" }, { id: "bank-2", name: "Cedar Union", last4: null, bank: null, type: "bank" }, { id: "bank-3", name: "Bank", last4: null, bank: null, type: "bank" }];
+  const read = (subject: string, text: string, from?: string, home = "INR") => readMail(mail(subject, text, from), accounts, home);
+
+  it("reads a UPI payment", () => {
+    expect(read("UPI transaction", "Rs.500.00 has been debited from account XX7788 to VPA freshmart@okbank FRESH MART on 09-12-26. Available balance Rs.9,000.00."))
+      .toMatchObject({ kind: "purchase", amount: 500, merchant: "FRESH MART", last4: "7788", accountId: "bank-1", date: "2026-12-09" });
+    expect(read("Alert", "INR 250 debited from A/c no. XX1111 on 09-12-2026. UPI ID: corner.store@okbank. Not you? Call us."))
+      .toMatchObject({ kind: "purchase", amount: 250, merchant: "corner.store@okbank", accountId: null });
+  });
+  it("reads money in", () => {
+    expect(read("Credit alert", "Your A/c XX7788 is credited with Rs.25,000.00 on 09-Dec-2026 by NEFT from ACME WORKS.")).toMatchObject({ kind: "refund", amount: 25000, merchant: "ACME WORKS", accountId: "bank-1", date: "2026-12-09" });
+    expect(read("INTERAC e-Transfer: money received", "You received $50.00 from Sam Lee. It has been deposited to your account at Cedar Union.", "notify@pay.example", "CAD")).toMatchObject({ kind: "refund", amount: 50, merchant: "Sam Lee", accountId: "bank-2" });
+  });
+  it("calls it money out when it left your account first", () => {
+    expect(read("Alert", "Rs.80 debited from A/c XX7788 and credited to a/c XX2222.")).toMatchObject({ kind: "purchase", amount: 80, last4: "7788" });
+  });
+  it("never puts an account email on a card from the same bank", () => {
+    expect(read("Alert", "Maple Bank: Rs.80 debited from A/c XX5555.")).toMatchObject({ accountId: null, last4: "5555" });
+  });
+  it("still reads a card payment from the card's bank that names no account number", () => {
+    expect(read("Payment received", "Maple Bank: your payment of $300.00 was credited to your account.", undefined, "CAD")).toMatchObject({ kind: "payment", amount: 300, accountId: "card-1" });
+  });
+  it("ignores shops, promises, codes and account statements", () => {
+    expect(read("Order update", "Your refund of Rs.80 will be credited to your bank account.", "shop@store.example")).toBeNull();
+    expect(read("Order paid", "You paid Rs.80 with UPI. Thank you for shopping.", "shop@store.example")).toBeNull();
+    expect(read("OTP for your transaction", "Rs.80 will be debited from A/c XX7788.")).toBeNull();
+    expect(read("Your e-statement is ready", "Rs.80 debited from A/c XX7788.")).toBeNull();
+  });
 });

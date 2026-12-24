@@ -1,4 +1,4 @@
-// Storage and syncing for card emails. Nothing here adds to the ledger: it only keeps suggestions.
+// Storage and syncing for card and bank account emails. Nothing here adds to the ledger: it only keeps suggestions.
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import type { AppDb } from "../db";
@@ -16,7 +16,7 @@ export type Entry = {
 };
 
 const FIRST_DAYS = 30, OVERLAP_SECONDS = 86_400, PER_SYNC = 60;
-const SEARCH = "-category:promotions -category:social {card mastercard visa amex statement payment purchase transaction refund}";
+const SEARCH = "-category:promotions -category:social {card mastercard visa amex statement payment purchase transaction refund debited credited withdrawn withdrawal deposited \"direct deposit\" \"e-transfer\" upi}";
 const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
 const text = (v: unknown) => (v === null || v === undefined ? null : String(v));
 const stamp = (v: unknown) => (v ? new Date(v as string | Date).toISOString() : null);
@@ -43,10 +43,10 @@ export async function removeConnection(db: AppDb, m: Member, email: string): Pro
   if (r && !shared) await revoke(r.token, m.workspace, m.user);
 }
 
-async function cardsOf(db: AppDb, workspace: string): Promise<KnownCard[]> {
-  const rows = (await db.execute(sql`SELECT a.id, a.name, d.last4, d.bank FROM accounts a LEFT JOIN card_details d ON d.account_id=a.id AND d.workspace_id=a.workspace_id
-    WHERE a.workspace_id=${workspace} AND a.type='card' AND NOT a.archived`)).rows as Record<string, unknown>[];
-  return rows.map((r) => ({ id: String(r.id), name: String(r.name), last4: text(r.last4), bank: text(r.bank) }));
+async function accountsOf(db: AppDb, workspace: string): Promise<KnownCard[]> {
+  const rows = (await db.execute(sql`SELECT a.id, a.name, a.type, d.last4, d.bank FROM accounts a LEFT JOIN card_details d ON d.account_id=a.id AND d.workspace_id=a.workspace_id
+    WHERE a.workspace_id=${workspace} AND NOT a.archived`)).rows as Record<string, unknown>[];
+  return rows.map((r) => ({ id: String(r.id), name: String(r.name), type: String(r.type), last4: text(r.last4), bank: text(r.bank) }));
 }
 
 /** Check every Gmail the member connected. One that fails keeps its own error and never stops the others. */
@@ -61,22 +61,24 @@ export async function syncMember(db: AppDb, m: Member, now = new Date()): Promis
 
 /** Read one mailbox's new card emails into the waiting list. Returns how many new suggestions were found. */
 export async function syncMailbox(db: AppDb, m: Member, email: string, now = new Date()): Promise<number> {
-  const c = (await db.execute(sql`SELECT g.token, g.synced_at, s.timezone FROM gmail_connections g LEFT JOIN app_settings s ON s.workspace_id=g.workspace_id
-    WHERE g.workspace_id=${m.workspace} AND g.user_id=${m.user} AND g.email=${email}`)).rows[0] as { token: string; synced_at: string | Date | null; timezone: string | null } | undefined;
+  const c = (await db.execute(sql`SELECT g.token, g.synced_at, s.timezone, s.currency_code FROM gmail_connections g LEFT JOIN app_settings s ON s.workspace_id=g.workspace_id
+    WHERE g.workspace_id=${m.workspace} AND g.user_id=${m.user} AND g.email=${email}`)).rows[0] as { token: string; synced_at: string | Date | null; timezone: string | null; currency_code: string | null } | undefined;
   if (!c) throw new GmailError("revoked", "Gmail is not connected.");
   const since = c.synced_at ? Math.floor(new Date(c.synced_at).getTime() / 1000) - OVERLAP_SECONDS : Math.floor(now.getTime() / 1000) - FIRST_DAYS * 86_400;
   const seen = new Set(((await db.execute(sql`SELECT message_id FROM email_entries WHERE workspace_id=${m.workspace} AND user_id=${m.user}
     AND received_at > now() - interval '60 days'`)).rows as { message_id: string }[]).map((r) => r.message_id));
   try {
-    const [mails, cards] = await Promise.all([fetchMail(c.token, m.workspace, m.user, `after:${since} ${SEARCH}`, PER_SYNC, seen), cardsOf(db, m.workspace)]);
+    const [mails, accounts] = await Promise.all([fetchMail(c.token, m.workspace, m.user, `after:${since} ${SEARCH}`, PER_SYNC, seen), accountsOf(db, m.workspace)]);
     let added = 0;
     for (const mail of mails) {
-      const r = readMail({ from: mail.from, subject: mail.subject, text: mail.text, receivedOn: todayIn(c.timezone, mail.received) }, cards);
+      const r = readMail({ from: mail.from, subject: mail.subject, text: mail.text, receivedOn: todayIn(c.timezone, mail.received) }, accounts, c.currency_code);
       if (!r) continue;
+      // Money in another currency is never converted: the amount waits for the member, with the original in the note.
+      const merchant = r.foreign ? `${r.merchant} (${r.foreign})`.trim() : r.merchant;
       // Only what was read is kept: never the body of the email.
       const res = await db.execute(sql`INSERT INTO email_entries(id, workspace_id, user_id, mailbox, message_id, received_at, sender, subject, kind, amount, merchant, last4, account_id, on_date, due, minimum)
         VALUES (${randomUUID()}, ${m.workspace}, ${m.user}, ${email}, ${mail.id}, ${mail.received.toISOString()}::timestamp, ${mail.from}, ${mail.subject}, ${r.kind},
-          ${r.amount === null ? null : String(r.amount)}::numeric, ${r.merchant}, ${r.last4}, ${r.accountId}, ${r.date}::date, ${r.due}::date, ${r.minimum === null ? null : String(r.minimum)}::numeric)
+          ${r.amount === null ? null : String(r.amount)}::numeric, ${merchant}, ${r.last4}, ${r.accountId}, ${r.date}::date, ${r.due}::date, ${r.minimum === null ? null : String(r.minimum)}::numeric)
         ON CONFLICT (workspace_id, user_id, message_id) DO NOTHING RETURNING 1`);
       added += res.rows.length;
     }
