@@ -25,7 +25,7 @@ export default async function EmailInboxPage({ searchParams }: { searchParams: P
   const editor = ["owner", "member"].includes(ws.role);
   const shell = (children: React.ReactNode) => (
     <PageShell back={{ href: "/?tab=cards", label: "Credit cards" }} eyebrow={ws.name} title="Card emails"
-      description="Connect your Gmail and the tracker reads your bank's card emails: purchases, payments and new bills. Nothing is added until you approve it.">
+      description="Connect your Gmail and the tracker reads your bank's emails: card and account payments, money in and new bills. Nothing is added until you approve it.">
       {children}
     </PageShell>
   );
@@ -44,7 +44,7 @@ export default async function EmailInboxPage({ searchParams }: { searchParams: P
         entries={loaded?.[1] ?? []}
         accounts={accounts.filter((a) => !a.archived).map((a) => ({ id: a.id, name: a.name, type: a.type }))}
         categories={categories.filter((c) => c.kind === "expense").map((c) => ({ id: c.id, name: c.name }))}
-        notice={connected ? "Gmail connected. The last 30 days of card emails were checked." : ""}
+        notice={connected ? "Gmail connected. The last 30 days of bank emails were checked." : ""}
         problem={problem ? PROBLEMS[problem] ?? "" : ""}
       />
     </SettingsProvider>,

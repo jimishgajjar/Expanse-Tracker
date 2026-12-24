@@ -164,6 +164,18 @@ describe("card emails", () => {
     expect(await getConnections(db, other)).toHaveLength(1);
   });
 
+  it("keeps the original of a foreign amount in the note, and matches a bank account", async () => {
+    await client.exec(`INSERT INTO app_settings(workspace_id,currency_code) VALUES ('w','CAD') ON CONFLICT (workspace_id) DO UPDATE SET currency_code='CAD';
+      INSERT INTO accounts(id,workspace_id,name,type) VALUES ('b2','w','Savings 7788','bank');`);
+    mailbox = [
+      { id: "f1", subject: "Transaction alert", text: "A purchase of AED 150.00 was made at DUNE CAFE with your card ending in 4321." },
+      { id: "f2", subject: "Account alert", text: "$40.00 was withdrawn from your account ending in 7788 on 09/12/2026." },
+    ];
+    expect(await syncMember(db, me)).toBe(2);
+    expect((await listEntries(db, me)).map((e) => [e.kind, e.amount, e.merchant, e.accountId, e.date])).toEqual([
+      ["purchase", null, "DUNE CAFE (AED 150.00)", "c1", "2026-12-10"], ["purchase", 40, "", "b2", "2026-12-09"]]);
+  });
+
   it("reads an HTML-only email", () => {
     expect(htmlToText("<style>p{}</style><p>Amount:&nbsp;&#36;12.00</p><div>Tom &amp; Co</div>")).toBe("Amount: $12.00\nTom & Co");
   });
