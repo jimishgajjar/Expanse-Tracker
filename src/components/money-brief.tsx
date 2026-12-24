@@ -7,7 +7,7 @@ import { ArrowUpRight, CalendarCheck, Target, TrendingDown, TrendingUp } from "l
 import { todayISO } from "@/lib/dates";
 import { useFormat } from "./settings-provider";
 import { cn } from "@/lib/utils";
-import type { BudgetProgressDTO, RecurringDTO } from "@/lib/queries";
+import type { BudgetProgressDTO, Comparison, RecurringDTO } from "@/lib/queries";
 
 export function MoneyBrief({
   recurring,
@@ -19,7 +19,7 @@ export function MoneyBrief({
   recurring: RecurringDTO[];
   budgets: BudgetProgressDTO[];
   expense: number;
-  comparison?: { prevIncome: number; prevExpense: number } | null;
+  comparison?: Comparison | null;
   rangeLabel: string;
 }) {
   const { money } = useFormat();
@@ -40,7 +40,7 @@ export function MoneyBrief({
   const remaining = budgets.reduce((sum, b) => sum + b.budget - b.spent, 0);
   const change =
     comparison && comparison.prevExpense > 0
-      ? ((expense - comparison.prevExpense) / comparison.prevExpense) * 100
+      ? ((comparison.expense - comparison.prevExpense) / comparison.prevExpense) * 100
       : null;
 
   return (
@@ -125,7 +125,7 @@ export function MoneyBrief({
         <p className="mt-2 text-[11px] text-muted-foreground">
           {change === null
             ? `Total spent during ${rangeLabel}`
-            : `Versus prior ${rangeLabel}`}
+            : `Compared with ${comparison?.label}`}
         </p>
       </Link>
     </section>

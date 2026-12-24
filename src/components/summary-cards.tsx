@@ -5,7 +5,7 @@ import { ArrowDownLeft, ArrowUpRight, PiggyBank, TrendingDown, TrendingUp } from
 import { useFormat } from "./settings-provider";
 import { cn } from "@/lib/utils";
 import { SafeToSpendLine } from "./safe-to-spend";
-import type { AccountDTO, RecurringDTO } from "@/lib/queries";
+import type { AccountDTO, Comparison, RecurringDTO } from "@/lib/queries";
 
 type Entry = { type: string; amount: number; date: string };
 const BINS = 24;
@@ -79,7 +79,7 @@ export function SummaryCards({
   rangeLabel: string;
   accountsCount: number;
   decisionView?: boolean;
-  comparison?: { prevIncome: number; prevExpense: number } | null;
+  comparison?: Comparison | null;
   transactions?: Entry[];
   rangeStart?: string;
   rangeEnd?: string;
@@ -89,8 +89,8 @@ export function SummaryCards({
 
   const delta = (current: number, previous?: number) =>
     previous ? Math.round(((current - previous) / Math.abs(previous)) * 100) : null;
-  const incomeDelta = delta(income, comparison?.prevIncome);
-  const expenseDelta = delta(expense, comparison?.prevExpense);
+  const incomeDelta = delta(comparison?.income ?? income, comparison?.prevIncome);
+  const expenseDelta = delta(comparison?.expense ?? expense, comparison?.prevExpense);
   const retained = income > 0 ? Math.round((net / income) * 100) : null;
 
   const tiles = [
@@ -127,13 +127,14 @@ export function SummaryCards({
               <dd className="mt-1 text-xs opacity-85">{share === null ? "No income yet" : net < 0 ? "more than you earned" : `${share}% of income`}</dd>
             ) : (
               <dd className="mt-1 text-xs text-muted-foreground">
-                {change === null ? <span className="hidden sm:inline">Nothing to compare yet</span> : (
+                {change === null ? <span className="hidden sm:inline">Nothing to compare yet</span> : change === 0 ? <>Same as {comparison?.label}</> : <>
                   <span className={cn("inline-flex items-center gap-1 font-medium", good(change) ? "text-positive" : "text-negative")}>
                     {change >= 0 ? <TrendingUp className="size-3.5" aria-hidden /> : <TrendingDown className="size-3.5" aria-hidden />}
-                    {Math.abs(change)}%<span className="sr-only">{change >= 0 ? " more" : " less"} than the period before</span>
-                    <span aria-hidden className="hidden font-normal text-muted-foreground sm:inline">{change >= 0 ? "more" : "less"} than before</span>
+                    {Math.abs(change)}%<span className="sr-only">{change >= 0 ? " more" : " less"} than {comparison?.label}</span>
+                    <span aria-hidden className="hidden font-normal text-muted-foreground sm:inline">{change >= 0 ? "more" : "less"} than {comparison?.label}</span>
                   </span>
-                )}
+                  <span aria-hidden className="block sm:hidden">vs {comparison?.label}</span>
+                </>}
               </dd>
             )}
           </div>

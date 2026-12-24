@@ -19,6 +19,12 @@ it("explains the month, the biggest movers and one suggestion", () => {
   expect(text).toContain("Groceries went over its $700.00 budget by $200.00");
 });
 
+it("sets a month still running against the same days last month", () => {
+  const { text, facts } = draftLetter({ ...base, expense: 5000, prevExpense: 3000, soFar: { income: 6000, expense: 3300, label: "1–10 Oct" } }, money);
+  expect(text).toContain("you spent $5000.00, 10% more than the same days last month (1–10 Oct)");
+  expect(facts).toContain("the same days last month (1–10 Oct) $3000.00");
+});
+
 it("sends only totals and category names to the model", () => {
   const { facts } = draftLetter({ ...base, notes: "private note about Sam's gift" }, money);
   expect(facts).not.toContain("private note");

@@ -26,6 +26,7 @@ import type {
   RecurringDTO,
   TransactionDTO,
   TransferDTO,
+  Comparison,
 } from "@/lib/queries";
 
 export function OverviewTab({
@@ -63,7 +64,7 @@ export function OverviewTab({
   rangeStart: string;
   rangeEnd: string;
   anchor: string;
-  comparison?: { prevIncome: number; prevExpense: number } | null;
+  comparison?: Comparison | null;
   canEdit?: boolean;
   budgets: BudgetProgressDTO[];
   recurring: RecurringDTO[];
@@ -150,7 +151,7 @@ function renderSections(p: {
   workspace: string; decisions: boolean; accounts: AccountDTO[]; transactions: TransactionDTO[];
   recentTransactions: TransactionDTO[]; transferCount?: number; transfers: TransferDTO[]; categories: CategoryDTO[];
   totalBalance: number; rangeLabel: string; rangeType: RangeType; rangeStart: string; rangeEnd: string; anchor: string;
-  comparison?: { prevIncome: number; prevExpense: number } | null; canEdit: boolean; budgets: BudgetProgressDTO[];
+  comparison?: Comparison | null; canEdit: boolean; budgets: BudgetProgressDTO[];
   recurring: RecurringDTO[]; emailsWaiting: number; onActivity: () => void; onPlanning: () => void; activityParams: URLSearchParams; insightsHref: string;
   income: number; expense: number; net: number; watch: BudgetProgressDTO[]; upcoming: RecurringDTO[];
 }): Record<OverviewSectionId, ReactNode> {

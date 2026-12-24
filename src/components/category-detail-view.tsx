@@ -39,7 +39,7 @@ import {
 } from "@/components/ui/dialog";
 import { useFormat } from "@/components/settings-provider";
 import { updateCategory } from "@/lib/actions";
-import { todayISO } from "@/lib/dates";
+import { comparePeriod, todayISO } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import type {
   AccountDTO,
@@ -118,17 +118,19 @@ export function CategoryDetailView({
 
     const now = new Date();
     const curMonthKey = format(now, "yyyy-MM");
-    const prevMonthKey = format(subMonths(now, 1), "yyyy-MM");
+    // While the month is running, only the same days of last month are a fair comparison.
+    const before = comparePeriod("month", todayISO(), todayISO())!;
 
     const curMonthTx = transactions.filter((t) => t.date.startsWith(curMonthKey));
-    const prevMonthTx = transactions.filter((t) => t.date.startsWith(prevMonthKey));
+    const prevMonthTx = transactions.filter((t) => t.date >= before.start && t.date < before.end);
 
     const curMonthTotal = curMonthTx.reduce((s, t) => s + t.amount, 0);
+    const soFar = curMonthTx.reduce((s, t) => (t.date < before.currentEnd ? s + t.amount : s), 0);
     const prevMonthTotal = prevMonthTx.reduce((s, t) => s + t.amount, 0);
 
     const momDelta =
       prevMonthTotal > 0
-        ? Math.round(((curMonthTotal - prevMonthTotal) / prevMonthTotal) * 100)
+        ? Math.round(((soFar - prevMonthTotal) / prevMonthTotal) * 100)
         : null;
 
     // Overall workspace spend to compute category share %
@@ -190,6 +192,7 @@ export function CategoryDetailView({
       totalLifetime,
       curMonthTotal,
       prevMonthTotal,
+      prevMonthLabel: before.label,
       momDelta,
       categoryShare,
       avgAmount,
@@ -547,7 +550,7 @@ export function CategoryDetailView({
             </p>
           </div>
           <div className="mt-3 text-[11px] text-muted-foreground border-t border-border/60 pt-2 flex items-center justify-between">
-            <span>Prior: {money(lifetimeStats.prevMonthTotal)}</span>
+            <span>{lifetimeStats.prevMonthLabel}: {money(lifetimeStats.prevMonthTotal)}</span>
             {lifetimeStats.momDelta !== null && (
               <span
                 className={cn(

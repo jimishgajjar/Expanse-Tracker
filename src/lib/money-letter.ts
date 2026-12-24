@@ -8,13 +8,15 @@ export function draftLetter(d: MoneyDate, money: (n: number) => string = (n) => 
   const monthName = new Date(`${d.month}-01T00:00:00Z`).toLocaleDateString("en", { month: "long", timeZone: "UTC" });
   const kept = d.income - d.expense;
   const pct = (now: number, before: number) => (before ? Math.round(((now - before) / before) * 100) : null);
-  const spendChange = pct(d.expense, d.prevExpense);
+  const spendChange = pct(d.soFar?.expense ?? d.expense, d.prevExpense);
+  // A month still running is only set against the same days of the one before.
+  const before = d.soFar ? `the same days last month (${d.soFar.label})` : "last month";
   const rate = d.income > 0 ? Math.round((kept / d.income) * 100) : null;
 
   const facts = [
     `Month: ${monthName}.`,
-    `Spent ${money(d.expense)} (last month ${money(d.prevExpense)}). Came in ${money(d.income)} (last month ${money(d.prevIncome)}). Kept ${money(kept)}${rate !== null ? `, ${rate}% of income` : ""}.`,
-    d.movers.length ? `Biggest category changes: ${d.movers.map((m) => `${m.name} ${money(m.before)} to ${money(m.now)}`).join("; ")}.` : "No category changes to report.",
+    `Spent ${money(d.expense)} (${before} ${money(d.prevExpense)}). Came in ${money(d.income)} (${before} ${money(d.prevIncome)}). Kept ${money(kept)}${rate !== null ? `, ${rate}% of income` : ""}.`,
+    d.movers.length ? `Biggest category changes${d.soFar ? `, ${d.soFar.label} against this month so far` : ""}: ${d.movers.map((m) => `${m.name} ${money(m.before)} to ${money(m.now)}`).join("; ")}.` : "No category changes to report.",
     d.overBudget.length ? `Over budget: ${d.overBudget.map((b) => `${b.name} ${money(b.spent)} of ${money(b.budget)}`).join("; ")}.` : "No budget was exceeded.",
     d.uncategorised ? `${d.uncategorised} entries have no category yet.` : "",
     d.lastAgreed.length ? `Last month they agreed: ${d.lastAgreed.join("; ")}.` : "",
@@ -26,7 +28,7 @@ export function draftLetter(d: MoneyDate, money: (n: number) => string = (n) => 
     return { facts, text: lines.join("\n\n") };
   }
   lines.push(
-    `In ${monthName} you spent ${money(d.expense)}${spendChange === null ? "" : spendChange === 0 ? ", the same as last month" : `, ${Math.abs(spendChange)}% ${spendChange > 0 ? "more" : "less"} than last month`}, and ${money(d.income)} came in. ` +
+    `In ${monthName} you spent ${money(d.expense)}${spendChange === null ? "" : spendChange === 0 ? `, the same as ${before}` : `, ${Math.abs(spendChange)}% ${spendChange > 0 ? "more" : "less"} than ${before}`}, and ${money(d.income)} came in. ` +
     (kept >= 0 ? `You kept ${money(kept)}${rate !== null ? ` (${rate}% of what came in)` : ""}.` : `You spent ${money(-kept)} more than came in.`),
   );
   const up = d.movers.filter((m) => m.now > m.before).sort((a, b) => (b.now - b.before) - (a.now - a.before))[0];

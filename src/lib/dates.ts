@@ -69,5 +69,44 @@ export function shiftAnchor(type: RangeType, anchor: string, dir: 1 | -1): strin
   }
 }
 
+export type ComparePeriod = {
+  /** The stretch before, [start, end). */
+  start: string; end: string;
+  /** Where to stop counting the current period, so both sides cover the same days (exclusive). */
+  currentEnd: string;
+  /** True while the current period is still running. */
+  partial: boolean;
+  /** What it is compared with, in words: "1–10 Nov", or "November" once the month is over. */
+  label: string;
+};
+
+/**
+ * What a period is fairly compared with. A finished one goes against the whole period before; one
+ * still running only against the same days of it, so the 10th isn't set against a full month.
+ * Null when there is nothing fair to compare: "all time", or a period that hasn't started.
+ */
+export function comparePeriod(type: RangeType, anchor: string, today: string): ComparePeriod | null {
+  if (type === "all") return null;
+  const current = getRange(type, anchor);
+  if (current.start > today) return null;
+  const before = getRange(type, shiftAnchor(type, anchor, -1));
+  const tomorrow = iso(addDays(parseISO(today), 1));
+  const partial = tomorrow < current.end;
+  // Shorter months stop at their last day: 30 March is set against all of February.
+  const end = partial ? iso(addDays(parseISO(shiftAnchor(type, today, -1)), 1)) : before.end;
+  return { start: before.start, end, currentEnd: partial ? tomorrow : current.end, partial, label: periodName(type, before.start, end, partial, today) };
+}
+
+function periodName(type: RangeType, start: string, end: string, partial: boolean, today: string): string {
+  const a = parseISO(start), b = addDays(parseISO(end), -1);
+  const year = type === "year" || type === "years" || b.getFullYear() !== parseISO(today).getFullYear() ? " yyyy" : "";
+  if (!partial && type === "month") return format(a, `MMMM${year}`);
+  if (!partial && type === "year") return format(a, "yyyy");
+  if (!partial && type === "years") return `${format(a, "yyyy")}–${format(b, "yyyy")}`;
+  if (iso(a) === iso(b)) return format(b, `d MMM${year}`);
+  if (start.slice(0, 7) === iso(b).slice(0, 7)) return `${format(a, "d")}–${format(b, `d MMM${year}`)}`;
+  return `${format(a, type === "years" ? "d MMM yyyy" : "d MMM")} – ${format(b, `d MMM${year}`)}`;
+}
+
 /** "all" and the broad views can't navigate; used to disable prev/next. */
 export const canNavigate = (type: RangeType) => type !== "all";

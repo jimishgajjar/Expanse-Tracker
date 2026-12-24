@@ -120,7 +120,7 @@ export function TrendsSection({
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle>Category movement</CardTitle>
           <span className="text-xs text-muted-foreground">
-            {data.hasPrevious ? "vs previous period" : "no comparable period"}
+            {data.comparedWith ? `compared with ${data.comparedWith}` : "nothing to compare with"}
           </span>
         </CardHeader>
         <CardContent>
@@ -131,7 +131,7 @@ export function TrendsSection({
               rows={expenseDeltas}
               sparkFor={sparkFor}
               money={money}
-              hasPrev={data.hasPrevious}
+              hasPrev={data.comparedWith !== null}
               goodWhen="down"
             />
           )}
@@ -144,7 +144,7 @@ export function TrendsSection({
                 rows={incomeDeltas}
                 sparkFor={sparkFor}
                 money={money}
-                hasPrev={data.hasPrevious}
+                hasPrev={data.comparedWith !== null}
                 goodWhen="up"
               />
             </>
@@ -481,7 +481,7 @@ function MovementTable({
   return (
     <ul className="divide-y divide-border/60">
       {rows.map((r) => {
-        const delta = hasPrev ? pctChange(r.current, r.previous) : null;
+        const delta = hasPrev ? pctChange(r.soFar, r.previous) : null;
         const spark = sparkFor.get(r.categoryId ?? "none");
         return (
           <li

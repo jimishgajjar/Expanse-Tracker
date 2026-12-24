@@ -7,10 +7,15 @@ import { getDb } from "./db";
 import { getCurrentUser } from "./session";
 import { getActiveRole, getActiveWorkspaceId } from "./workspace";
 import { canEditSharedLedger } from "./household-access";
+import { comparePeriod, getRange } from "./dates";
+import { getSettings } from "./queries";
+import { todayIn } from "./regions";
 
 export type MoneyDate = {
   month: string;
   income: number; expense: number; prevIncome: number; prevExpense: number;
+  /** While the month is running: its totals up to today, and the same days last month that prev* and movers cover. */
+  soFar?: { income: number; expense: number; label: string };
   movers: { name: string; now: number; before: number }[];
   overBudget: { name: string; spent: number; budget: number }[];
   uncategorised: number;
@@ -36,19 +41,23 @@ export async function loadMoneyDate(month: string): Promise<MoneyDate | null> {
   if (!workspace || !user) return null;
   const db = await getDb();
   const start = `${m}-01`;
+  const period = comparePeriod("month", start, todayIn((await getSettings()).timezone));
+  const beforeEnd = period?.end ?? start, nowEnd = period?.currentEnd ?? getRange("month", start).end;
   const totals = await db.execute(sql`
-    SELECT to_char(date_trunc('month', date), 'YYYY-MM') AS month, type::text AS type, sum(amount)::float8 AS total
+    SELECT to_char(date_trunc('month', date), 'YYYY-MM') AS month, type::text AS type, sum(amount)::float8 AS total,
+      coalesce(sum(amount) FILTER (WHERE date < ${beforeEnd}::date OR (date >= ${start}::date AND date < ${nowEnd}::date)), 0)::float8 AS compared
     FROM transactions
     WHERE workspace_id = ${workspace} AND date >= (${start}::date - interval '1 month') AND date < (${start}::date + interval '1 month')
       AND EXISTS (SELECT 1 FROM workspace_members WHERE workspace_id = ${workspace} AND user_id = ${user.id})
     GROUP BY 1, 2`);
-  const t = (mon: string, type: string) => Number((totals.rows as { month: string; type: string; total: number }[]).find((r) => r.month === mon && r.type === type)?.total ?? 0);
+  const t = (mon: string, type: string, part: "total" | "compared" = "total") =>
+    Number((totals.rows as { month: string; type: string; total: number; compared: number }[]).find((r) => r.month === mon && r.type === type)?.[part] ?? 0);
   const movers = await db.execute(sql`
     SELECT c.name, coalesce(sum(t.amount) FILTER (WHERE t.date >= ${start}::date), 0)::float8 AS now,
       coalesce(sum(t.amount) FILTER (WHERE t.date < ${start}::date), 0)::float8 AS before
     FROM transactions t JOIN categories c ON c.id = t.category_id
     WHERE t.workspace_id = ${workspace} AND t.type = 'expense'
-      AND t.date >= (${start}::date - interval '1 month') AND t.date < (${start}::date + interval '1 month')
+      AND ((t.date >= (${start}::date - interval '1 month') AND t.date < ${beforeEnd}::date) OR (t.date >= ${start}::date AND t.date < ${nowEnd}::date))
     GROUP BY c.name ORDER BY abs(coalesce(sum(t.amount) FILTER (WHERE t.date >= ${start}::date), 0) - coalesce(sum(t.amount) FILTER (WHERE t.date < ${start}::date), 0)) DESC
     LIMIT 4`);
   const over = await db.execute(sql`
@@ -72,7 +81,8 @@ export async function loadMoneyDate(month: string): Promise<MoneyDate | null> {
   } catch { /* money_dates arrives with migration 0035 */ }
   return {
     month: m,
-    income: t(m, "income"), expense: t(m, "expense"), prevIncome: t(prevMonth(m), "income"), prevExpense: t(prevMonth(m), "expense"),
+    income: t(m, "income"), expense: t(m, "expense"), prevIncome: t(prevMonth(m), "income", "compared"), prevExpense: t(prevMonth(m), "expense", "compared"),
+    ...(period?.partial ? { soFar: { income: t(m, "income", "compared"), expense: t(m, "expense", "compared"), label: period.label } } : {}),
     movers: (movers.rows as { name: string; now: number; before: number }[]).map((r) => ({ name: r.name, now: Number(r.now), before: Number(r.before) })),
     overBudget: (over.rows as { name: string; spent: number; budget: number }[]).map((r) => ({ name: r.name, spent: Number(r.spent), budget: Number(r.budget) })),
     uncategorised: Number((uncategorised.rows[0] as { n: number } | undefined)?.n ?? 0),

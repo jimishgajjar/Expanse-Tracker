@@ -57,7 +57,6 @@ import { InstallAppButton } from "./install-app-button";
 import type { FinanceReport } from "@/lib/finance-position";
 import { AccountsSection } from "@/components/accounts-section";
 import { SettingsTab } from "@/components/settings-tab";
-import type { Comparison } from "@/components/analytics-tab";
 import type { RangeType } from "@/lib/dates";
 import type {
   AccountDTO,
@@ -65,6 +64,7 @@ import type {
   CategoryDTO,
   RecurringDTO,
   TransactionDTO,
+  Comparison,
 } from "@/lib/queries";
 import type { WorkspaceSummary } from "@/lib/workspace";
 
@@ -190,7 +190,7 @@ export function Dashboard({
   chosenCountry: string | null;
   timezone: string | null;
   budgetProgress: BudgetProgressDTO[];
-  comparison: Comparison;
+  comparison: Comparison | null;
   recurring: RecurringDTO[];
   emailsWaiting?: number;
   userEmail: string;

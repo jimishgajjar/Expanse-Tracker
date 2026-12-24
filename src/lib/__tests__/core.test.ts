@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canNavigate, getRange, shiftAnchor } from "@/lib/dates";
+import { canNavigate, comparePeriod, getRange, shiftAnchor } from "@/lib/dates";
 import { makeFormatters } from "@/lib/format";
 import { bucketize } from "@/lib/buckets";
 
@@ -30,6 +30,41 @@ describe("date ranges", () => {
   it("only 'all' cannot navigate", () => {
     expect(canNavigate("all")).toBe(false);
     expect(canNavigate("month")).toBe(true);
+  });
+});
+
+describe("fair comparisons", () => {
+  const against = (type: Parameters<typeof comparePeriod>[0], anchor: string, today: string) => {
+    const p = comparePeriod(type, anchor, today);
+    return p && [p.start, p.end, p.currentEnd, p.label];
+  };
+
+  it("sets a running month against the same days of the one before", () => {
+    expect(against("month", "2026-12-10", "2026-12-10")).toEqual(["2026-11-01", "2026-11-11", "2026-12-11", "1–10 Nov"]);
+    expect(against("month", "2026-12-01", "2026-12-01")).toEqual(["2026-11-01", "2026-11-02", "2026-12-02", "1 Nov"]);
+    expect(against("month", "2027-01-24", "2027-01-24")).toEqual(["2026-12-01", "2026-12-25", "2027-01-25", "1–24 Dec 2026"]);
+  });
+
+  it("uses the whole month once it is over, or on its last day", () => {
+    expect(against("month", "2026-11-15", "2026-12-10")).toEqual(["2026-10-01", "2026-11-01", "2026-12-01", "October"]);
+    expect(against("month", "2027-02-28", "2027-02-28")).toEqual(["2027-01-01", "2027-02-01", "2027-03-01", "January"]);
+  });
+
+  it("never runs past the end of a shorter month", () => {
+    for (const day of ["28", "29", "30"]) expect(against("month", "2027-03-01", `2027-03-${day}`)?.[1]).toBe("2027-03-01");
+  });
+
+  it("does the same for weeks, years and leap days", () => {
+    expect(against("week", "2026-12-24", "2026-12-24")).toEqual(["2026-12-14", "2026-12-18", "2026-12-25", "14–17 Dec"]);
+    expect(against("year", "2026-12-24", "2026-12-24")).toEqual(["2025-01-01", "2025-12-25", "2026-12-25", "1 Jan – 24 Dec 2025"]);
+    expect(against("year", "2028-02-28", "2028-02-28")?.[1]).toBe("2027-03-01");
+    expect(against("year", "2028-02-29", "2028-02-29")?.[1]).toBe("2027-03-01");
+    expect(against("day", "2026-12-24", "2026-12-24")).toEqual(["2026-12-23", "2026-12-24", "2026-12-25", "23 Dec"]);
+  });
+
+  it("compares nothing for all time or a month that hasn't started", () => {
+    expect(against("all", "2026-12-10", "2026-12-10")).toBeNull();
+    expect(against("month", "2027-01-10", "2026-12-10")).toBeNull();
   });
 });
 
