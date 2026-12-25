@@ -1,0 +1,16 @@
+# Once a day, after the daily job should have finished, ask the live site whether it did. If it did
+# not, this check fails and GitHub emails the owner. It works even when the site itself is down.
+name: Daily job check
+on:
+  schedule:
+    - cron: "0 16 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  daily-job:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Ask the live site if the daily job finished
+        run: curl --fail-with-body --silent --show-error --retry 4 --retry-delay 60 --retry-all-errors https://expensetracker.jimishgajjar.com/api/cron/health

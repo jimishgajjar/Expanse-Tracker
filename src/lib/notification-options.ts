@@ -1,4 +1,4 @@
-const householdTopics = ["upcoming", "posted", "budget", "monthly", "mention"] as const;
+const householdTopics = ["upcoming", "emails", "posted", "budget", "monthly", "mention"] as const;
 export type HouseholdTopic = typeof householdTopics[number];
 export const notificationTopics = [...householdTopics, "invitation"] as const;
 export type NotificationTopic = typeof notificationTopics[number];
@@ -7,6 +7,7 @@ export type DeliveryChannel = typeof deliveryChannels[number];
 
 export const topicLabels: Record<NotificationTopic, string> = {
   upcoming: "Upcoming bills, card payments and income",
+  emails: "New bank emails to review",
   posted: "Recurring entries posted",
   budget: "Budget threshold alerts",
   monthly: "Monthly household digest",

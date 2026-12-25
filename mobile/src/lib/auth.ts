@@ -17,6 +17,8 @@ type AuthState = {
   hydrated: boolean; locked: boolean; error: string | null;
   token: string | null; user: User | null; workspaces: Workspace[]; activeWorkspaceId: string | null; viewKey: string | null;
   hydrate: () => Promise<void>; suspend: () => void; verify: () => Promise<void>;
+  /** Opening the camera or photo picker counts as leaving the app. Without this it would lock and lose the form behind it. */
+  duringPicker: <T>(pick: () => Promise<T>) => Promise<T>;
   signIn: (email: string, password: string, code?: string) => Promise<void>;
   /** False when the account first needs its email confirmed. */
   signUp: (email: string, password: string, name: string) => Promise<boolean>;
@@ -26,10 +28,12 @@ type AuthState = {
   signOut: () => Promise<void>; switchTracker: (id: string) => Promise<void>;
 };
 
+const PICKER_MS = 2 * 60_000;
 const empty = { user: null, workspaces: [], activeWorkspaceId: null, viewKey: null };
 export const useAuth = create<AuthState>((set, get) => {
   let revision = 0;
   let foreground = true;
+  let pickerUntil = 0;
   let lockGeneration = 0;
   let lastWriter: DraftScope | null = null;
   let storageTail = Promise.resolve();
@@ -93,6 +97,9 @@ export const useAuth = create<AuthState>((set, get) => {
       }
     }
   }
+  function lock() {
+    foreground = false; clear(get().token); set({deviceLocked:get().phoneLock});
+  }
   async function enter(token: string) {
     lockGeneration++;
     lastWriter = null;
@@ -150,10 +157,18 @@ export const useAuth = create<AuthState>((set, get) => {
         set({error:"Could not read the saved session securely. Unlock your phone and retry."});
       } finally { set({ hydrated: true }); }
     },
-    suspend: () => {
-      foreground = false; clear(get().token); set({deviceLocked:get().phoneLock});
+    suspend: () => { if (Date.now() >= pickerUntil) lock(); },
+    verify: () => {
+      // Away longer than taking a photo needs: lock now, as leaving the app normally would.
+      if (pickerUntil && Date.now() >= pickerUntil) { pickerUntil = 0; lock(); }
+      foreground = true;
+      return verify();
     },
-    verify: () => { foreground = true; return verify(); },
+    duringPicker: async (pick) => {
+      const until = pickerUntil = Date.now() + PICKER_MS;
+      try { return await pick(); }
+      finally { if (pickerUntil === until && Date.now() < until) pickerUntil = 0; }
+    },
     signIn: async (email, password, code) => {
       const { token } = await api<{token: string}>("/auth/login", { method: "POST", body: code ? { email, password, code } : { email, password } });
       await enter(token);

@@ -38,11 +38,12 @@ export function backupMigrationsForTables(folder: string, tables: string[]): str
   if(tables.includes("card_details")&&!tables.includes("user_devices"))throw Error("Incomplete credit card schema.");
   if(tables.includes("gmail_connections")!==tables.includes("email_entries")||(tables.includes("gmail_connections")&&!tables.includes("card_details")))throw Error("Incomplete card email schema.");
   if(tables.includes("user_pins")!==tables.includes("user_google")||(tables.includes("user_pins")&&!tables.includes("gmail_connections")))throw Error("Incomplete PIN and Google sign-in schema.");
-  const stages=[...optional,["finance_accounts","0029_debt_reviews"],["finance_books","0030_booked_currencies"],["household_setup","0031_household_setup"],["weekly_review_progress","0032_weekly_reviews"],["forecast_baselines","0033_forecast_baselines"],["user_preferences","0034_user_preferences"],["goal_contributions","0035_household_trust"],["card_details","0036_credit_cards"],["card_details","0037_card_look"],["card_details","0038_card_reminders"],["card_details","0039_region"],["card_details","0040_card_extras"],["gmail_connections","0041_gmail_inbox"],["gmail_connections","0042_gmail_many"],["user_pins","0043_pin_and_google"]];
+  if(tables.includes("job_health")&&!tables.includes("user_pins"))throw Error("Incomplete problem alert schema.");
+  const stages=[...optional,["finance_accounts","0029_debt_reviews"],["finance_books","0030_booked_currencies"],["household_setup","0031_household_setup"],["weekly_review_progress","0032_weekly_reviews"],["forecast_baselines","0033_forecast_baselines"],["user_preferences","0034_user_preferences"],["goal_contributions","0035_household_trust"],["card_details","0036_credit_cards"],["card_details","0037_card_look"],["card_details","0038_card_reminders"],["card_details","0039_region"],["card_details","0040_card_extras"],["gmail_connections","0041_gmail_inbox"],["gmail_connections","0042_gmail_many"],["user_pins","0043_pin_and_google"],["job_health","0044_alerts"]];
   const absent=stages.filter(([table,tag])=>existsSync(join(folder,tag+".sql"))&&!tables.includes(table)).map(([,tag])=>String(tag));
   if(!absent.length)return folder;
   const journal = JSON.parse(readFileSync(join(folder,"meta/_journal.json"),"utf8"));
-  if (journal.entries.some((entry:{idx:number})=>entry.idx>43)) throw new Error("Review backup compatibility for newer migrations before continuing.");
+  if (journal.entries.some((entry:{idx:number})=>entry.idx>44)) throw new Error("Review backup compatibility for newer migrations before continuing.");
   const compatible = mkdtempSync(join(tmpdir(),"expense-backup-schema-"));
   cpSync(folder,compatible,{recursive:true});
   journal.entries = journal.entries.filter((entry:{tag:string})=>!absent.includes(entry.tag));

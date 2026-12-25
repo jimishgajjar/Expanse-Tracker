@@ -12,6 +12,8 @@ import { Button, Chip, ChipRow, FormHeader, IconButton, Loading, Segmented } fro
 import { tapSuccess } from "@/lib/haptics";
 import { colors, kit, radius } from "@/lib/theme";
 import { currentDraftScope, newDraftId, openDeviceDrafts } from "@/lib/device-drafts";
+import { NewReceipt, SavedReceipt } from "@/components/receipt-photo";
+import { attachPhoto, type Photo } from "@/lib/receipts";
 import type { Transaction } from "@/lib/types";
 
 function todayISO() {
@@ -52,6 +54,7 @@ function EntryForm({asTab}:{asTab:boolean}) {
   const [tagIds, setTagIds] = useState<string[]>(editing?.tags.map((t) => t.id) ?? []);
   const [note, setNote] = useState(editing?.note ?? "");
   const [date, setDate] = useState(editing?.date ?? todayISO());
+  const [photo, setPhoto] = useState<Photo | null>(null);
   const [showDate, setShowDate] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -126,6 +129,8 @@ function EntryForm({asTab}:{asTab:boolean}) {
     submitting.current = true;
     setBusy(true);
     setError(null);
+    // Set once the server confirms a new entry, so its photo can follow.
+    let savedId: string | null = null;
     try {
       if (type === "transfer") {
         if (fromAccountId === toAccountId) {
@@ -143,29 +148,37 @@ function EntryForm({asTab}:{asTab:boolean}) {
           const device=openDeviceDrafts(scope);
           const draft=await device.save(newDraftId(),0,{...body,type,amount:amount.trim().replace(",",".")});
           if (!deviceOnly) {
-            try { await device.post(draft); }
+            try { savedId = (await device.post(draft)).transactionId; }
             catch (e) {
               if (!mounted.current) return;
-              setAmount("");setNote("");setTagIds([]);
-              Alert.alert("Review your device drafts",e instanceof Error ? e.message : "Could not confirm the save.");
+              setAmount("");setNote("");setTagIds([]);setPhoto(null);
+              Alert.alert("Review your device drafts",(e instanceof Error ? e.message : "Could not confirm the save.")+(photo ? " The receipt photo was not kept: add it once the entry is posted." : ""));
               router.push("/device-drafts");
               return;
             }
           }
           if (deviceOnly) {
-            setAmount("");setNote("");setTagIds([]);router.push("/device-drafts");return;
+            setAmount("");setNote("");setTagIds([]);setPhoto(null);router.push("/device-drafts");return;
           }
         } else {
           // Uniqueness marker only, never a credential. Retain after network errors
           // (including reload failures after a successful write) until acknowledged.
           requestId.current ??= `native-${Date.now()}-${Array.from({ length: 3 }, () => Math.random().toString(36).slice(2)).join("")}`;
-          await api("/transactions", { method: "POST", body: { ...body, requestId: requestId.current } });
+          const made = await api<{ data?: { id: string } }>("/transactions", { method: "POST", body: { ...body, requestId: requestId.current } });
+          savedId = made.data?.id ?? null;
+        }
+      }
+      if (photo && savedId) {
+        // The entry is already saved, so a failed photo must never look like a failed entry.
+        try { await attachPhoto(api, savedId, photo); }
+        catch (e) {
+          Alert.alert("Entry saved, photo not added", (e instanceof Error ? e.message : "The photo could not be sent.") + " Open the entry in Activity to add the photo again.");
         }
       }
       void reload();
       if (!mounted.current) return;
       requestId.current = null;
-      if (asTab && !isEdit) { setAmount(""); setNote(""); setTagIds([]); }
+      if (asTab && !isEdit) { setAmount(""); setNote(""); setTagIds([]); setPhoto(null); }
       tapSuccess();
       dismiss();
     } catch (e) {
@@ -326,6 +339,8 @@ function EntryForm({asTab}:{asTab:boolean}) {
           <TextInput style={s.input} value={note} onChangeText={setNote} placeholder="Optional" placeholderTextColor={colors.inkFaint} />
         </View>
 
+        {type === "transfer" ? null : editing ? <SavedReceipt entry={editing.id} /> : <NewReceipt photo={photo} onChange={setPhoto} busy={busy} />}
+
         {error ? <Text accessibilityRole="alert" style={s.error}>{error}</Text> : null}
         {isEdit && error && <Pressable accessibilityRole="button" disabled={busy} style={{minHeight:44,justifyContent:"center"}}
           onPress={()=>Alert.alert("Load the current entry?","This replaces your unsaved fields with the latest version from Activity.",[
@@ -334,7 +349,7 @@ function EntryForm({asTab}:{asTab:boolean}) {
       </ScrollView>
 
       <View style={s.footer}>
-        {scope && !isEdit && type!=="transfer" ? <Button small kind="outline" title="Save as device draft" onPress={()=>void save(true)} disabled={busy} /> : null}
+        {scope && !isEdit && type!=="transfer" && !photo ? <Button small kind="outline" title="Save as device draft" onPress={()=>void save(true)} disabled={busy} /> : null}
         <Button title={isEdit ? "Save changes" : `Add ${type}`} onPress={()=>void save()} busy={busy} color={accent} />
       </View>
     </SafeAreaView>

@@ -1,10 +1,12 @@
 /** Only household notification destinations may open the configured web app.
  * Rebuild the path instead of trusting a URL supplied by a push provider. */
 export function householdNotificationLink(path:unknown, api:string):string|null {
-  if (typeof path !== "string" || (path!=="/" && !path.startsWith("/?"))) return null;
+  if (typeof path !== "string") return null;
+  if (path!=="/email-inbox" && (path!=="/" && !path.startsWith("/?"))) return null;
   try {
     const base = new URL(api);
     if (base.protocol !== "https:" || base.username || base.password) return null;
+    if (path==="/email-inbox") return base.origin + path;
     const input = new URL(path,base);
     if (input.origin !== base.origin || input.pathname !== "/" || input.hash) return null;
     const tab = input.searchParams.get("tab");

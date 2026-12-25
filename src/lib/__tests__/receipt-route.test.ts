@@ -16,6 +16,12 @@ it("blocks hosted mode, read-only members and cross-origin writes before opening
   state.role="viewer";expect((await post("http://127.0.0.1:3122")).status).toBe(403);
   expect(state.db).not.toHaveBeenCalled();
 });
+it("accepts the live site's own secure address",async()=>{
+  // A read-only role is refused first, so an editor reaching storage proves the address was accepted.
+  const url="https://tracker.example/api/receipts/test";
+  await POST(new Request(url,{method:"POST",headers:{origin:"https://tracker.example",host:"tracker.example"}}),ctx).catch(()=>null);
+  expect(state.db).toHaveBeenCalled();
+});
 it("rejects an unsigned image request and prevents shared caching",async()=>{
   const r=await GET(new Request("http://127.0.0.1:3122/api/receipts/test?file=other"),ctx);
   expect(r.status).toBe(403);expect(r.headers.get("cache-control")).toBe("private, no-store");

@@ -14,7 +14,7 @@ async function handle(req:Request,ctx:Context){
   const url=new URL(req.url),scope={workspace:ws.id,actor:session.user.id};
   if(req.method!=="GET"){
     const origin=req.headers.get("origin"),host=req.headers.get("host");
-    if(!origin||!host||origin!=="http://"+host||!["owner","member"].includes(ws.role))return json({error:"Edit access required."},403);
+    if(!origin||!host||!["https://"+host,"http://"+host].includes(origin)||!["owner","member"].includes(ws.role))return json({error:"Edit access required."},403);
   }
   const db=await getDb();
   try{

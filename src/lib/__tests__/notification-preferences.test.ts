@@ -49,7 +49,7 @@ afterAll(async()=>{await pg.close();});
 it("starts off, lets a viewer change only their choices, and rejects stale trackers and forged recipients",async()=>{
   expect(await notifyWorkspace("home",notice)).toBe(0);
   const response=await GET(req());expect(response.headers.get("Cache-Control")).toBe("private, no-store");
-  const empty:NotificationOptions=await response.json();expect(empty.choices).toHaveLength(6);
+  const empty:NotificationOptions=await response.json();expect(empty.choices).toHaveLength(7);
   expect(empty.choices.every(row=>!row.email && !row.push)).toBe(true);
   state.actor="b";expect((await opt("upcoming","push")).status).toBe(200);
   expect((await opt("upcoming","push")).status).toBe(200);
