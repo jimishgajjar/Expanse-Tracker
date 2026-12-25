@@ -48,6 +48,14 @@
           "faceIDPermission": "Use Face ID to unlock your tracker and device drafts."
         }
       ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Take a photo of a receipt to attach it to an entry.",
+          "photosPermission": "Choose a photo of a receipt to attach it to an entry.",
+          "microphonePermission": false
+        }
+      ],
       "expo-notifications",
       "@react-native-community/datetimepicker",
       "expo-font",

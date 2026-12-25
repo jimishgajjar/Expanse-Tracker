@@ -57,3 +57,32 @@ it("discards cached money, pending reads and an old confirm dialog across backgr
   await expect(beforeLogout("/bootstrap")).rejects.toThrow("Reopen");
   expect(auth().token).toBeNull();
 });
+
+it("stays open while the app's own camera is showing, but locks if it is left for longer than two minutes", async () => {
+  vi.stubGlobal("fetch", async (url: string) => url.endsWith("/auth/login") ? Response.json({ token: "synthetic" })
+    : url.endsWith("/me?check=1") ? Response.json({ viewKey: "same" })
+    : url.endsWith("/me") ? Response.json({ viewKey: "same", activeWorkspaceId: "home", workspaces: [], user: { id: "person" } }) : Response.json({}));
+  const auth = () => useAuth.getState();
+  await auth().signIn("test@example.test", "synthetic");
+  useAuth.setState({ phoneLock: true });
+  const form = bindApi();
+  await auth().duringPicker(async () => { auth().suspend(); await auth().verify(); });
+  expect(auth()).toMatchObject({ viewKey: "same", locked: false, deviceLocked: false });
+  await expect(form("/accounts")).resolves.toEqual({});
+  const now = Date.now(), clock = vi.spyOn(Date, "now");
+  try {
+    await auth().duringPicker(async () => {
+      auth().suspend();
+      clock.mockReturnValue(now + 3 * 60_000);
+      await auth().verify();
+    });
+    expect(auth()).toMatchObject({ viewKey: null, deviceLocked: true });
+    await expect(form("/accounts")).rejects.toThrow("Reopen");
+  } finally { clock.mockRestore(); }
+  // Leaving the app any other way locks at once, as before.
+  useAuth.setState({ deviceLocked: false });
+  await auth().verify();
+  expect(auth().viewKey).toBe("same");
+  auth().suspend();
+  expect(auth()).toMatchObject({ viewKey: null, deviceLocked: true });
+});

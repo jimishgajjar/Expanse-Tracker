@@ -164,7 +164,7 @@ describe("card emails", () => {
     tokenError = "invalid_grant";
     await expect(syncMember(db, me)).rejects.toThrow(/Connect Gmail again/);
     expect((await getConnections(db, me))[0].lastError).toMatch(/Connect Gmail again/);
-    expect(await syncEveryone(db)).toBe(0);
+    expect(await syncEveryone(db)).toEqual([{ ...me, found: 0 }]);
   });
 
   it("forgets the mailbox and what is waiting on disconnect, but not what was decided", async () => {
@@ -185,7 +185,7 @@ describe("card emails", () => {
     mailbox = [{ id: "m1", subject: "Transaction alert", text: "A purchase of $5.00 was made with your card ending in 4321." }];
     second = [{ id: "p1", subject: "Transaction alert", text: "A purchase of $8.00 was made with your card ending in 4321." }];
     expect((await getConnections(db, me)).map((c) => c.email).sort()).toEqual(["partner@gmail.test", "u@gmail.test"]);
-    expect(await syncEveryone(db)).toBe(2);
+    expect(await syncEveryone(db)).toEqual([{ ...me, found: 2 }]);
     expect((await listEntries(db, me)).map((e) => [e.mailbox, e.amount]).sort()).toEqual([["partner@gmail.test", 8], ["u@gmail.test", 5]]);
     // Connecting the same address again refreshes it instead of adding a copy.
     await saveConnection(db, me, "partner@gmail.test", "second-secret");

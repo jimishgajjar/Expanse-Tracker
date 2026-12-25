@@ -315,7 +315,7 @@ export const notificationPreferences = pgTable("notification_preferences", {
   primaryKey({columns:[t.workspaceId,t.userId,t.topic,t.channel]}),
   foreignKey({columns:[t.workspaceId,t.userId],foreignColumns:[workspaceMembers.workspaceId,workspaceMembers.userId]}).onDelete("cascade"),
   check("notification_household_only", sql`${t.workspaceId} NOT LIKE 'personal:%'`),
-  check("notification_topic", sql`${t.topic} IN ('upcoming','posted','budget','monthly','mention')`),
+  check("notification_topic", sql`${t.topic} IN ('upcoming','emails','posted','budget','monthly','mention')`),
   check("notification_channel", sql`${t.channel} IN ('email','push')`),
 ]);
 
@@ -686,6 +686,8 @@ export const gmailConnections = pgTable("gmail_connections", {
   token: text("token").notNull(),
   syncedAt: timestamp("synced_at"),
   lastError: text("last_error"),
+  /** 0044: when the member was emailed about last_error. Cleared once the mailbox works again. */
+  alertedAt: timestamp("alerted_at"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 }, (t) => [primaryKey({ name: "gmail_connections_pk", columns: [t.workspaceId, t.userId, t.email] })]);
 
@@ -712,3 +714,12 @@ export const emailEntries = pgTable("email_entries", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 }, (t) => [unique("email_entries_message").on(t.workspaceId, t.userId, t.messageId), index("email_entries_pending_idx").on(t.workspaceId, t.userId, t.status)]);
 
+// ── 0044: problem alerts ─────────────────────────────────────────────────────
+// How each step of the daily job last went, so a problem is emailed once and not every day.
+export const jobHealth = pgTable("job_health", {
+  key: text("key").primaryKey(),
+  okAt: timestamp("ok_at"),
+  failingSince: timestamp("failing_since"),
+  alertedAt: timestamp("alerted_at"),
+  detail: text("detail"),
+});

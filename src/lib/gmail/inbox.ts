@@ -45,8 +45,13 @@ export async function getConnections(db: AppDb, m: Member): Promise<Connection[]
 
 export async function saveConnection(db: AppDb, m: Member, email: string, refresh: string): Promise<void> {
   const token = seal(refresh, m.workspace, m.user);
+  const first = !(await db.execute(sql`SELECT 1 FROM gmail_connections WHERE workspace_id=${m.workspace} AND user_id=${m.user} LIMIT 1`)).rows.length;
   await db.execute(sql`INSERT INTO gmail_connections(workspace_id, user_id, email, token) VALUES (${m.workspace}, ${m.user}, ${email}, ${token})
-    ON CONFLICT (workspace_id, user_id, email) DO UPDATE SET token=excluded.token, last_error=NULL`);
+    ON CONFLICT (workspace_id, user_id, email) DO UPDATE SET token=excluded.token, last_error=NULL, alerted_at=NULL`);
+  // Told about new emails the same ways they already chose for other notices; Settings changes it.
+  if (first) await db.execute(sql`INSERT INTO notification_preferences(workspace_id, user_id, topic, channel)
+    SELECT DISTINCT workspace_id, user_id, 'emails', channel FROM notification_preferences WHERE workspace_id=${m.workspace} AND user_id=${m.user}
+    ON CONFLICT DO NOTHING`);
 }
 
 /** Forget one mailbox and what is still waiting from it. Entries already added stay in the tracker. */
@@ -104,7 +109,7 @@ export async function syncMailbox(db: AppDb, m: Member, email: string, now = new
         ON CONFLICT (workspace_id, user_id, message_id) DO NOTHING RETURNING 1`);
       added += res.rows.length;
     }
-    await db.execute(sql`UPDATE gmail_connections SET synced_at=${now.toISOString()}::timestamp, last_error=NULL WHERE workspace_id=${m.workspace} AND user_id=${m.user} AND email=${email}`);
+    await db.execute(sql`UPDATE gmail_connections SET synced_at=${now.toISOString()}::timestamp, last_error=NULL, alerted_at=NULL WHERE workspace_id=${m.workspace} AND user_id=${m.user} AND email=${email}`);
     return added;
   } catch (e) {
     const message = e instanceof GmailError ? e.message : "Gmail could not be checked. Try again in a minute.";
@@ -113,12 +118,17 @@ export async function syncMailbox(db: AppDb, m: Member, email: string, now = new
   }
 }
 
+/** How many new emails one member's check found. */
+export type Found = Member & { found: number };
 /** The daily job: every connected mailbox, one failure never stopping the others. */
-export async function syncEveryone(db: AppDb): Promise<number> {
+export async function syncEveryone(db: AppDb): Promise<Found[]> {
   const rows = (await db.execute(sql`SELECT DISTINCT workspace_id, user_id FROM gmail_connections`)).rows as { workspace_id: string; user_id: string }[];
-  let found = 0;
-  for (const r of rows) found += await syncMember(db, { workspace: r.workspace_id, user: r.user_id }).catch(() => 0);
-  return found;
+  const all: Found[] = [];
+  for (const r of rows) {
+    const m = { workspace: r.workspace_id, user: r.user_id };
+    all.push({ ...m, found: await syncMember(db, m).catch(() => 0) });
+  }
+  return all;
 }
 
 // The same shop, however the bank or the member wrote the rest of the line. No letters means no key, which matches nothing.

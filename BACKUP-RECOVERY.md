@@ -1,6 +1,6 @@
 # Verified local backups
 
-Windows Task Scheduler task: `Expense Tracker verified backup`. On November 5, 2026, the installed trigger ran at **7:00 pm Toronto time** (boundary `2026-10-13T19:00:00-05:00`); its last run succeeded. The installer requests 8:00 pm, so inspect the actual next run after installation or a daylight-saving change. Requires this Windows user to be signed in and the computer available; missed runs catch up when available. Failures retry three times, ten minutes apart. Check Settings > Verified backups and Task Scheduler > Last Run Result (0 means success). No email or push notifications are sent.
+Windows Task Scheduler task: `Expense Tracker verified backup`. On November 5, 2026, the installed trigger ran at **7:00 pm Toronto time** (boundary `2026-10-13T19:00:00-05:00`); its last run succeeded. The installer requests 8:00 pm, so inspect the actual next run after installation or a daylight-saving change. Requires this Windows user to be signed in and the computer available; missed runs catch up when available. Failures retry three times, ten minutes apart. Check Settings > Verified backups and Task Scheduler > Last Run Result (0 means success). The website notices when no verified backup has arrived for 48 hours and emails the address in the `ALERT_EMAIL` server setting; it repeats every 3 days until a backup arrives.
 
 ## Files and encryption
 
@@ -45,6 +45,18 @@ This prompts locally, unlocks the portable key without DPAPI, and restores only 
 The envelope uses a random salt, fixed scrypt parameters (`N=131072`, `r=8`, `p=1`) and AES-256-GCM with authenticated version context. Its fixed 80-byte layout rejects malformed files and prevents files from choosing arbitrary derivation cost. References: [Node crypto](https://nodejs.org/api/crypto.html) and [OWASP scrypt guidance](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html#scrypt).
 
 **Evidence boundary:** the synthetic export, fresh-process restore and secure-prompt wrapper are exercised by `npm run rehearse:recovery`. No real portable key was exported during implementation, and no independently stored copy or replacement-machine test has been confirmed. The current live archive still depends on the original profile until you complete these steps.
+
+### Test it on another computer
+
+Do this once. It proves your data can be recovered if this computer is lost, and it never touches the live tracker.
+
+You need three things: a USB stick with `recovery-key.etrk` and the newest `backup-*.etb` file, the recovery passphrase, and another Windows computer you trust.
+
+1. On the other computer install [Node.js](https://nodejs.org), [Git](https://git-scm.com) and [PowerShell 7](https://aka.ms/powershell).
+2. Download the project from GitHub, open PowerShell 7 in its folder and run `npm ci`.
+3. Run the restore command above, with the two files on the USB stick. Type the passphrase when asked.
+4. It should finish by printing `"exactRowsVerified":true` and `"reopenedFromDisk":true`. Compare the number of transactions it prints with the live tracker on the day of that backup.
+5. The restored copy is readable by anyone who can open that computer. Delete the new folder in `backups/recovery-drills` and take the USB stick back.
 
 ## Rehearse recovery without touching production
 

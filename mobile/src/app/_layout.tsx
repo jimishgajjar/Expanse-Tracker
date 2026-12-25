@@ -44,7 +44,8 @@ function Root() {
         router.navigate("/settings");
         return;
       }
-      if (!tab) router.navigate("/home");
+      if (url.pathname==="/email-inbox") router.navigate("/card-emails");
+      else if (!tab) router.navigate("/home");
       else if (tab==="transactions" && !url.searchParams.has("thread")) router.navigate("/activity");
       else if (tab==="cards") router.navigate("/cards");
       else if (tab==="analytics") {

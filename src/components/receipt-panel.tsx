@@ -4,6 +4,7 @@ import Image from "next/image";
 import {Paperclip} from "lucide-react";
 import {ManagerPanel} from "./manager-panel";
 import {Button} from "./ui/button";
+import {shrinkPhoto} from "@/lib/shrink-photo";
 
 type Info={id:string;bytes:number;download:string};
 export function ReceiptPanel({transactionId,canEdit,trigger}:{transactionId:string;canEdit:boolean;trigger:ReactElement}){
@@ -41,9 +42,9 @@ export function ReceiptPanel({transactionId,canEdit,trigger}:{transactionId:stri
         {canEdit&&<label className="block text-sm font-medium">Attach a receipt photo
           <input type="file" accept="image/jpeg,image/png" disabled={busy} className="mt-2 block w-full rounded-lg border p-2" onChange={e=>{
             const file=e.target.files?.[0];e.target.value="";if(!file)return;
-            if(file.size>5*1024*1024){setError("Choose a photo up to 5 MB.");return;}
-            void run(async()=>{await request(url,{method:"POST",headers:{"Content-Type":file.type},body:file});await refresh();});
-          }}/><span className="mt-1 block text-xs font-normal text-muted-foreground">JPEG or PNG, up to 5 MB. Saved as a JPEG copy.</span>
+            if(file.size>25*1024*1024){setError("Choose a photo up to 25 MB.");return;}
+            void run(async()=>{const photo=await shrinkPhoto(file);await request(url,{method:"POST",headers:{"Content-Type":photo.type},body:photo});await refresh();});
+          }}/><span className="mt-1 block text-xs font-normal text-muted-foreground">JPEG or PNG. Large photos are made smaller before they are sent.</span>
         </label>}</>}
     </div>}
   </ManagerPanel>;

@@ -9,6 +9,9 @@ export class GmailError extends Error {
   constructor(readonly code: "not_configured" | "revoked" | "google", message: string) { super(message); }
 }
 
+/** Stored with the connection when only the member can fix it, by connecting again. */
+export const RECONNECT = "Google no longer accepts this connection. Connect Gmail again.";
+
 type Config = { id: string; secret: string; key: Buffer };
 function config(): Config | null {
   const id = process.env.GOOGLE_CLIENT_ID, secret = process.env.GOOGLE_CLIENT_SECRET, raw = process.env.GMAIL_TOKEN_KEY;
@@ -41,7 +44,7 @@ async function token(body: Record<string, string>): Promise<{ access_token: stri
     body: new URLSearchParams({ client_id: c.id, client_secret: c.secret, ...body }),
   });
   const json = (await res.json().catch(() => ({}))) as { error?: string; access_token?: string; refresh_token?: string; scope?: string };
-  if (json.error === "invalid_grant") throw new GmailError("revoked", "Google no longer accepts this connection. Connect Gmail again.");
+  if (json.error === "invalid_grant") throw new GmailError("revoked", RECONNECT);
   if (!res.ok || !json.access_token) throw new GmailError("google", "Google did not answer. Try again in a minute.");
   return json as { access_token: string; refresh_token?: string; scope?: string };
 }
@@ -56,7 +59,7 @@ export async function exchangeCode(code: string, redirect: string): Promise<{ re
 
 async function call<T>(access: string, path: string): Promise<T> {
   const res = await fetch(`${API}${path}`, { headers: { authorization: `Bearer ${access}` } });
-  if (res.status === 401 || res.status === 403) throw new GmailError("revoked", "Google no longer accepts this connection. Connect Gmail again.");
+  if (res.status === 401 || res.status === 403) throw new GmailError("revoked", RECONNECT);
   if (!res.ok) throw new GmailError("google", "Gmail did not answer. Try again in a minute.");
   return res.json() as Promise<T>;
 }
