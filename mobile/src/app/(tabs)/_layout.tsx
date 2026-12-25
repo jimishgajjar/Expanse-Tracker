@@ -7,6 +7,7 @@ import { Feather } from "@expo/vector-icons";
 import { useApp } from "@/lib/store";
 import { Loading } from "@/components/ui";
 import { tapLight } from "@/lib/haptics";
+import { useEmailCheckOnOpen } from "@/lib/email-inbox";
 import { colors } from "@/lib/theme";
 
 const ITEMS = [
@@ -66,7 +67,9 @@ function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
 }
 
 export default function TabsLayout() {
-  const { ready, token } = useApp();
+  const { ready, token, data } = useApp();
+  const role = data?.workspaces.find((w) => w.id === data.activeWorkspaceId)?.role;
+  useEmailCheckOnOpen(!!role && role !== "viewer");
   if (!ready) return <Loading />;
   if (!token) return <Redirect href="/login" />;
 

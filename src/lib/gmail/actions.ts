@@ -10,8 +10,9 @@ import { createWithHistory, TransactionCreateError } from "../transaction-create
 import { sql } from "drizzle-orm";
 import { payCard, saveStatement } from "../card-store";
 import { lastClose } from "../cards";
-import { GmailError } from "./google";
-import { decide, getConnections, listEntries, pendingKind, removeConnection, syncMember, type Connection, type Entry, type Member } from "./inbox";
+import { rateLimit } from "../rate-limit";
+import { GmailError, gmailConfigured } from "./google";
+import { decide, getConnections, listEntries, pendingKind, removeConnection, syncDue, syncMember, type Connection, type Entry, type Member } from "./inbox";
 
 type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 type View = { connections: Connection[]; entries: Entry[] };
@@ -47,6 +48,17 @@ export async function checkGmail(): Promise<Result<View & { found: number }>> {
   } catch (e) { return failure(e); }
 }
 
+/** The quiet check when someone opens the tracker, on the website or the phone. At most once every half hour for each member. */
+export async function checkGmailOnOpen(): Promise<Result<View & { found: number }>> {
+  try {
+    const m = await member();
+    const db = await getDb();
+    const allowed = gmailConfigured() && (await rateLimit(`gmail-open:${m.workspace}:${m.user}`, 1, 30 * 60_000)).ok;
+    const found = allowed ? await syncDue(db, m) : 0;
+    return { ok: true, found, ...(await view(m)) };
+  } catch (e) { return failure(e); }
+}
+
 export async function disconnectGmail(email: string): Promise<Result<View>> {
   try {
     const m = await member();
@@ -65,6 +77,42 @@ export async function ignoreEmailEntry(id: string): Promise<Result<View>> {
   } catch (e) { return failure(e); }
 }
 
+type Money = { id: string; kind: "purchase" | "refund"; account: string; amount: number; date: string; note: string; category: string | null };
+/** The request id is the email's own id, so a second tap can never add it twice. */
+const addMoney = (db: Awaited<ReturnType<typeof getDb>>, m: Member & { name: string }, d: Money) =>
+  createWithHistory(db, m.workspace, { id: m.user, name: m.name }, {
+    type: d.kind === "refund" ? "income" : "expense", amount: d.amount, date: d.date, accountId: d.account,
+    note: d.note || (d.kind === "refund" ? "Refund" : "Card purchase"), categoryId: d.kind === "refund" ? null : d.category, requestId: `gmail-${d.id}`,
+  });
+
+/**
+ * Add the emails the member ticked, exactly as the list showed them. Only ones with nothing missing
+ * or doubtful are taken; the rest stay waiting, and one that fails never stops the others.
+ */
+export async function addEmailEntries(input: unknown): Promise<Result<View & { added: number; left: number }>> {
+  try {
+    const m = await member();
+    const db = await getDb();
+    const ticked = z.array(z.object({ id: ref, category: ref.nullable().default(null) })).min(1, "Tick at least one email.").max(50, "Add up to 50 emails at a time.").parse(input);
+    const waiting = new Map((await listEntries(db, m)).map((e) => [e.id, e]));
+    let added = 0;
+    for (const { id, category } of new Map(ticked.map((t) => [t.id, t])).values()) {
+      const e = waiting.get(id);
+      if (!e?.ready || e.amount === null || !e.accountId || (e.kind !== "purchase" && e.kind !== "refund")) continue;
+      try {
+        await addMoney(db, m, { id, kind: e.kind, account: e.accountId, amount: e.amount, date: e.date, note: e.merchant.slice(0, 200), category });
+        await decide(db, m, id, "added");
+        added++;
+      } catch (x) {
+        if (!(x instanceof TransactionCreateError)) console.error("Adding a card email failed", x instanceof Error ? x.message : x);
+      }
+    }
+    if (!added) return { ok: false, error: "None of these could be added. Review them one by one." };
+    revalidatePath("/");
+    return { ok: true, added, left: ticked.length - added, ...(await view(m)) };
+  } catch (e) { return failure(e); }
+}
+
 /** Add one reviewed email to the tracker. Each kind reuses the same path as entering it by hand. */
 export async function addEmailEntry(input: unknown): Promise<Result<View>> {
   try {
@@ -79,11 +127,7 @@ export async function addEmailEntry(input: unknown): Promise<Result<View>> {
     if (!kind) return { ok: false, error: "That email was already handled. Refresh the list." };
     const scope = { workspace: m.workspace, actor: m.user };
     if (kind === "purchase" || kind === "refund") {
-      // The request id is the email's own id, so a second tap can never add it twice.
-      await createWithHistory(db, m.workspace, { id: m.user, name: m.name }, {
-        type: kind === "refund" ? "income" : "expense", amount: d.amount, date: d.date, accountId: d.account,
-        note: d.note || (kind === "refund" ? "Refund" : "Card purchase"), categoryId: kind === "refund" ? null : d.category, requestId: `gmail-${d.id}`,
-      });
+      await addMoney(db, m, { ...d, kind });
     } else if (kind === "payment") {
       if (!d.from) return { ok: false, error: "Choose the account the payment came from." };
       if (!(await payCard(db, scope, { id: d.id, card: d.account, from: d.from, amount: d.amount, date: d.date })))

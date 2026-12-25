@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { getItem, setItem, deleteItem } from "./storage";
 import { api, apiBase, ApiError, NetworkUnavailable, bindApi, setRequestScope, setUnauthorizedHandler } from "./api";
 import type { DraftScope } from "./draft-vault";
+import type { GoogleCode } from "./google-login";
 import { queryClient } from "./query";
 import type { Workspace } from "./types";
 
@@ -17,7 +18,11 @@ type AuthState = {
   token: string | null; user: User | null; workspaces: Workspace[]; activeWorkspaceId: string | null; viewKey: string | null;
   hydrate: () => Promise<void>; suspend: () => void; verify: () => Promise<void>;
   signIn: (email: string, password: string, code?: string) => Promise<void>;
-  signUp: (email: string, password: string, name: string) => Promise<void>;
+  /** False when the account first needs its email confirmed. */
+  signUp: (email: string, password: string, name: string) => Promise<boolean>;
+  /** Kept while a two-step code is still owed after Google. */
+  googleCode: GoogleCode | null;
+  signInWithGoogle: (mfa?: string) => Promise<boolean>; forgetGoogle: () => void;
   signOut: () => Promise<void>; switchTracker: (id: string) => Promise<void>;
 };
 
@@ -153,9 +158,28 @@ export const useAuth = create<AuthState>((set, get) => {
       const { token } = await api<{token: string}>("/auth/login", { method: "POST", body: code ? { email, password, code } : { email, password } });
       await enter(token);
     },
+    googleCode: null,
+    forgetGoogle: () => set({ googleCode: null }),
+    signInWithGoogle: async (mfa) => {
+      const held = mfa ? get().googleCode : null;
+      const google = held ?? await (await import("./google-login")).openGoogle();
+      if (!google) return false;
+      try {
+        const { token } = await api<{ token: string }>("/auth/google", { method: "POST", body: { ...google, mfa } });
+        set({ googleCode: null });
+        await enter(token);
+        return true;
+      } catch (e) {
+        // The browser code allows a few tries, so a mistyped two-step code doesn't mean starting over.
+        set({ googleCode: e instanceof ApiError && e.code === "mfa_required" ? google : null });
+        throw e;
+      }
+    },
     signUp: async (email, password, name) => {
-      const { token } = await api<{token: string}>("/auth/signup", { method: "POST", body: { email, password, name } });
+      const { token } = await api<{ token?: string }>("/auth/signup", { method: "POST", body: { email, password, name } });
+      if (!token) return false;
       await enter(token);
+      return true;
     },
     signOut: async () => {
       const revoke = api("/auth/logout", { method: "POST" }).catch(() => {});

@@ -73,16 +73,24 @@ export function TrackerBoundary({ viewKey, children }: { viewKey: string; childr
       }
     }
     const resume = () => { void check(true); };
+    // The page stayed in view while another window was in front, so there is nothing to hide. Hiding it
+    // here would also swallow the very click that brought the window back.
+    const recheck = () => { void check(false); };
+    // Only a page the browser kept from earlier can be out of date; a fresh load is checked below.
+    const shown = (event: PageTransitionEvent) => { if (event.persisted) resume(); };
     const storage = (event: StorageEvent) => { if (event.key === "tracker-switch") resume(); };
     document.addEventListener("visibilitychange", resume);
-    window.addEventListener("pageshow", resume);
+    window.addEventListener("pageshow", shown);
     window.addEventListener("pagehide", lock);
-    window.addEventListener("focus", resume);
+    window.addEventListener("focus", recheck);
     window.addEventListener("online", resume);
     window.addEventListener("storage", storage);
     const signs = ["pointerdown", "pointermove", "keydown", "wheel", "touchstart"] as const;
     signs.forEach((name) => document.addEventListener(name, touched, { passive: true }));
-    void check(true);
+    // The server checked access and the PIN moments ago for a tab it has already let in. A new tab,
+    // or a page reached with Back, stays covered until the answer comes.
+    const visit = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+    void check(!tabOpened() || visit?.type === "back_forward");
     const poll = window.setInterval(() => { if (!document.hidden) void check(false); }, 15000);
     return () => {
       latest++;
@@ -90,9 +98,9 @@ export function TrackerBoundary({ viewKey, children }: { viewKey: string; childr
       window.clearInterval(poll);
       signs.forEach((name) => document.removeEventListener(name, touched));
       document.removeEventListener("visibilitychange", resume);
-      window.removeEventListener("pageshow", resume);
+      window.removeEventListener("pageshow", shown);
       window.removeEventListener("pagehide", lock);
-      window.removeEventListener("focus", resume);
+      window.removeEventListener("focus", recheck);
       window.removeEventListener("online", resume);
       window.removeEventListener("storage", storage);
       root.removeAttribute("data-tracker-locked");

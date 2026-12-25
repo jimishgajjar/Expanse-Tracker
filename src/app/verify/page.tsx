@@ -1,36 +1,26 @@
 import Link from "next/link";
-import { CheckCircle2, XCircle } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { verifyEmailToken } from "@/lib/verify";
+import { AuthShell } from "@/components/auth-shell";
+import { AuthHeading } from "@/components/auth-heading";
+import { ConfirmEmailForm } from "@/components/confirm-email-form";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { verificationEmailFor } from "@/lib/verify";
 
 export const dynamic = "force-dynamic";
+export const metadata = { referrer: "no-referrer" as const };
 
+// Opening the link confirms nothing by itself: mail scanners open links too.
 export default async function VerifyPage({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
   const { token } = await searchParams;
-  const res = await verifyEmailToken(token ?? "");
-
+  const email = await verificationEmailFor(token ?? "");
   return (
-    <div className="grid min-h-svh place-items-center p-6">
-      <div className="w-full max-w-sm rounded-xl border bg-card p-6 text-center shadow-sm">
-        {res.ok ? (
-          <>
-            <CheckCircle2 className="mx-auto size-10 text-positive" />
-            <h1 className="mt-3 text-lg font-semibold">Email verified</h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Your address is confirmed
-              {res.joined ? ` — and you've joined ${res.joined} shared tracker${res.joined > 1 ? "s" : ""}` : ""}.
-            </p>
-            <Button render={<Link href="/" />} className="mt-4 w-full">Go to your tracker</Button>
-          </>
-        ) : (
-          <>
-            <XCircle className="mx-auto size-10 text-negative" />
-            <h1 className="mt-3 text-lg font-semibold">Verification failed</h1>
-            <p className="mt-1 text-sm text-muted-foreground">{res.error}</p>
-            <Button render={<Link href="/" />} variant="outline" className="mt-4 w-full">Back to the app</Button>
-          </>
-        )}
-      </div>
-    </div>
+    <AuthShell headline="One last step and your ledger is open." sub="Confirming your email keeps anyone else from opening an account in your name.">
+      {token && email ? <ConfirmEmailForm token={token} email={email} /> : (
+        <div className="w-full space-y-6">
+          <AuthHeading title="This link no longer works" sub="It was already used, or it is more than a day old. Sign in, and if your email still needs confirming we'll send a new link." />
+          <Link href="/login" className={cn(buttonVariants(), "h-12 w-full rounded-full text-base font-semibold")}>Sign in</Link>
+        </div>
+      )}
+    </AuthShell>
   );
 }

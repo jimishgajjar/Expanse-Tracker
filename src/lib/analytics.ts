@@ -12,7 +12,8 @@ import { addDays, addMonths, differenceInCalendarDays, format, getDaysInMonth, p
 import { getDb } from "./db";
 import { accounts, budgets, categories, transactions, users } from "./db/schema";
 import { getActiveWorkspaceId } from "./workspace";
-import { todayISO, type ComparePeriod } from "./dates";
+import type { ComparePeriod } from "./dates";
+import { trackerToday } from "./queries";
 
 /** How far back the trailing views (category matrix, monthly bars) look. */
 export const TRAILING_MONTHS = 12;
@@ -87,7 +88,7 @@ const monthStart = (key: string) => `${key}-01`;
 const num = (v: unknown) => Number(v ?? 0);
 
 /** The last `n` month keys (YYYY-MM), oldest first, ending with the current month. */
-function trailingMonthKeys(n: number, today = new Date()): string[] {
+function trailingMonthKeys(n: number, today: Date): string[] {
   const base = startOfMonth(today);
   return Array.from({ length: n }, (_, i) => format(addMonths(base, i - (n - 1)), "yyyy-MM"));
 }
@@ -99,7 +100,7 @@ const endAfter = (keys: string[]) => format(addMonths(parseISO(monthStart(keys[k
  *  still occupy their slot (a missing month would otherwise compress the axis
  *  and misreport the slope of any line drawn through it). */
 export async function getMonthlyTotals(months = TRAILING_MONTHS): Promise<MonthTotal[]> {
-  const keys = trailingMonthKeys(months);
+  const keys = trailingMonthKeys(months, parseISO(await trackerToday()));
   const blank = (): MonthTotal[] => keys.map((key) => ({ key, income: 0, expense: 0, net: 0 }));
   const wid = await getActiveWorkspaceId();
   if (!wid) return blank();
@@ -199,7 +200,7 @@ export async function getCategoryDeltas(
 /** Expense per category per month over the trailing year — powers the sparklines
  *  and the category-mix-over-time view. */
 export async function getCategoryMonthly(months = TRAILING_MONTHS): Promise<CategoryMonthly> {
-  const keys = trailingMonthKeys(months);
+  const keys = trailingMonthKeys(months, parseISO(await trackerToday()));
   const wid = await getActiveWorkspaceId();
   if (!wid) return { months: keys, series: [] };
 
@@ -251,7 +252,7 @@ export async function getCategoryMonthly(months = TRAILING_MONTHS): Promise<Cate
  *  history, so the history rows compare past actuals against *today's* budget.
  *  The UI labels it that way rather than implying the limit was always this. */
 export async function getBudgetAnalytics(historyMonths = BUDGET_HISTORY_MONTHS): Promise<BudgetAnalytics> {
-  const today = parseISO(todayISO());
+  const today = parseISO(await trackerToday());
   const dayOfMonth = today.getDate();
   const daysInMonth = getDaysInMonth(today);
   const empty: BudgetAnalytics = {
@@ -357,7 +358,7 @@ export async function getBudgetAnalytics(historyMonths = BUDGET_HISTORY_MONTHS):
  *  (≤364 rows) and it serves the heatmap, the weekday profile and the
  *  no-spend-streak counter from a single query. */
 export async function getDailyTotals(days = PATTERN_DAYS): Promise<DayTotal[]> {
-  const today = parseISO(todayISO());
+  const today = parseISO(await trackerToday());
   const start = addDays(today, -(days - 1));
   const keys = Array.from({ length: days }, (_, i) => format(addDays(start, i), "yyyy-MM-dd"));
   const blank = (): DayTotal[] => keys.map((date) => ({ date, expense: 0, income: 0, count: 0 }));

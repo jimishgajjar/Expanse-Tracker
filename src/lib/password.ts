@@ -7,6 +7,14 @@ export function hashPassword(password: string): string {
   return `${salt}:${hash}`;
 }
 
+let decoy: string | undefined;
+/** Checks a sign-in. An unknown email takes as long as a wrong password, so timing doesn't show who has an account. */
+export function verifyLogin(password: string, stored: string | undefined): boolean {
+  if (stored) return verifyPassword(password, stored);
+  verifyPassword(password, (decoy ??= hashPassword(randomBytes(16).toString("hex"))));
+  return false;
+}
+
 export function verifyPassword(password: string, stored: string): boolean {
   const [salt, hash] = stored.split(":");
   if (!salt || !hash) return false;

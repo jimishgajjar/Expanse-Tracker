@@ -5,7 +5,7 @@ import { migrate } from "drizzle-orm/pglite/migrator";
 import type { AppDb } from "../db";
 import { createCard, payCard } from "../card-store";
 import { consentUrl, gmailConfigured, htmlToText } from "../gmail/google";
-import { countWaiting, decide, getConnections, listEntries, removeConnection, saveConnection, syncEveryone, syncMember } from "../gmail/inbox";
+import { countWaiting, decide, getConnections, listEntries, removeConnection, saveConnection, syncDue, syncEveryone, syncMember } from "../gmail/inbox";
 
 // Google is replaced by a stub; everything else (sealing, reading, storing) is the real code.
 let client: PGlite, db: AppDb;
@@ -97,6 +97,55 @@ describe("card emails", () => {
     expect(await listEntries(db, other)).toEqual([]);
     expect([await countWaiting(db, me), await countWaiting(db, other)]).toEqual([1, 0]);
     expect(await decide(db, other, (await listEntries(db, me))[0].id, "ignored")).toBe(false);
+  });
+
+  const alert = (id: string, shop: string, amount: string, tail = " with your card ending in 4321") =>
+    ({ id, subject: "Transaction alert", text: `A purchase of $${amount} was made at ${shop} on December 9, 2026${tail}.` });
+  const spend = (id: string, account: string, note: string, amount: number, date: string, category: string | null = null) =>
+    client.query("INSERT INTO transactions(id,workspace_id,account_id,type,note,date,amount,category_id) VALUES ($1,'w',$2,'expense',$3,$4,$5,$6)", [id, account, note, date, amount, category]);
+
+  it("suggests the category a shop had before, and lets a shop rule win", async () => {
+    await client.exec(`INSERT INTO categories(id,workspace_id,name,kind) VALUES ('food','w','Food','expense'),('fun','w','Fun','expense');`);
+    await spend("old", "bank", "Fresh Mart Toronto", 11, "2026-11-01", "food");
+    await spend("old2", "bank", "Fresh Mart", 12, "2026-11-02", "food");
+    mailbox = [alert("m1", "FRESH MART", "54.20"), alert("m2", "NEW PLACE", "20.00")];
+    await syncMember(db, me);
+    const category = async () => Object.fromEntries((await listEntries(db, me)).map((e) => [e.merchant, e.category]));
+    expect(await category()).toEqual({ "FRESH MART": "food", "NEW PLACE": null });
+    await client.query("INSERT INTO merchant_rule_versions(workspace_id,account_id,kind,id,version,definition,actor_id) VALUES ('w','c1','expense',gen_random_uuid()::text,1,$1,'u')",
+      [JSON.stringify({ name: "Fresh Mart", aliases: [], categoryId: "fun", tagIds: [], enabled: true, priority: 50 })]);
+    expect((await category())["FRESH MART"]).toBe("fun");
+  });
+
+  it("spots a purchase typed by hand, also under another account, but not another shop's", async () => {
+    mailbox = [alert("m1", "FRESH MART", "54.20")];
+    await syncMember(db, me);
+    expect((await listEntries(db, me))[0]).toMatchObject({ recorded: false, match: null, ready: true });
+    await spend("t1", "bank", "Hardware", 54.2, "2026-12-09");
+    expect((await listEntries(db, me))[0].ready).toBe(true);
+    await spend("t2", "bank", "fresh mart", 54.2, "2026-12-08");
+    expect((await listEntries(db, me))[0]).toMatchObject({ recorded: true, ready: false, match: { name: "fresh mart", date: "2026-12-08", account: "Bank" } });
+    await spend("t3", "c1", "groceries", 54.2, "2026-12-10");
+    expect((await listEntries(db, me))[0].match?.name).toBe("groceries");
+  });
+
+  it("marks the second of two emails about one payment, and only ready ones can be ticked", async () => {
+    mailbox = [alert("m1", "FRESH MART", "54.20"), alert("m2", "FRESH MART", "54.20"), alert("m3", "CAFE", "4.00"), { ...alert("m4", "SHOP X", "9.00", " with your card ending in 9999"), from: "Other Bank <alerts@other.example>" }];
+    await syncMember(db, me);
+    const list = await listEntries(db, me);
+    expect(list.filter((e) => e.merchant === "FRESH MART").map((e) => e.repeated).sort()).toEqual([false, true]);
+    expect(list.filter((e) => e.ready)).toHaveLength(2);
+    expect(list.find((e) => e.merchant === "SHOP X")).toMatchObject({ accountId: null, ready: false });
+  });
+
+  it("checks on opening only when the last check is half an hour old", async () => {
+    const now = new Date();
+    expect(await syncDue(db, me, now)).toBe(0);
+    mailbox = [alert("m1", "CAFE", "4.00")];
+    expect(await syncDue(db, me, new Date(now.getTime() + 29 * 60_000))).toBe(0);
+    expect(await syncDue(db, me, new Date(now.getTime() + 31 * 60_000))).toBe(1);
+    tokenError = "invalid_grant";
+    expect(await syncDue(db, me, new Date(now.getTime() + 90 * 60_000))).toBe(0);
   });
 
   it("decides an entry once", async () => {

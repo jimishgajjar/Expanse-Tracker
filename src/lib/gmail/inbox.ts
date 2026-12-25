@@ -4,6 +4,8 @@ import { sql } from "drizzle-orm";
 import type { AppDb } from "../db";
 import { todayIn } from "../regions";
 import { fetchMail, GmailError, revoke, seal } from "./google";
+import { MERCHANT_KEY_SQL } from "../import-category-suggest";
+import { suggestForEmails } from "./suggest";
 import { readMail, type KnownCard, type Kind } from "./parse";
 
 export type Member = { workspace: string; user: string };
@@ -13,19 +15,32 @@ export type Entry = {
   date: string; due: string | null; minimum: number | null; subject: string; sender: string; status: "pending" | "added" | "ignored";
   /** A matching entry already exists in the tracker within a few days of this one. */
   recorded: boolean;
+  /** That entry, so the member can tell whether it is the same payment. */
+  match: { name: string; date: string; account: string } | null;
+  /** Another waiting email describes the same payment. */
+  repeated: boolean;
+  /** From the member's shop rules, or how this shop was filed before. */
+  category: string | null;
+  /** Nothing is missing or doubtful, so it can be added without opening it. */
+  ready: boolean;
 };
 
-const FIRST_DAYS = 30, OVERLAP_SECONDS = 86_400, PER_SYNC = 60;
-const SEARCH = "-category:promotions -category:social {card mastercard visa amex statement payment purchase transaction refund debited credited withdrawn withdrawal deposited \"direct deposit\" \"e-transfer\" upi}";
+const FIRST_DAYS = 30, OVERLAP_SECONDS = 86_400, PER_SYNC = 60, FRESH_MINUTES = 30;
+const SEARCH = "-category:promotions -category:social {card mastercard visa amex statement payment purchase transaction refund debited credited withdrawn withdrawal deposited \"direct deposit\" \"e-transfer\" upi " +
+  // The same alerts in French, Spanish, Portuguese, German, Italian and Dutch. Only words an English email would not use, so they don't crowd out others.
+  "\"votre carte\" \"carte de crédit\" \"votre relevé\" \"votre paiement\" \"votre compte\" virement \"tu tarjeta\" \"su tarjeta\" \"estado de cuenta\" \"tu cuenta\" \"su cuenta\" " +
+  "\"seu cartão\" \"sua fatura\" \"sua conta\" pix kreditkarte kartenzahlung lastschrift kontoauszug \"ihr konto\" \"carta di credito\" \"tua carta\" \"estratto conto\" addebito bonifico " +
+  "creditcard betaalpas rekeningafschrift afgeschreven bijgeschreven}";
 const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
 const text = (v: unknown) => (v === null || v === undefined ? null : String(v));
-const stamp = (v: unknown) => (v ? new Date(v as string | Date).toISOString() : null);
+// Stored as UTC without saying so. Spelled out here, or a computer in another time zone reads it hours off.
+const syncedAt = sql`to_char(synced_at, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`;
 
 /** Every Gmail this member has connected here, oldest first. */
 export async function getConnections(db: AppDb, m: Member): Promise<Connection[]> {
-  const rows = (await db.execute(sql`SELECT email, synced_at, last_error FROM gmail_connections
+  const rows = (await db.execute(sql`SELECT email, ${syncedAt} AS synced_at, last_error FROM gmail_connections
     WHERE workspace_id=${m.workspace} AND user_id=${m.user} ORDER BY created_at, email`)).rows as Record<string, unknown>[];
-  return rows.map((r) => ({ email: String(r.email), syncedAt: stamp(r.synced_at), lastError: text(r.last_error) }));
+  return rows.map((r) => ({ email: String(r.email), syncedAt: text(r.synced_at), lastError: text(r.last_error) }));
 }
 
 export async function saveConnection(db: AppDb, m: Member, email: string, refresh: string): Promise<void> {
@@ -59,12 +74,19 @@ export async function syncMember(db: AppDb, m: Member, now = new Date()): Promis
   return worked.reduce((n, r) => n + r.value, 0);
 }
 
+/** When the tracker is opened: look only in mailboxes not checked in the last half hour. A failure shows on the Card emails page, never here. */
+export async function syncDue(db: AppDb, m: Member, now = new Date()): Promise<number> {
+  const due = (await getConnections(db, m)).filter((b) => !b.syncedAt || now.getTime() - Date.parse(b.syncedAt) >= FRESH_MINUTES * 60_000);
+  const results = await Promise.allSettled(due.map((b) => syncMailbox(db, m, b.email, now)));
+  return results.reduce((n, r) => n + (r.status === "fulfilled" ? r.value : 0), 0);
+}
+
 /** Read one mailbox's new card emails into the waiting list. Returns how many new suggestions were found. */
 export async function syncMailbox(db: AppDb, m: Member, email: string, now = new Date()): Promise<number> {
-  const c = (await db.execute(sql`SELECT g.token, g.synced_at, s.timezone, s.currency_code FROM gmail_connections g LEFT JOIN app_settings s ON s.workspace_id=g.workspace_id
-    WHERE g.workspace_id=${m.workspace} AND g.user_id=${m.user} AND g.email=${email}`)).rows[0] as { token: string; synced_at: string | Date | null; timezone: string | null; currency_code: string | null } | undefined;
+  const c = (await db.execute(sql`SELECT g.token, ${syncedAt} AS synced_at, s.timezone, s.currency_code FROM gmail_connections g LEFT JOIN app_settings s ON s.workspace_id=g.workspace_id
+    WHERE g.workspace_id=${m.workspace} AND g.user_id=${m.user} AND g.email=${email}`)).rows[0] as { token: string; synced_at: string | null; timezone: string | null; currency_code: string | null } | undefined;
   if (!c) throw new GmailError("revoked", "Gmail is not connected.");
-  const since = c.synced_at ? Math.floor(new Date(c.synced_at).getTime() / 1000) - OVERLAP_SECONDS : Math.floor(now.getTime() / 1000) - FIRST_DAYS * 86_400;
+  const since = c.synced_at ? Math.floor(Date.parse(c.synced_at) / 1000) - OVERLAP_SECONDS : Math.floor(now.getTime() / 1000) - FIRST_DAYS * 86_400;
   const seen = new Set(((await db.execute(sql`SELECT message_id FROM email_entries WHERE workspace_id=${m.workspace} AND user_id=${m.user}
     AND received_at > now() - interval '60 days'`)).rows as { message_id: string }[]).map((r) => r.message_id));
   try {
@@ -99,20 +121,50 @@ export async function syncEveryone(db: AppDb): Promise<number> {
   return found;
 }
 
+// The same shop, however the bank or the member wrote the rest of the line. No letters means no key, which matches nothing.
+const sameShop = (a: ReturnType<typeof sql>, b: ReturnType<typeof sql>) => sql`(length(${MERCHANT_KEY_SQL(a)}) >= 3 AND ${MERCHANT_KEY_SQL(a)} = ${MERCHANT_KEY_SQL(b)})`;
+
 export async function listEntries(db: AppDb, m: Member): Promise<Entry[]> {
+  // An entry under another account only counts when the shop is the same, or when the email's account is unknown.
   const rows = (await db.execute(sql`
     SELECT e.id, e.mailbox, e.kind, e.amount, e.merchant, e.last4, e.account_id, e.on_date::text AS date, e.due::text AS due, e.minimum, e.subject, e.sender, e.status,
-      CASE WHEN e.amount IS NULL OR e.account_id IS NULL THEN false
-        WHEN e.kind='payment' THEN EXISTS(SELECT 1 FROM transfers t WHERE t.workspace_id=e.workspace_id AND t.to_account_id=e.account_id AND t.amount=e.amount AND abs(t.date - e.on_date) <= 3)
-        WHEN e.kind='statement' THEN false
-        ELSE EXISTS(SELECT 1 FROM transactions t WHERE t.workspace_id=e.workspace_id AND t.account_id=e.account_id AND t.amount=e.amount
-          AND t.type=(CASE WHEN e.kind='refund' THEN 'income' ELSE 'expense' END)::tx_kind AND abs(t.date - e.on_date) <= 3) END AS recorded
-    FROM email_entries e WHERE e.workspace_id=${m.workspace} AND e.user_id=${m.user} AND e.status='pending'
+      f.name AS match_name, f.date AS match_date, f.account AS match_account,
+      e.amount IS NOT NULL AND EXISTS(SELECT 1 FROM email_entries o WHERE o.workspace_id=e.workspace_id AND o.user_id=e.user_id AND o.status='pending' AND o.id<>e.id
+        AND o.kind=e.kind AND o.amount=e.amount AND o.on_date=e.on_date AND (o.received_at, o.id) < (e.received_at, e.id)
+        AND (o.account_id=e.account_id OR o.account_id IS NULL OR e.account_id IS NULL)
+        AND (o.merchant='' OR e.merchant='' OR ${sameShop(sql`o.merchant`, sql`e.merchant`)})) AS repeated
+    FROM email_entries e LEFT JOIN LATERAL (
+      SELECT * FROM (
+        SELECT t.note AS name, t.date::text AS date, a.name AS account, (t.account_id=e.account_id) IS TRUE AS same, abs(t.date - e.on_date) AS away
+        FROM transactions t JOIN accounts a ON a.id=t.account_id
+        WHERE e.kind IN ('purchase','refund') AND t.workspace_id=e.workspace_id AND t.amount=e.amount AND abs(t.date - e.on_date) <= 3
+          AND t.type=(CASE WHEN e.kind='refund' THEN 'income' ELSE 'expense' END)::tx_kind
+          AND (t.account_id=e.account_id OR e.account_id IS NULL OR ${sameShop(sql`t.note`, sql`e.merchant`)})
+        UNION ALL
+        SELECT 'Card payment', t.date::text, a.name, true, abs(t.date - e.on_date)
+        FROM transfers t JOIN accounts a ON a.id=t.to_account_id
+        WHERE e.kind='payment' AND t.workspace_id=e.workspace_id AND t.amount=e.amount AND abs(t.date - e.on_date) <= 3
+          AND (t.to_account_id=e.account_id OR (e.account_id IS NULL AND a.type='card'))
+      ) x ORDER BY same DESC, away, date DESC LIMIT 1
+    ) f ON true
+    WHERE e.workspace_id=${m.workspace} AND e.user_id=${m.user} AND e.status='pending'
     ORDER BY e.on_date DESC, e.received_at DESC LIMIT 200`)).rows as Record<string, unknown>[];
-  return rows.map((r) => ({
+  const entries = rows.map((r): Entry => ({
     id: String(r.id), mailbox: String(r.mailbox), kind: r.kind as Kind, amount: num(r.amount), merchant: String(r.merchant), last4: text(r.last4), accountId: text(r.account_id),
-    date: String(r.date), due: text(r.due), minimum: num(r.minimum), subject: String(r.subject), sender: String(r.sender), status: "pending", recorded: Boolean(r.recorded),
+    date: String(r.date), due: text(r.due), minimum: num(r.minimum), subject: String(r.subject), sender: String(r.sender), status: "pending", recorded: r.match_date != null,
+    match: r.match_date == null ? null : { name: String(r.match_name ?? ""), date: String(r.match_date), account: String(r.match_account) },
+    repeated: Boolean(r.repeated), category: null, ready: false,
   }));
+  // A suggestion is a help, never a reason for the list not to load.
+  const categories = await suggestForEmails(db, m.workspace, m.user, entries.filter((e) => e.kind === "purchase")).catch((e) => {
+    console.error("Category suggestions failed", e instanceof Error ? e.message : e);
+    return new Map<string, string>();
+  });
+  for (const e of entries) {
+    e.category = categories.get(e.id) ?? null;
+    e.ready = (e.kind === "purchase" || e.kind === "refund") && e.amount !== null && !!e.accountId && !!e.merchant && !e.recorded && !e.repeated;
+  }
+  return entries;
 }
 
 export async function countWaiting(db: AppDb, m: Member): Promise<number> {

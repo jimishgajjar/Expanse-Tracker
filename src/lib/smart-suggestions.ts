@@ -4,7 +4,7 @@ import { sql } from "drizzle-orm";
 import { getDb } from "./db";
 import { getActiveRole, getActiveWorkspaceId } from "./workspace";
 import { canEditSharedLedger } from "./household-access";
-import { todayISO } from "./dates";
+import { trackerToday } from "./queries";
 import { findRegularPayments, type ExistingRule, type LedgerEntry, type RegularPayment } from "./regular-payments";
 import { findPriceRises, findUnusual, type PriceRise, type Unusual, type WatchEntry } from "./watch";
 
@@ -30,7 +30,7 @@ export async function regularPaymentSuggestions(): Promise<RegularPayment[]> {
   return findRegularPayments(
     (entries.rows as LedgerEntry[]).map((r) => ({ ...r, amount: Number(r.amount) })),
     (rules.rows as ExistingRule[]).map((r) => ({ ...r, amount: Number(r.amount) })),
-    todayISO(),
+    await trackerToday(),
   );
 }
 
@@ -83,6 +83,6 @@ export async function watchList(): Promise<{ rises: PriceRise[]; unusual: Unusua
   const res = await db.execute(sql`SELECT id, type::text AS type, note, amount::float8 AS amount, date::text AS date, account_id AS "accountId"
     FROM transactions WHERE workspace_id = ${workspace} AND date >= current_date - 400`);
   const entries = (res.rows as WatchEntry[]).map((r) => ({ ...r, amount: Number(r.amount) }));
-  const today = todayISO();
+  const today = await trackerToday();
   return { rises: findPriceRises(entries, today), unusual: findUnusual(entries, today) };
 }

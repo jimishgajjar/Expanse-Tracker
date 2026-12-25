@@ -7,7 +7,7 @@ import {categoryPostings,allocationsFor} from "./category-postings";
 import {merchantRulesEnabled} from "./merchant-rule-feature";
 import { and, asc, desc, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { addMonths, differenceInCalendarDays, format, parseISO, startOfMonth } from "date-fns";
+import { addMonths, differenceInCalendarDays, format, parseISO } from "date-fns";
 import { postRecurringOccurrences } from "./recurring-posting";
 import { getDb } from "./db";
 import { accounts, appSettings, budgets, categories, goals, invitations, notificationPreferences, recurring, splits, tags, transactionTags, transactions, transfers, users, workspaceMembers, workspaces } from "./db/schema";
@@ -491,6 +491,12 @@ export async function getSettings(): Promise<SettingsDTO> {
   };
 }
 
+/** Today's date where this tracker is used. The server's own clock is hours ahead of or behind it. */
+export async function trackerToday(): Promise<string> {
+  const { timezone, country } = await getSettings();
+  return todayIn(timezone ?? regionOf(country)?.timezone);
+}
+
 export async function getBudgetProgress(): Promise<BudgetProgressDTO[]> {
   const wid = await getActiveWorkspaceId();
   if (!wid) return [];
@@ -502,11 +508,7 @@ export async function getBudgetProgress(): Promise<BudgetProgressDTO[]> {
     .where(eq(budgets.workspaceId, wid));
   if (!rows.length) return [];
 
-  const now = new Date();
-  const pad = (n: number) => String(n).padStart(2, "0");
-  const start = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-01`;
-  const nx = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-  const end = `${nx.getFullYear()}-${pad(nx.getMonth() + 1)}-01`;
+  const { start, end } = getRange("month", await trackerToday());
 
   const postings=categoryPostings(db,undefined,true);
   const spendRows = await db
@@ -569,7 +571,7 @@ export async function getNetWorthSeries(): Promise<NetWorthPoint[]> {
   // misreport its own slope.
   const deltas = new Map(rows.map((r) => [r.ym, Number(r.delta)]));
   const lastActive = rows[rows.length - 1].ym;
-  const thisMonth = format(startOfMonth(new Date()), "yyyy-MM");
+  const thisMonth = (await trackerToday()).slice(0, 7);
   const stop = parseISO(`${lastActive > thisMonth ? lastActive : thisMonth}-01`);
 
   const out: NetWorthPoint[] = [];

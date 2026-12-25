@@ -11,16 +11,26 @@ import {
   User,
 } from "lucide-react";
 import { signup } from "@/lib/auth";
+import { SIGNUP_CONFIRM } from "@/lib/auth-constants";
 import { AuthHeading } from "@/components/auth-heading";
 import { GoogleButton } from "@/components/google-button";
 import { FormError } from "@/components/form-error";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export function SignupForm({ google = false }: { google?: boolean }) {
   const [error, action, pending] = useActionState(signup, undefined);
   const [showPassword, setShowPassword] = useState(false);
+
+  if (error === SIGNUP_CONFIRM) return (
+    <div className="w-full space-y-6" role="status">
+      <AuthHeading title="Check your email" sub="We sent you a link. Open it and enter the password you just chose, and your tracker opens." />
+      <p className="text-sm text-muted-foreground">Nothing after a few minutes? Look in your spam folder, or sign in and we&apos;ll send a new link.</p>
+      <Link href="/login" className={cn(buttonVariants(), "h-12 w-full rounded-full text-base font-semibold")}>Go to sign in</Link>
+    </div>
+  );
 
   return (
     <div className="w-full space-y-6">
@@ -107,7 +117,7 @@ export function SignupForm({ google = false }: { google?: boolean }) {
             </button>
           </div>
           <p id="password-hint" className="text-xs text-muted-foreground">
-            Minimum 8 characters.
+            At least 8 characters, and not a common password.
           </p>
         </div>
 

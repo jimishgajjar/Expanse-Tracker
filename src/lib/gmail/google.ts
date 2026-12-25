@@ -61,18 +61,28 @@ async function call<T>(access: string, path: string): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-type Part = { mimeType?: string; body?: { data?: string }; parts?: Part[] };
-type Raw = { id: string; internalDate: string; payload: Part & { headers?: { name: string; value: string }[] } };
+type Part = { mimeType?: string; headers?: { name: string; value: string }[]; body?: { data?: string }; parts?: Part[] };
+type Raw = { id: string; internalDate: string; payload: Part };
 export type FetchedMail = { id: string; from: string; subject: string; text: string; received: Date };
 
-const decode = (data?: string) => (data ? Buffer.from(data, "base64url").toString("utf8") : "");
+/** Many European banks still send Latin-1 instead of UTF-8, which would lose every accented letter. */
+function decode(part: Part): string {
+  if (!part.body?.data) return "";
+  const bytes = Buffer.from(part.body.data, "base64url");
+  const type = part.headers?.find((h) => h.name.toLowerCase() === "content-type")?.value ?? "";
+  try { return new TextDecoder(/charset="?([\w.:-]+)/i.exec(type)?.[1] ?? "utf-8").decode(bytes); } catch { return bytes.toString("utf8"); }
+}
+const MARKS: Record<string, string> = { acute: "\u0301", grave: "\u0300", circ: "\u0302", uml: "\u0308", tilde: "\u0303", cedil: "\u0327" };
+const SIGNS: Record<string, string> = { euro: "€", pound: "£", yen: "¥", szlig: "ß", rsquo: "’", lsquo: "‘" };
+const char = (n: number) => (n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : " ");
 function collect(part: Part, type: string): string {
-  if (part.mimeType === type) return decode(part.body?.data);
+  if (part.mimeType === type) return decode(part);
   return (part.parts ?? []).map((p) => collect(p, type)).filter(Boolean).join("\n");
 }
 export function htmlToText(html: string): string {
   return html.replace(/<(style|script|head)[\s\S]*?<\/\1>/gi, " ").replace(/<(br|\/p|\/div|\/tr|\/li|\/h\d|\/td)[^>]*>/gi, "\n").replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&#36;|&dollar;/gi, "$").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&#36;|&dollar;/gi, "$").replace(/&#(\d+);/g, (_, n) => char(Number(n))).replace(/&#x([0-9a-f]+);/gi, (_, n) => char(parseInt(n, 16)))
+    .replace(/&([a-z])(acute|grave|circ|uml|tilde|cedil);/gi, (_, l, m) => (l + MARKS[m.toLowerCase()]).normalize("NFC")).replace(/&(euro|pound|yen|szlig|rsquo|lsquo);/gi, (_, s) => SIGNS[s.toLowerCase()])
     .replace(/&[a-z]+;/gi, " ").replace(/[ \t]+/g, " ").replace(/ ?\n ?/g, "\n").replace(/\n\s*\n+/g, "\n").trim();
 }
 
