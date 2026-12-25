@@ -8,8 +8,7 @@ import { getCurrentUser } from "./session";
 import { getActiveRole, getActiveWorkspaceId } from "./workspace";
 import { canEditSharedLedger } from "./household-access";
 import { comparePeriod, getRange } from "./dates";
-import { getSettings } from "./queries";
-import { todayIn } from "./regions";
+import { trackerToday } from "./queries";
 
 export type MoneyDate = {
   month: string;
@@ -41,7 +40,7 @@ export async function loadMoneyDate(month: string): Promise<MoneyDate | null> {
   if (!workspace || !user) return null;
   const db = await getDb();
   const start = `${m}-01`;
-  const period = comparePeriod("month", start, todayIn((await getSettings()).timezone));
+  const period = comparePeriod("month", start, await trackerToday());
   const beforeEnd = period?.end ?? start, nowEnd = period?.currentEnd ?? getRange("month", start).end;
   const totals = await db.execute(sql`
     SELECT to_char(date_trunc('month', date), 'YYYY-MM') AS month, type::text AS type, sum(amount)::float8 AS total,

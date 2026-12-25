@@ -8,6 +8,7 @@ import { getConnections, listEntries } from "@/lib/gmail/inbox";
 import { PageShell } from "@/components/page-shell";
 import { SettingsProvider } from "@/components/settings-provider";
 import { EmailInbox } from "@/components/email-inbox";
+import { EmailCheck } from "@/components/email-check";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +39,7 @@ export default async function EmailInboxPage({ searchParams }: { searchParams: P
   const [accounts, categories, settings] = await Promise.all([getAccountsWithBalances(), getCategories(), getSettings()]);
   return shell(
     <SettingsProvider workspace={ws.id} actor={user.id} currency={settings.currency} locale={settings.locale}>
+      {gmailConfigured() && !!loaded?.[0].length && <EmailCheck scope={`${ws.id}:${user.id}`} />}
       <EmailInbox
         configured={gmailConfigured() && loaded !== null}
         connections={loaded?.[0] ?? []}

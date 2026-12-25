@@ -5,7 +5,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import { useApp } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
-import { Button, Card, DeepPanel, SectionTitle } from "@/components/ui";
+import { useEmailInbox } from "@/lib/email-inbox";
+import { Button, Card, DeepPanel, Pill, SectionTitle } from "@/components/ui";
 import { tapLight } from "@/lib/haptics";
 import { colors, kit } from "@/lib/theme";
 import { currentDraftScope } from "@/lib/device-drafts";
@@ -18,6 +19,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
     title: "Manage",
     items: [
       { label: "Credit cards", icon: "credit-card", href: "/cards" },
+      { label: "Card emails", icon: "mail", href: "/card-emails" },
       { label: "Categories", icon: "tag", href: "/categories" },
       { label: "Device drafts", icon: "edit-3", href: "/device-drafts" },
       { label: "Subscriptions & bills", icon: "repeat", href: "/subscriptions" },
@@ -44,6 +46,8 @@ export default function More() {
   const { data,signOut } = useApp();
   const user = useAuth((st) => st.user);
   const router = useRouter();
+  const canEdit = data?.workspaces.find((w) => w.id === data.activeWorkspaceId)?.role !== "viewer";
+  const waiting = useEmailInbox(canEdit).data?.entries.length ?? 0;
   const initial = (user?.name || user?.email || "?").slice(0, 1).toUpperCase();
 
   return (
@@ -69,7 +73,7 @@ export default function More() {
           <View key={g.title}>
             <SectionTitle>{g.title}</SectionTitle>
             <Card style={{ padding: 0}}>
-              {g.items.filter(it=>it.href!=="/device-drafts" || currentDraftScope()).map((it, i) => (
+              {g.items.filter(it=>(it.href!=="/device-drafts" || currentDraftScope()) && (it.href!=="/card-emails" || canEdit)).map((it, i) => (
                 <Pressable
                   key={it.href + it.label}
                   onPress={() => {
@@ -82,6 +86,7 @@ export default function More() {
                     <Feather name={it.icon} size={19} color={colors.mintInk} />
                   </View>
                   <Text style={s.rowText}>{it.label}</Text>
+                  {it.href==="/card-emails" && waiting ? <Pill label={`${waiting} to review`} color={colors.green} /> : null}
                   <Feather name="chevron-right" size={18} color={colors.inkFaint} />
                 </Pressable>
               ))}

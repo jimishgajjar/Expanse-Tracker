@@ -28,7 +28,9 @@ export async function consumePasswordReset(
     WITH consumed AS (
       DELETE FROM password_resets WHERE id = ${token} AND expires_at > now() RETURNING user_id
     ), changed AS (
-      UPDATE users SET password_hash = ${hash} WHERE id IN (SELECT user_id FROM consumed) RETURNING id
+      -- The link went to their inbox, so using it also confirms the email.
+      UPDATE users SET password_hash = ${hash}, email_verified_at = coalesce(email_verified_at, now())
+      WHERE id IN (SELECT user_id FROM consumed) RETURNING id
     ), revoked AS (
       DELETE FROM sessions WHERE user_id IN (SELECT id FROM changed)
     ), invalidated AS (

@@ -6,43 +6,36 @@ import { z } from "zod";
 import { eq, sql } from "drizzle-orm";
 import { getDb } from "./db";
 import { users } from "./db/schema";
-import { createUserAndTracker } from "./new-account";
+import { signUp } from "./sign-up";
+import { passwordProblem } from "./password-rules";
 import { MFA_COOKIE, defaultWorkspaceId, finishSignIn } from "./sign-in";
 import { updatePasswordAndSessions } from "./password-update";
 import { safeReturnPath } from "./safe-redirect";
-import { hashPassword, verifyPassword } from "./password";
+import { hashPassword, verifyLogin, verifyPassword } from "./password";
 import { createSession, destroySession, getCurrentUser, getSession } from "./session";
 import { pilotAvailable } from "./pilot-release";
-import { sendVerificationEmail } from "./verify";
+import { confirmToEnter, confirmWithPassword, sendVerificationEmail } from "./verify";
 import { rateLimit, clientIp, retryMessage } from "./rate-limit";
 import { answerChallenge } from "./mfa";
+import { SIGNUP_CONFIRM } from "./auth-constants";
 
 const emailSchema = z.string().trim().email("Enter a valid email");
-const passwordSchema = z.string().min(8, "Password must be at least 8 characters");
 
 export async function signup(_prev: string | undefined, formData: FormData): Promise<string | undefined> {
   const emailP = emailSchema.safeParse(formData.get("email"));
   if (!emailP.success) return emailP.error.issues[0].message;
-  const pwP = passwordSchema.safeParse(formData.get("password"));
-  if (!pwP.success) return pwP.error.issues[0].message;
+  const password = String(formData.get("password") ?? "");
   const email = emailP.data.toLowerCase();
+  const weak = passwordProblem(password, email);
+  if (weak) return weak;
   const name = String(formData.get("name") ?? "").trim();
 
   const limited = await rateLimit(`signup:${clientIp(await headers())}`, 10, 60 * 60 * 1000);
   if (!limited.ok) return retryMessage(limited.retryAfterSec);
 
-  const db = await getDb();
-  const existing = await db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1);
-  if (existing.length) return "An account with this email already exists.";
-
-  // New user → their own personal tracker.
-  const made = await createUserAndTracker(db, { email, name, passwordHash: hashPassword(pwP.data) });
-  if (!made) return "An account with this email already exists.";
-
-  // Shared access is gated on email verification: any pending invitations for
-  // this address are accepted only after the link is clicked (see verifyEmailToken).
-  await sendVerificationEmail(made.userId, email, name);
-
+  const made = await signUp(await getDb(), { email, name, password });
+  if (made.next === "taken") return "An account with this email already exists.";
+  if (made.next === "confirm") return SIGNUP_CONFIRM;
   await createSession(made.userId, made.workspaceId);
   redirect(pilotAvailable() ? "/setup" : "/");
 }
@@ -55,11 +48,23 @@ export async function login(_prev: string | undefined, formData: FormData): Prom
   const limited = await rateLimit(`login:${emailP.data.toLowerCase()}`, 8, 10 * 60 * 1000);
   if (!limited.ok) return retryMessage(limited.retryAfterSec);
 
+  // Also per connection, so one place can't try a few passwords on many accounts.
+  const from = await rateLimit(`login-ip:${clientIp(await headers())}`, 40, 10 * 60 * 1000);
+  if (!from.ok) return retryMessage(from.retryAfterSec);
+
   const db = await getDb();
   const [u] = await db.select().from(users).where(eq(users.email, emailP.data.toLowerCase())).limit(1);
-  const isMatch = u && verifyPassword(password, u.passwordHash);
-  if (!u || !isMatch) return "Incorrect email or password.";
+  if (!verifyLogin(password, u?.passwordHash)) return "Incorrect email or password.";
+  const unconfirmed = await confirmToEnter(u);
+  if (unconfirmed) return unconfirmed;
   redirect(await finishSignIn(u.id, safeReturnPath(formData.get("next"))));
+}
+
+/** The link in the sign-up email leads here: confirm the address and go straight in. */
+export async function confirmEmail(_prev: string | undefined, formData: FormData): Promise<string | undefined> {
+  const res = await confirmWithPassword(String(formData.get("token") ?? ""), String(formData.get("password") ?? ""));
+  if (!res.ok) { if (res.dead) redirect("/verify"); return res.error; }
+  redirect(await finishSignIn(res.userId, pilotAvailable() ? "/setup" : "/"));
 }
 
 /** The code step of sign-in, for people who turned on two-step sign-in. */
@@ -91,13 +96,14 @@ export async function changePassword(_prev: string | undefined, formData: FormDa
   const user = await getCurrentUser();
   if (!user) return "You're not signed in.";
   const current = String(formData.get("current") ?? "");
-  const nextP = passwordSchema.safeParse(formData.get("newPassword"));
-  if (!nextP.success) return nextP.error.issues[0].message;
+  const next = String(formData.get("newPassword") ?? "");
+  const weak = passwordProblem(next, user.email);
+  if (weak) return weak;
   if (!verifyPassword(current, user.passwordHash)) return "Current password is incorrect.";
 
   const session = await getSession();
   if (!session) return "You're not signed in.";
-  await updatePasswordAndSessions(user.id, hashPassword(nextP.data), session.sessionId);
+  await updatePasswordAndSessions(user.id, hashPassword(next), session.sessionId);
   return "ok";
 }
 

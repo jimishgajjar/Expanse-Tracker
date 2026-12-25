@@ -3,11 +3,12 @@
 import { randomBytes } from "node:crypto";
 import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
-import { z } from "zod";
 import { getDb } from "./db";
 import { passwordResets, users } from "./db/schema";
 import { consumePasswordReset } from "./password-update";
+import { acceptPendingInvites } from "./verify";
 import { hashPassword } from "./password";
+import { passwordProblem } from "./password-rules";
 import { finishSignIn } from "./sign-in";
 import { sendEmail } from "./email";
 import { renderEmail } from "./email-template";
@@ -46,12 +47,17 @@ export async function requestPasswordReset(_prev: string | undefined, formData: 
 
 export async function resetPassword(_prev: string | undefined, formData: FormData): Promise<string | undefined> {
   const token = String(formData.get("token") ?? "");
-  const pwP = z.string().min(8, "Password must be at least 8 characters").safeParse(formData.get("password"));
-  if (!pwP.success) return pwP.error.issues[0].message;
-  if (pwP.data !== String(formData.get("confirm") ?? "")) return "Passwords don't match.";
+  const password = String(formData.get("password") ?? "");
+  const weak = passwordProblem(password);
+  if (weak) return weak;
+  if (password !== String(formData.get("confirm") ?? "")) return "Passwords don't match.";
 
-  const userId = await consumePasswordReset(token, hashPassword(pwP.data));
+  const userId = await consumePasswordReset(token, hashPassword(password));
   if (!userId) return "This reset link is invalid or has expired.";
+
+  // The link proved the address is theirs, so invitations waiting for it can be accepted.
+  const [u] = await (await getDb()).select({ email: users.email }).from(users).where(eq(users.id, userId)).limit(1);
+  if (u) await acceptPendingInvites(userId, u.email).catch(() => 0);
 
   // Sign them in. With two-step sign-in on, the emailed link alone isn't enough: the code is still asked for.
   redirect(await finishSignIn(userId, "/"));

@@ -9,9 +9,10 @@ import { Input } from "@/components/ui/input";
 import { useFormat } from "./settings-provider";
 import { ToolSection, ToolSummary } from "./tool-page";
 import { loadMoneyDate, saveMoneyDate, type MoneyDate } from "@/lib/money-date";
+import { todayISO } from "@/lib/dates";
 import { monthlyLetter } from "@/lib/capture-actions";
 
-const thisMonth = () => new Date().toISOString().slice(0, 7);
+const thisMonth = () => todayISO().slice(0, 7);
 const shift = (m: string, by: number) => {
   const [y, mo] = m.split("-").map(Number);
   const d = new Date(Date.UTC(y, mo - 1 + by, 1));

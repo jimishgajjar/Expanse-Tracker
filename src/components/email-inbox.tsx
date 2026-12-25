@@ -10,12 +10,12 @@ import { Input } from "@/components/ui/input";
 import { DateField } from "@/components/date-field";
 import { FormError } from "./form-error";
 import { useFormat } from "./settings-provider";
-import { addEmailEntry, checkGmail, disconnectGmail, ignoreEmailEntry } from "@/lib/gmail/actions";
+import { addEmailEntries, addEmailEntry, checkGmail, disconnectGmail, ignoreEmailEntry } from "@/lib/gmail/actions";
 import type { Connection, Entry } from "@/lib/gmail/inbox";
 
 type Option = { id: string; name: string };
 type Account = Option & { type: string };
-type Reply = { ok: true; connections: Connection[]; entries: Entry[]; found?: number } | { ok: false; error: string };
+type Reply = { ok: true; connections: Connection[]; entries: Entry[]; found?: number; added?: number; left?: number } | { ok: false; error: string };
 
 const KIND = {
   purchase: { label: "Purchase", icon: ShoppingBag, add: "Add expense", done: "Expense added" },
@@ -31,6 +31,12 @@ export function EmailInbox(props: { configured: boolean; connections: Connection
   const [connections, setConnections] = useState(props.connections);
   const [entries, setEntries] = useState(props.entries);
   const [open, setOpen] = useState("");
+  const [ticked, setTicked] = useState<string[]>([]);
+  // New emails found while this page is open arrive as a fresh list from the server.
+  const [served, setServed] = useState(props.entries);
+  if (served !== props.entries) { setServed(props.entries); setEntries(props.entries); setConnections(props.connections); }
+  const ready = entries.filter((e) => e.ready).slice(0, 50);
+  const chosen = ready.filter((e) => ticked.includes(e.id));
   const [confirming, setConfirming] = useState("");
   const [pending, start] = useTransition();
 
@@ -42,6 +48,11 @@ export function EmailInbox(props: { configured: boolean; connections: Connection
   const run = (work: () => Promise<Reply>, message: (r: Reply & { ok: true }) => string) => start(async () => {
     try { const r = await work(); apply(r, r.ok ? message(r) : ""); }
     catch { toast.error("Couldn't confirm that. Check your connection and try again."); }
+  });
+
+  const addChosen = () => run(() => addEmailEntries(chosen.map((e) => ({ id: e.id, category: e.category }))), (r) => {
+    setTicked([]);
+    return `${r.added} added${r.left ? `. ${r.left} couldn't be added: review ${r.left === 1 ? "it" : "them"} one by one` : ""}`;
   });
 
   if (!props.configured) return (
@@ -74,7 +85,7 @@ export function EmailInbox(props: { configured: boolean; connections: Connection
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
                 <h2 className="font-semibold">Connected Gmail</h2>
-                <p className="text-xs text-muted-foreground">Checked once a day, or when you press Check now</p>
+                <p className="text-xs text-muted-foreground">Checked when you open the tracker (at most every 30 minutes) and once a day</p>
               </div>
                 <Button size="sm" disabled={pending} onClick={() => run(checkGmail, (r) => (r.found ? `${r.found} new ${r.found === 1 ? "email" : "emails"} to review` : "No new bank emails"))}>
                   <RefreshCw className="size-4" aria-hidden />{pending ? "Checking…" : "Check now"}
@@ -115,13 +126,29 @@ export function EmailInbox(props: { configured: boolean; connections: Connection
               <p>If your bank doesn&apos;t email you about purchases yet, turn on email alerts in your bank&apos;s app or website (often under Alerts or Notifications), sent to {connections.length === 1 ? connections[0].email : "a Gmail connected above"}.</p>
             </div>
           ) : (
+            <>
+            {ready.length > 1 && (
+              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-muted/60 px-3 py-2.5">
+                <label className="flex min-h-9 cursor-pointer items-center gap-3 text-sm font-medium">
+                  <input type="checkbox" className="size-5 accent-brand" checked={chosen.length === ready.length} disabled={pending}
+                    onChange={(x) => setTicked(x.target.checked ? ready.map((e) => e.id) : [])} />
+                  Select all {ready.length} that are ready
+                </label>
+                <Button size="sm" className="ml-auto" disabled={pending || !chosen.length} onClick={addChosen}>
+                  {chosen.length ? `Add ${chosen.length} selected` : "Add selected"}
+                </Button>
+                <p className="w-full text-xs text-muted-foreground">Ready means the shop, amount and account were read, and nothing like it is in your tracker yet. They are saved as shown here.</p>
+              </div>
+            )}
             <ul className="mt-2 divide-y divide-border/60">
               {entries.map((e) => (
                 <Row key={e.id} entry={e} accounts={props.accounts} categories={props.categories} showMailbox={connections.length > 1} open={open === e.id} busy={pending}
+                  tick={ready.length > 1 && ready.includes(e) ? { on: ticked.includes(e.id), set: (on) => setTicked(on ? [...ticked, e.id] : ticked.filter((id) => id !== e.id)) } : null}
                   toggle={() => setOpen(open === e.id ? "" : e.id)} apply={apply}
                   ignore={() => run(() => ignoreEmailEntry(e.id), () => "Email ignored")} />
               ))}
             </ul>
+            </>
           )}
         </section>
       )}
@@ -129,9 +156,9 @@ export function EmailInbox(props: { configured: boolean; connections: Connection
   );
 }
 
-function Row({ entry: e, accounts, categories, showMailbox, open, busy, toggle, apply, ignore }: {
+function Row({ entry: e, accounts, categories, showMailbox, open, busy, tick, toggle, apply, ignore }: {
   entry: Entry; accounts: Account[]; categories: Option[]; showMailbox: boolean; open: boolean; busy: boolean;
-  toggle: () => void; apply: (r: Reply, message: string) => boolean; ignore: () => void;
+  tick: { on: boolean; set: (on: boolean) => void } | null; toggle: () => void; apply: (r: Reply, message: string) => boolean; ignore: () => void;
 }) {
   const { money } = useFormat();
   const kind = KIND[e.kind];
@@ -139,17 +166,21 @@ function Row({ entry: e, accounts, categories, showMailbox, open, busy, toggle, 
   const card = accounts.find((a) => a.id === e.accountId);
   const label = e.kind === "refund" && card?.type === "card" ? "Refund" : kind.label;
   const title = e.kind === "purchase" || e.kind === "refund" ? e.merchant || e.subject : `${kind.label} ${e.merchant}`.trim();
+  const category = categories.find((c) => c.id === e.category);
   return (
     <li className="py-3">
       <div className="flex flex-wrap items-center gap-3">
-        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"><Icon className="size-4" aria-hidden /></span>
+        {tick ? <label className="grid size-9 shrink-0 cursor-pointer place-items-center">
+          <input type="checkbox" className="size-5 accent-brand" checked={tick.on} disabled={busy} onChange={(x) => tick.set(x.target.checked)} aria-label={`Select ${title}`} />
+        </label> : <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"><Icon className="size-4" aria-hidden /></span>}
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium">{title}</p>
           <p className="truncate text-xs text-muted-foreground">
             {title.startsWith(kind.label) ? "" : `${label} · `}{format(parseISO(e.date), "d MMM yyyy")} · {card?.name ?? (e.last4 ? `Ending in ${e.last4}` : "Account not recognised")}
           </p>
           {showMailbox && e.mailbox && <p className="truncate text-xs text-muted-foreground">From {e.mailbox}</p>}
-          {e.recorded && <p className="text-xs font-medium text-negative">Looks like this is already in your tracker.</p>}
+          {e.kind === "purchase" && <p className="truncate text-xs text-muted-foreground">{category ? <>Suggested category: <span className="font-medium text-foreground">{category.name}</span></> : "No category yet"}</p>}
+          <Doubt entry={e} />
         </div>
         <div className="flex w-full items-center justify-end gap-1 pl-12 sm:w-auto sm:pl-0">
           <span className="mr-auto text-sm font-semibold tabular-nums sm:mr-2">{e.amount === null ? "No amount" : money(e.amount)}</span>
@@ -162,6 +193,13 @@ function Row({ entry: e, accounts, categories, showMailbox, open, busy, toggle, 
   );
 }
 
+/** Why this email may be a payment that is already counted. */
+function Doubt({ entry: e }: { entry: Entry }) {
+  if (e.match) return <p className="text-xs font-medium text-negative">Looks already added: {e.match.name || "an entry"}, {format(parseISO(e.match.date), "d MMM")}, {e.match.account}.</p>;
+  if (e.repeated) return <p className="text-xs font-medium text-negative">Another email waiting here looks like the same payment.</p>;
+  return null;
+}
+
 function Review({ entry: e, accounts, categories, apply }: { entry: Entry; accounts: Account[]; categories: Option[]; apply: (r: Reply, message: string) => boolean }) {
   const kind = KIND[e.kind];
   const cardOnly = e.kind === "payment" || e.kind === "statement";
@@ -172,7 +210,7 @@ function Review({ entry: e, accounts, categories, apply }: { entry: Entry; accou
   // A purchase can come from a card or a bank account, so an unknown one is never guessed.
   const [account, setAccount] = useState(e.accountId ?? (cardOnly && cards.length === 1 ? cards[0].id : ""));
   const [note, setNote] = useState(e.merchant);
-  const [category, setCategory] = useState("");
+  const [category, setCategory] = useState(categories.some((c) => c.id === e.category) ? e.category! : "");
   const [from, setFrom] = useState(others.length === 1 ? others[0].id : "");
   const [due, setDue] = useState(e.due ?? "");
   const [minimum, setMinimum] = useState(e.minimum === null ? "" : e.minimum.toFixed(2));

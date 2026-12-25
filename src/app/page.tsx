@@ -7,13 +7,12 @@ import { pilotDatabase,pilotAvailable } from "@/lib/pilot-release";
 import { Dashboard } from "@/components/dashboard";
 import { DashboardSkeleton } from "@/components/dashboard-skeleton";
 import { getOverviewData } from "@/lib/overview-data";
-import { getRange, RANGE_TYPES, todayISO, type RangeType } from "@/lib/dates";
+import { getRange, RANGE_TYPES, type RangeType } from "@/lib/dates";
 import {
   getAccountsWithBalances, getBudgetProgress, getCategories,
-  getComparison, getRecurring, getSettings,
+  getComparison, getRecurring, getSettings, trackerToday,
   flushNotices, processRecurring,
 } from "@/lib/queries";
-import { todayIn } from "@/lib/regions";
 import { getCurrentUser, pinOwed } from "@/lib/session";
 import { getActiveWorkspace, getUserWorkspaces } from "@/lib/workspace";
 import { canEditSharedLedger, canManageSharing } from "@/lib/household-access";
@@ -27,6 +26,8 @@ import { isPersonalLedger } from "@/lib/household-access";
 import { financeDatabase } from "@/lib/finance-release";
 import { financeReport } from "@/lib/finance-position";
 import { emailsWaiting } from "@/lib/gmail/waiting";
+import { gmailConfigured } from "@/lib/gmail/google";
+import { EmailCheck } from "@/components/email-check";
 
 // DB-backed dashboard: always render with fresh data (Cache Components is off).
 export const dynamic = "force-dynamic";
@@ -53,7 +54,7 @@ export default async function Page({
     return <Landing />;
   }
   const rangeType = (RANGE_TYPES.includes(sp.range as RangeType) ? sp.range : "month") as RangeType;
-  let anchor = /^\d{4}-\d{2}-\d{2}$/.test(sp.date ?? "") ? sp.date! : todayISO();
+  let anchor = /^\d{4}-\d{2}-\d{2}$/.test(sp.date ?? "") ? sp.date! : await trackerToday();
   if (!sp.date && pilotAvailable()) {
     const [workspace,db]=await Promise.all([getActiveWorkspace(),pilotDatabase()]);
     if (workspace && db) {
@@ -111,7 +112,7 @@ async function DashboardData({
     getAccountsWithBalances(),
     getOverviewData(range.start, range.end, rangeType),
     getBudgetProgress(), getRecurring(),
-    getComparison(rangeType, anchor, todayIn(settings.timezone)),
+    trackerToday().then((today) => getComparison(rangeType, anchor, today)),
     financeDatabase().then(db=>db ? financeReport(db,{workspace:activeWorkspace.id,actor:user.id}):null),
     emailsWaiting(),
   ]);
@@ -119,6 +120,8 @@ async function DashboardData({
   const totalBalance = recordedBalance(accounts);
 
   return (
+    <>
+    {cardEmails !== null && gmailConfigured() && <EmailCheck scope={`${activeWorkspace.id}:${user.id}`} />}
     <Dashboard
       key={activeWorkspace?.id ?? "signed-out"}
       accounts={accounts}
@@ -157,5 +160,6 @@ async function DashboardData({
       bankInboxAvailable={sandboxInboxEnabled()}
       privateAccountsAvailable={householdFeaturesEnabled() && !isPersonalLedger(activeWorkspace.id)}
     />
+    </>
   );
 }

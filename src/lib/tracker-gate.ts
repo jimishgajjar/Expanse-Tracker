@@ -6,7 +6,7 @@ export const GATE_MS = 10_000;
 const refuse = () => new Error("Reopen the tracker before continuing.");
 
 /**
- * The page locks for a moment while it re-checks access: on load, on focus and when coming
+ * The page locks for a moment while it re-checks access: in a new tab, when shown again and when coming
  * back online. A request made during that check waits for the answer instead of failing.
  * Nothing is sent unless the check passes for the same tracker. If it fails, takes too long
  * or the caller cancels, the request is refused and never sent later.

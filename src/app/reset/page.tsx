@@ -15,7 +15,7 @@ export default async function ResetPage({ searchParams }: { searchParams: Promis
       {token ? (
         <ResetForm token={token} />
       ) : (
-        <>
+        <div className="w-full space-y-6">
           <AuthHeading
             title="This link isn't valid"
             sub="Reset links are single-use and expire after a while — this one has already been used or has run out."
@@ -23,7 +23,7 @@ export default async function ResetPage({ searchParams }: { searchParams: Promis
           <Link href="/forgot" className={cn(buttonVariants(), "h-10 w-full font-semibold")}>
             Request a new link
           </Link>
-        </>
+        </div>
       )}
     </AuthShell>
   );

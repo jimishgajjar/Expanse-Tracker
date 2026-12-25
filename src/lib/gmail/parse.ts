@@ -2,6 +2,7 @@
 // It is deliberately cautious. An email that is not clearly about a card or bank account,
 // or that only reminds, advertises or reports a declined charge, yields nothing.
 import { REGIONS } from "../regions";
+import { inEnglish } from "./languages";
 
 export type Mail = { from: string; subject: string; text: string; receivedOn: string };
 export type KnownCard = { id: string; name: string; last4: string | null; bank: string | null; /** Left out for a card. */ type?: string };
@@ -32,7 +33,7 @@ const MEANS = new Map<string, string[]>([...SYMBOLS.map(([k, v]) => [k, v.split(
 const any = (list: string[]) => list.map((x) => x.replace(/[$]/g, "\\$&")).join("|");
 const TOKEN = any([...CODES, ...SYMBOLS.map(([k]) => k)]);
 // Written without decimals, so "5000 JPY" is money while "4321 CAD" may be the end of a card number.
-const WHOLE = any(["JPY", "KRW", "VND", "CLP", "IDR", "HUF", "€", "£", "zł", "Kč", "kr", "₫"]);
+const WHOLE = any(["$", "JPY", "KRW", "VND", "CLP", "IDR", "HUF", "€", "£", "zł", "Kč", "kr", "₫"]);
 const DIGITS = String.raw`\d{1,3}(?: \d{3})+[.,]\d{2}(?!\d)|\d+(?:[.,'’]\d+)*`;
 const END = String.raw`(?!\d|[.,'’]\d|\s?%)`;
 // Codes are matched in capitals only: "try 3 times" is not Turkish lira.
@@ -94,7 +95,7 @@ function isoDate(raw: string | undefined, near: string): string | null {
 // Checked in this order: a statement email often also says "payment", and a refund says "purchase".
 const NOT_MONEY = /\b(declined|was not approved|not approved|unsuccessful|pre-?approved|limit increase|one-time (pass)?(code|word)|OTP|verification code|security code|suspicious|fraud alert|upcoming)\b/i;
 const STATEMENT = /\b(e-?statement|statement (is |is now |now )?(ready|available)|new statement|statement balance|bill (is |has been )?(generated|ready))\b/i;
-const PAYMENT = /\b(payment (of [^.\n]{0,30})?(was |has been |is )?(received|posted|processed|applied|credited)|thank you for your payment|(we|we've|we have) received (your|a) payment|payment confirmation|payment received)\b/i;
+const PAYMENT = /\b(payment (of (?:[^.\n]|\.\d){0,30})?(was |has been |is )?(received|posted|processed|applied|credited)|thank you for your payment|(we|we've|we have) received (your|a) payment|payment confirmation|payment received)\b/i;
 const REFUND = /\b(refund(ed)?|reversal|reversed|credit (of [^.\n]{0,30})?(was |has been )?(posted|applied|issued))\b/i;
 const PURCHASE = /\b(purchase|transaction|charged|charge of|spent|debited|authori[sz]ed|authori[sz]ation|was used|was made|recurring (payment|charge))\b/i;
 const ACCOUNT = String.raw`(?:a\/c|acct|account|upi|vpa)\b`;
@@ -118,13 +119,20 @@ function merchantOf(text: string): string {
   const label = /(?:^|\n)\s*(?:merchant(?: name)?|where|description|vendor|store)\s*[:\-]\s*([^\n]{2,60})/i.exec(text)?.[1];
   // Some banks write "... ending in 4321. Details: SHOP NAME." in the middle of a sentence.
   const details = /\bdetails\s*:\s*([^\n|]{2,80}?)(?=\.(?:\s|$)|\s*(?:\n|\||$))/i.exec(text)?.[1];
-  const inline = /\b(?:at|with)\s+([A-Z0-9][\w&'’.*#/-]*(?:\s+[A-Z0-9&#][\w&'’.*#/-]*){0,5})/.exec(text)?.[1];
+  const inline = /\b(?:at|with)\s+([\p{Lu}\d][\p{L}\w&'’.*#/-]*(?:\s+[\p{Lu}\d&#][\p{L}\w&'’.*#/-]*){0,5})/u.exec(text)?.[1];
   const found = (label ?? details ?? inline ?? "").replace(/\s+(on|for|was|has|using|ending|in the amount)\b.*$/i, "").replace(/[.,;:]+$/, "").trim();
   return found.slice(0, 60);
 }
 
 /** `home` is the tracker's currency code. Without it, every amount is taken as the tracker's own money. */
 export function readMail(mail: Mail, accounts: KnownCard[], home?: string | null): Reading | null {
+  const translated = inEnglish(`${mail.subject}\u0000${mail.text.slice(0, 20_000).replace(/[\u00a0\u202f]/g, " ")}`)?.split("\u0000");
+  return translated ? read({ ...mail, subject: translated[0], text: translated[1] }, accounts, home, `${mail.subject}\n${mail.text}`)
+    : read(mail, accounts, home, "");
+}
+
+/** `original` is the email before its words were put into English, so a bank's own name is still found. */
+function read(mail: Mail, accounts: KnownCard[], home: string | null | undefined, original: string): Reading | null {
   const subject = mail.subject.replace(/\s+/g, " ").trim();
   const body = mail.text.replace(/\r/g, "").replace(/[ \t\u00a0\u202f]+/g, " ").replace(/\n{3,}/g, "\n\n").slice(0, 20_000);
   const all = `${subject}\n${body}`;
@@ -132,12 +140,12 @@ export function readMail(mail: Mail, accounts: KnownCard[], home?: string | null
 
   const cards = accounts.filter((a) => (a.type ?? "card") === "card");
   const banks = accounts.filter((a) => (a.type ?? "card") !== "card");
-  const haystack = `${mail.from}\n${all}`.toLowerCase();
+  const haystack = `${mail.from}\n${all}\n${original}`.toLowerCase();
   const last4 = /(?:ending(?: in| with)?|ending:|card number|account number|\b(?:a\/c|acct)(?: no\.?| number)?|[x*•]{2,})\s*[-:#]?\s*[x*•\s-]*(\d{4})\b/i.exec(all)?.[1] ?? null;
   const byDigits = last4 ? cards.filter((c) => c.last4 === last4) : [];
   const cardBank = cards.filter((c) => c.bank && c.bank.length > 2 && haystack.includes(c.bank.toLowerCase()));
   // Other digits than the card's mean another account at the same bank. Without digits, its bank's email is about the card.
-  const fromBank = BANK_MOVE.test(all) && !byDigits.length && !CARD_WORDS.test(all) && (last4 !== null || (!cardBank.length && /\bbank\b|credit union|interac/i.test(haystack)));
+  const fromBank = BANK_MOVE.test(all) && !byDigits.length && !CARD_WORDS.test(all) && (last4 !== null || (!cardBank.length && /\b(bank|banque|banco|banca|caixa|caisse|sparkasse|volksbank)\b|credit union|interac/i.test(haystack)));
   const bankHit = fromBank ? [] : cardBank;
   const matched = byDigits.length === 1 ? byDigits[0] : byDigits.length === 0 && bankHit.length === 1 ? bankHit[0] : null;
   // Other senders' receipts (shops, subscriptions) are not bank emails.

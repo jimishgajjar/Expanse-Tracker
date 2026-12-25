@@ -7,6 +7,8 @@ import { ApiError } from "@/lib/api";
 import { AuthError, AuthField, AuthScreen } from "@/components/auth-screen";
 import { Button, Loading } from "@/components/ui";
 import { colors } from "@/lib/theme";
+import { useAuth } from "@/lib/auth";
+import { GoogleButton } from "@/components/google-button";
 
 export default function Login() {
   const { ready, token, signIn } = useApp();
@@ -19,8 +21,30 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const { googleCode, signInWithGoogle, forgetGoogle } = useAuth();
+  const [googleBusy, setGoogleBusy] = useState(false);
+
   if (!ready) return <Loading />;
   if (token) return <Redirect href="/home" />;
+
+  async function google(mfa?: string) {
+    if (busy || googleBusy) return;
+    setGoogleBusy(true);
+    setError(null);
+    try { if (await signInWithGoogle(mfa)) router.replace("/home"); }
+    catch (e) { setCode(""); setError(e instanceof Error ? e.message : "Google sign-in failed."); }
+    finally { setGoogleBusy(false); }
+  }
+
+  if (googleCode) return (
+    <AuthScreen title="Two-step code" sub="Google knows it's you. Now enter the code from your authenticator app.">
+      <AuthField label="Code from your authenticator app" icon="shield" value={code} onChangeText={setCode} autoFocus autoCapitalize="none" autoCorrect={false}
+        textContentType="oneTimeCode" autoComplete="one-time-code" placeholder="123456 or a recovery code" onSubmitEditing={() => void google(code.trim())} returnKeyType="go" />
+      <AuthError>{error}</AuthError>
+      <Button title="Sign in" onPress={() => void google(code.trim())} busy={googleBusy} disabled={!code.trim()} />
+      <Button title="Start again" kind="outline" onPress={() => { forgetGoogle(); setError(null); setCode(""); }} />
+    </AuthScreen>
+  );
 
   async function submit() {
     if (busy) return;
@@ -39,6 +63,7 @@ export default function Login() {
 
   return (
     <AuthScreen title="Welcome back" sub="Sign in to see your money.">
+      <GoogleButton onPress={() => void google()} busy={googleBusy} disabled={busy} />
       <AuthField label="Email address" icon="mail" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false}
         keyboardType="email-address" inputMode="email" autoComplete="email" textContentType="username" placeholder="name@example.com" />
       <AuthField label="Password" icon="lock" secret value={password} onChangeText={setPassword} autoCapitalize="none" autoCorrect={false}
@@ -48,7 +73,7 @@ export default function Login() {
           textContentType="oneTimeCode" autoComplete="one-time-code" placeholder="123456 or a recovery code" onSubmitEditing={submit} returnKeyType="go" />
       ) : null}
       <AuthError>{error}</AuthError>
-      <Button title="Sign in" onPress={submit} busy={busy} style={{ marginTop: 4 }} />
+      <Button title="Sign in" onPress={submit} busy={busy} disabled={googleBusy} style={{ marginTop: 4 }} />
       <Link href="/forgot" style={{ alignSelf: "center", paddingVertical: 8 }}>
         <Text style={{ color: colors.green, fontSize: 15, fontWeight: "600" }}>Forgot password?</Text>
       </Link>

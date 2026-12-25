@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { updatePasswordAndSessions } from "@/lib/password-update";
+import { passwordProblem } from "@/lib/password-rules";
 import { getSession } from "@/lib/session";
 import { verifyPassword, hashPassword } from "@/lib/password";
 
@@ -8,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 const schema = z.object({
   current: z.string().min(1),
-  newPassword: z.string().min(8, "Password must be at least 8 characters"),
+  newPassword: z.string(),
 });
 
 export async function POST(req: Request) {
@@ -19,6 +20,8 @@ export async function POST(req: Request) {
   if (!verifyPassword(p.data.current, s.user.passwordHash)) {
     return NextResponse.json({ error: "Current password is incorrect." }, { status: 400 });
   }
+  const weak = passwordProblem(p.data.newPassword, s.user.email);
+  if (weak) return NextResponse.json({ error: weak }, { status: 400 });
   await updatePasswordAndSessions(s.user.id, hashPassword(p.data.newPassword), s.sessionId);
   return NextResponse.json({ ok: true });
 }
