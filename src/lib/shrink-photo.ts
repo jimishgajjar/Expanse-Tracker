@@ -1,8 +1,8 @@
 const LONG_SIDE = 2400, SMALL_ENOUGH = 1_500_000;
 
 /** Make a large phone photo small enough to send. The original goes as it is when the browser cannot read it, and the server decides. */
-export async function shrinkPhoto(file: File): Promise<Blob> {
-  if (file.size <= SMALL_ENOUGH) return file;
+export async function shrinkPhoto(file: Blob): Promise<Blob> {
+  if (file.size <= SMALL_ENOUGH && ["image/jpeg", "image/png"].includes(file.type)) return file;
   try {
     const image = await createImageBitmap(file, { imageOrientation: "from-image" });
     const scale = Math.min(1, LONG_SIDE / Math.max(image.width, image.height));

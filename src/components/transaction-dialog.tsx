@@ -10,6 +10,7 @@ import {
   ArrowUpRight,
   Clock,
   FileText,
+  Paperclip,
   Star,
   Tag,
 } from "lucide-react";
@@ -44,6 +45,7 @@ import {openDrafts,changeDraft} from "@/lib/capture-draft-actions";
 import type {CaptureDraft} from "@/lib/capture-drafts";
 import { CalendarDatePicker } from "./calendar-date-picker";
 import { TagInput } from "@/components/tag-input";
+import { NewReceipt, SavedReceipt, sendReceipt } from "./receipt-photo";
 import { cn } from "@/lib/utils";
 import { looksLikeCardPayment } from "@/lib/cards";
 import { todayISO } from "@/lib/dates";
@@ -145,6 +147,7 @@ export function TransactionDialog({
 
   const [f, setF] = useState(init);
   const [tags, setTags] = useState<TagRef[]>(seed?.tags ?? []);
+  const [photo, setPhoto] = useState<Blob | null>(null);
   const canDraft=rulesAvailable&&!!workspace&&!!actor&&!isEdit&&f.type!=="transfer";
   const savedPayload=useRef("");
   const attemptedPayload=useRef("");
@@ -178,8 +181,8 @@ export function TransactionDialog({
       requestId.current??=crypto.randomUUID();
       const version=await changeDraft({workspace,actor},{id:requestId.current,version:draftVersion,payload:{form:f,tags,portions}});
       if(!version){setError("Draft could not be saved. Check for a newer version or remove an unused draft if you already have 20.");return;}
-      setF(init());setPortions(seed?.allocations??[]);setTags(seed?.tags??[]);setDraftVersion(0);requestId.current=null;setDrafts(null);setOpen(false);
-      toast.success("Draft saved. Resume it from Saved drafts.");
+      setF(init());setPortions(seed?.allocations??[]);setTags(seed?.tags??[]);setPhoto(null);setDraftVersion(0);requestId.current=null;setDrafts(null);setOpen(false);
+      toast.success(photo?"Draft saved without the photo. Add the photo again when you resume it.":"Draft saved. Resume it from Saved drafts.");
     });
   }
   function resumeDraft(d:CaptureDraft){
@@ -199,6 +202,7 @@ export function TransactionDialog({
       setF(init());
       setPortions(seed?.allocations??[]);
       setTags(seed?.tags ?? []);
+      setPhoto(null);
       setSaved(false);
     }
     if (o) {
@@ -309,6 +313,8 @@ export function TransactionDialog({
     start(async () => {
       try {
         let res;
+        // Set once a new entry is saved, so its photo can follow.
+        let photoFor: string | null = null;
         if (f.type === "transfer") {
           res = await createTransfer({
             amount: Number(f.amount),
@@ -332,14 +338,21 @@ export function TransactionDialog({
           };
           if (!isEdit) requestId.current ??= crypto.randomUUID();
           if (!isEdit && !draftVersion) offlinePayload = payload;
-          res = isEdit
-            ? await updateTransaction(transaction!.id, payload)
-            : await createTransaction({ ...payload, requestId: requestId.current,...(draftVersion?{draft:{workspace,actor,version:draftVersion}}:{}) });
+          if (isEdit) res = await updateTransaction(transaction!.id, payload);
+          else {
+            const made = await createTransaction({ ...payload, requestId: requestId.current,...(draftVersion?{draft:{workspace,actor,version:draftVersion}}:{}) });
+            if (made.ok) photoFor = made.data?.id ?? null;
+            res = made;
+          }
         }
         if (res.ok) {
           requestId.current = null;
           setDraftVersion(0);setDrafts(null);
-          toast.success(
+          // The entry is already saved, so a failed photo must never look like a failed entry.
+          const photoSent = !photo || !photoFor || await sendReceipt(photoFor, photo).then(() => true, () => false);
+          setPhoto(null);
+          if (!photoSent) toast.error("The entry is saved, but its photo may not have been added. Edit the entry to check, or add it again.");
+          else toast.success(
             f.type === "transfer"
               ? "Transfer added"
               : isEdit
@@ -382,7 +395,8 @@ export function TransactionDialog({
         // request id, once the phone is back online (see OfflineOutbox).
         if (offlinePayload && workspace && actor && requestId.current && looksOffline()
           && queueOffline(workspace, actor, { requestId: requestId.current, payload: offlinePayload })) {
-          toast.success("You're offline. Saved on this device and will sync when you're back online.");
+          toast.success("You're offline. Saved on this device and will sync when you're back online." + (photo ? " The photo was not kept: add it after the entry syncs." : ""));
+          setPhoto(null);
           requestId.current = null;
           setSaved(true);
           setOpen(false);
@@ -885,6 +899,21 @@ export function TransactionDialog({
                   value={tags}
                   onChange={setTags}
                 />
+              </div>
+            )}
+
+            {rulesAvailable && open && f.type !== "transfer" && (
+              <div role="group" aria-labelledby={fieldId + "-receipt"} className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs font-semibold text-foreground">
+                  <span id={fieldId + "-receipt"} className="flex items-center gap-1.5">
+                    <Paperclip className="size-3.5 text-muted-foreground" aria-hidden />
+                    Receipt photo
+                  </span>
+                  <span className="text-[10px] font-normal text-muted-foreground">Optional</span>
+                </div>
+                {isEdit
+                  ? <SavedReceipt transactionId={transaction!.id} canEdit />
+                  : <NewReceipt photo={photo} disabled={pending} onChange={setPhoto} />}
               </div>
             )}
           </div>
