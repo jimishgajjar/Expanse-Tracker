@@ -12,7 +12,7 @@ import type { WorkspaceSummary } from "@/lib/workspace";
 import { enterPersonalTracker } from "@/lib/personal-actions";
 import { commentLink } from "@/lib/comment-link";
 
-function reopenTracker(path: string) {
+export function reopenTracker(path: string) {
   try { localStorage.setItem("tracker-switch", crypto.randomUUID()); } catch { /* storage can be disabled */ }
   window.location.replace(path);
 }

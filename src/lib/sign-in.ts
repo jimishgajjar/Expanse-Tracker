@@ -1,15 +1,15 @@
 import { cookies } from "next/headers";
 import { getDb } from "./db";
-import { signInTracker } from "./household-access";
 import { createChallenge, needsSecondFactor } from "./mfa";
 import { createSession } from "./session";
+import { trackerAtSignIn } from "./shared-tracker";
 import { workspacesForUser } from "./workspace";
 
 /** Holds the half-finished sign-in between the first step and the code step. */
 export const MFA_COOKIE = "et_signin_step";
 
 export async function defaultWorkspaceId(userId: string): Promise<string | null> {
-  return signInTracker(await workspacesForUser(userId), userId);
+  return trackerAtSignIn(userId, await workspacesForUser(userId));
 }
 
 /**

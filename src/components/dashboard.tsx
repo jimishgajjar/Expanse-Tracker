@@ -41,6 +41,8 @@ import { isPersonalLedger, trackerExportHref } from "@/lib/household-access";
 import { DeletePrivateTracker } from "./delete-private-tracker";
 import { CategoryManager } from "@/components/category-manager";
 import { RecurringManager } from "@/components/recurring-manager";
+import { SharedTrackerBanner } from "@/components/shared-tracker-banner";
+import type { SharedTracker } from "@/lib/shared-tracker";
 import { PrivateAccountsButton, WorkspaceSwitcher } from "@/components/workspace-switcher";
 import { VerifyBanner } from "@/components/verify-banner";
 import { TransactionDialog } from "@/components/transaction-dialog";
@@ -159,6 +161,7 @@ export function Dashboard({
   emailsWaiting = 0,
   userEmail,
   workspaces,
+  sharedTracker,
   activeWorkspaceId,
   workspaceName,
   isOwner,
@@ -195,6 +198,7 @@ export function Dashboard({
   emailsWaiting?: number;
   userEmail: string;
   workspaces: WorkspaceSummary[];
+  sharedTracker: SharedTracker | null;
   activeWorkspaceId: string;
   workspaceName: string;
   isOwner: boolean;
@@ -372,6 +376,7 @@ export function Dashboard({
             className="mobile-nav-content mx-auto max-w-[1320px] space-y-4 px-4 pt-1 pb-28 sm:space-y-5 sm:px-6 sm:pt-3 lg:pb-10 xl:px-8"
           >
             {!emailVerified && <VerifyBanner email={userEmail} />}
+            {sharedTracker && <SharedTrackerBanner key={sharedTracker.id} tracker={sharedTracker} />}
             {canEdit && <OfflineOutbox workspace={activeWorkspaceId} actor={currentUserId} />}
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>

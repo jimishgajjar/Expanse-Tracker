@@ -22,13 +22,16 @@ export default function Members() {
   const [role, setRole] = useState<"member" | "viewer">("member");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [sent, setSent] = useState<string | null>(null);
 
   async function invite() {
     if (!email.trim()) return;
     setBusy(true);
     setError(null);
+    setSent(null);
     try {
-      await api("/members", { method: "POST", body: { email: email.trim(), role } });
+      const res = await api<{ emailed?: boolean }>("/members", { method: "POST", body: { email: email.trim(), role } });
+      setSent(res.emailed ? "Invitation emailed." : "Invitation saved, but no email went out. Tell them to sign in or sign up with this address.");
       setEmail("");
       await q.refetch();
     } catch (e) {
@@ -52,7 +55,7 @@ export default function Members() {
       >
         <SectionTitle style={{ marginTop: 8 }}>Invite someone</SectionTitle>
         <Card style={{ gap: 14 }}>
-          <Text style={{color:colors.inkSoft,fontSize:14,lineHeight:20}}>Invitees choose whether to receive alerts. Someone new can sign up and verify the invited email to join.</Text>
+          <Text style={{color:colors.inkSoft,fontSize:14,lineHeight:20}}>We email them a link. Someone new can sign up with the invited email to join.</Text>
           <TextInput
             style={s.input}
             accessibilityLabel="Email address to invite"
@@ -66,6 +69,7 @@ export default function Members() {
           />
           <Segmented options={[{ value: "member", label: "Can edit" }, { value: "viewer", label: "View only" }]} value={role} onChange={setRole} />
           {error ? <Text style={s.error}>{error}</Text> : null}
+          {sent ? <Text accessibilityLiveRegion="polite" style={s.sub}>{sent}</Text> : null}
           <Button title="Invite" onPress={invite} busy={busy} />
         </Card>
 

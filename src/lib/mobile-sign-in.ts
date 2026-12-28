@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import type { AppDb } from "./db";
 import type { User } from "./db/schema";
-import { signInTracker } from "./household-access";
 import { checkSecondFactor, needsSecondFactor } from "./mfa";
 import { userWorkspaces } from "./mobile-api";
 import { createApiSession } from "./session";
+import { trackerAtSignIn } from "./shared-tracker";
 
 /**
  * Two-step sign-in applies to the app too: a password or a Google account alone is not enough.
@@ -20,7 +20,7 @@ export async function askForCode(db: AppDb, userId: string, code: string | undef
 /** Everything the app needs once someone is in, with a new token of its own. */
 export async function mobileSession(u: User): Promise<NextResponse> {
   const workspaces = await userWorkspaces(u.id);
-  const activeWorkspaceId = signInTracker(workspaces, u.id);
+  const activeWorkspaceId = await trackerAtSignIn(u.id, workspaces);
   return NextResponse.json({
     token: await createApiSession(u.id, activeWorkspaceId),
     user: { id: u.id, email: u.email, name: u.name, emailVerified: !!u.emailVerifiedAt },

@@ -21,6 +21,8 @@ export type DeliveryReport = { email:{accepted:number;failed:number}; push:{acce
 export type Notice = Audience & {
   /** Send to this member alone, for a test they asked for. They must still have the topic turned on. */
   only?: string;
+  /** They were already told by email, so only their devices are left. */
+  emailed?: boolean;
   title: string; body: string; url?: string; tag?: string;
   heading?: string; intro?: string; detail?: EmailDetail; ctaLabel?: string; emailHtml?: string;
 };
@@ -52,7 +54,7 @@ export async function notifyWorkspace(workspace: string, notice: Notice, report?
     // A staged rehearsal can contact only its explicitly designated test recipient.
     const staging = process.env.HOUSEHOLD_RELEASE === "staging" && hostedHouseholdEnabled();
     const recipient = staging ? eq(users.email, process.env.M7_TEST_EMAIL?.trim().toLowerCase() || "") : undefined;
-    const emails = await db.select({email:users.email}).from(members).innerJoin(users,eq(users.id,members.userId))
+    const emails = notice.emailed ? [] : await db.select({email:users.email}).from(members).innerJoin(users,eq(users.id,members.userId))
       .where(and(audience("email"),recipient,isNotNull(users.emailVerifiedAt)));
     if (emails.length && !preview && emailConfigured()) {
       const base = staging && process.env.VERCEL_URL ? "https://" + process.env.VERCEL_URL : process.env.APP_URL;
@@ -88,7 +90,7 @@ export async function notifyWorkspace(workspace: string, notice: Notice, report?
   return count;
 }
 
-export function notifyInvitation(workspace:string, recipient:string, membershipCreated:string) {
-  return notifyWorkspace(workspace,{topic:"invitation",recipient,membershipCreated,
+export function notifyInvitation(workspace:string, recipient:string, membershipCreated:string, emailed=false) {
+  return notifyWorkspace(workspace,{topic:"invitation",recipient,membershipCreated,emailed,
     title:"A tracker was shared with you",body:"Sign in and open the tracker menu to see your households.",url:"/?tab=settings"});
 }

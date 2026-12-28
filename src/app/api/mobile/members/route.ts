@@ -17,5 +17,5 @@ export async function POST(req: Request) {
   if (!s) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const res = await inviteMember(await req.json().catch(() => null));
   if (!res.ok) return NextResponse.json({ error: res.error }, { status: 400 });
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, emailed: res.emailed });
 }

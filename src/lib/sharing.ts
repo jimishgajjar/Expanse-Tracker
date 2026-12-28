@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { sendInviteEmail } from "./invite-email";
 import { notifyInvitation } from "./notify";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -12,7 +13,7 @@ import { canManageSharing, isPersonalLedger } from "./household-access";
 
 type Result = { ok: true } | { ok: false; error: string };
 type InviteResult =
-  | { ok: true; member?: { id: string; email: string; name: string; role: string }; invite?: string }
+  | { ok: true; emailed: boolean; member?: { id: string; email: string; name: string; role: string }; invite?: string }
   | { ok: false; error: string };
 
 async function ctx() {
@@ -33,8 +34,7 @@ export async function inviteMember(input: unknown): Promise<InviteResult> {
   if (email === c.me.email.toLowerCase()) return { ok: false, error: "That's your own email." };
 
   const db = await getDb();
-  // Only a newly granted membership can trigger delivery. An unknown or
-  // unverified address stays pending until verification proves who owns it.
+  // An unknown or unverified address stays pending until verification proves who owns it.
   if (isPersonalLedger(c.ws.id)) return {ok:false,error:"Choose a household tracker."};
   const result = await db.execute<{owner:boolean; id:string|null; name:string|null; created:string|null}>(sql`
     WITH owner AS (
@@ -57,9 +57,10 @@ export async function inviteMember(input: unknown): Promise<InviteResult> {
   const row = result.rows[0];
   if (!row?.owner) return {ok:false,error:"Only the owner can invite people."};
   if (row.id && !row.created) return {ok:false,error:"They already have access."};
-  if (row.id && row.created) await notifyInvitation(c.ws.id,row.id,row.created);
+  const emailed = await sendInviteEmail({ to: email, from: c.me, tracker: c.ws.name, hasAccount: !!row.id });
+  if (row.id && row.created) await notifyInvitation(c.ws.id,row.id,row.created,emailed);
   revalidatePath("/");
-  return row.id ? {ok:true,member:{id:row.id,email,name:row.name ?? "",role}} : {ok:true,invite:email};
+  return row.id ? {ok:true,emailed,member:{id:row.id,email,name:row.name ?? "",role}} : {ok:true,emailed,invite:email};
 }
 
 export async function transferOwnership(userId: string): Promise<Result> {

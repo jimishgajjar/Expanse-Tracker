@@ -10,8 +10,9 @@ const state = vi.hoisted(() => ({db:null as unknown as AppDb, actor:"a", workspa
   mail:vi.fn(), push:vi.fn()}));
 vi.mock("../db",()=>({getDb:async()=>state.db}));
 vi.mock("../session",()=>({getSession:async()=>state.actor ? {user:{id:state.actor,emailVerifiedAt:state.verified ? new Date() : null},workspaceId:state.workspace} : null,
-  getCurrentUser:async()=>state.actor ? {id:state.actor,email:state.actor+"@example.test"} : null}));
+  getCurrentUser:async()=>state.actor ? {id:state.actor,name:state.actor,email:state.actor+"@example.test"} : null}));
 vi.mock("next/cache",()=>({revalidatePath:()=>{}}));
+vi.mock("../base-url",()=>({requestBaseUrl:async()=>"https://app.test"}));
 vi.mock("../personal-preview",()=>({personalPreviewEnabled:()=>state.preview}));
 vi.mock("../email",()=>({emailConfigured:()=>true,sendEmail:state.mail}));
 vi.mock("../push",()=>({sendPushToSub:state.push,pushConfigured:()=>true}));
@@ -41,7 +42,7 @@ beforeAll(async()=>{
 },60000);
 beforeEach(async()=>{
   state.actor="a";state.workspace="home";state.verified=true;state.preview=false;
-  state.mail.mockReset();state.push.mockReset().mockResolvedValue({ok:true,gone:false});
+  state.mail.mockReset().mockResolvedValue(true);state.push.mockReset().mockResolvedValue({ok:true,gone:false});
   await pg.exec("DELETE FROM invitation_preferences; DELETE FROM notification_preferences; DELETE FROM app_settings;");
 });
 afterAll(async()=>{await pg.close();});
@@ -156,7 +157,7 @@ it("uses the invitee's account choice from another household, once per new grant
   const add=()=>inviteMember({email:"b@example.test",role:"viewer"});
   const results=await Promise.all([add(),add()]);
   expect(results.filter(r=>r.ok)).toHaveLength(1);
-  expect(state.mail).not.toHaveBeenCalled();
+  expect(state.mail.mock.calls.map(args=>args[0])).toEqual(["b@example.test"]);
   expect(state.push.mock.calls.map(args=>args[0].endpoint)).toEqual(["device-b"]);
   state.actor="b";
   const prefs:NotificationOptions=await (await GET(req())).json();
@@ -167,11 +168,11 @@ it("uses the invitee's account choice from another household, once per new grant
   await pg.exec("DELETE FROM workspace_members WHERE workspace_id='away' AND user_id='b'");
 });
 
-it("keeps unknown addresses pending without messaging and only notifies upon verified acceptance and explicit opt-in",async()=>{
+it("emails unknown addresses the invitation, and notifies upon verified acceptance only with explicit opt-in",async()=>{
   const email="new@example.test";
-  expect(await inviteMember({email})).toEqual({ok:true,invite:email});
-  expect(await inviteMember({email})).toEqual({ok:true,invite:email});
-  expect(state.mail).not.toHaveBeenCalled();expect(state.push).not.toHaveBeenCalled();
+  expect(await inviteMember({email})).toEqual({ok:true,emailed:true,invite:email});
+  expect(await inviteMember({email})).toEqual({ok:true,emailed:true,invite:email});
+  expect(state.mail.mock.calls.map(args=>args[0])).toEqual([email,email]);state.mail.mockClear();expect(state.push).not.toHaveBeenCalled();
   await pg.query("INSERT INTO users(id,email,password_hash) VALUES ('new',$1,'x')",[email]);
   expect(await acceptPendingInvites("new",email)).toBe(0);
   await pg.exec("UPDATE users SET email_verified_at=now() WHERE id='new'");

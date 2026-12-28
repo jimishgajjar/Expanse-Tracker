@@ -138,6 +138,11 @@ export function MembersManager({
   );
 }
 
+function inviteToast(res: { emailed: boolean; member?: unknown }) {
+  if (res.emailed) toast.success(res.member ? "Member added. We emailed them." : "Invitation emailed");
+  else toast.warning(`${res.member ? "They were added" : "The invitation is saved"}, but no email went out. Tell them to ${res.member ? "sign in" : "sign up"} with this address.`);
+}
+
 function InviteForm({
   onInvited,
 }: {
@@ -152,7 +157,7 @@ function InviteForm({
     start(async () => {
       const res = await inviteMember({ email, role });
       if (res.ok) {
-        toast.success(res.member ? "Member added" : "Invitation saved for this email address");
+        inviteToast(res);
         setEmail("");
         onInvited(res.member ?? null, res.invite ?? null);
       } else toast.error(res.error);
@@ -175,7 +180,7 @@ function InviteForm({
       <Button type="submit" disabled={pending || !email.trim()} className="w-full">
         <Plus className="size-4" /> {pending ? "Inviting…" : "Send invite"}
       </Button>
-      <p className="text-xs leading-relaxed text-muted-foreground">They get access when they sign in with this email. Someone new can use the <a href="/signup" target="_blank" rel="noreferrer" className="text-link">sign-up page</a> first.</p>
+      <p className="text-xs leading-relaxed text-muted-foreground">We email them a link. They get access when they sign in with this email. Someone new can use the <a href="/signup" target="_blank" rel="noreferrer" className="text-link">sign-up page</a> first.</p>
     </form>
   );
 }
@@ -267,6 +272,13 @@ function InviteRow({
   onRemoved: (email: string) => void;
 }) {
   const [pending, start] = useTransition();
+  function sendAgain() {
+    start(async () => {
+      const res = await inviteMember({ email });
+      if (res.ok) inviteToast(res);
+      else toast.error(res.error);
+    });
+  }
   function remove() {
     start(async () => {
       const res = await removeInvite(email);
@@ -285,6 +297,7 @@ function InviteRow({
         <div className="truncate text-sm">{email}</div>
         <div className="text-xs text-muted-foreground">Joins when they sign in with this email</div>
       </div>
+      <Button size="sm" variant="outline" onClick={sendAgain} disabled={pending}>Send again</Button>
       <Button
         size="icon-sm"
         variant="ghost"

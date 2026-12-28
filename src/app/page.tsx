@@ -25,6 +25,7 @@ import { householdFeaturesEnabled } from "@/lib/household-features";
 import { isPersonalLedger } from "@/lib/household-access";
 import { financeDatabase } from "@/lib/finance-release";
 import { financeReport } from "@/lib/finance-position";
+import { sharedToOpen } from "@/lib/shared-tracker";
 import { emailsWaiting } from "@/lib/gmail/waiting";
 import { gmailConfigured } from "@/lib/gmail/google";
 import { EmailCheck } from "@/components/email-check";
@@ -108,13 +109,14 @@ async function DashboardData({
     <form action={logout}><button className="text-sm underline">Sign out</button></form>
   </main>;
 
-  const [accounts, overview, budgetProgress, recurring, comparison, finance, cardEmails] = await Promise.all([
+  const [accounts, overview, budgetProgress, recurring, comparison, finance, cardEmails, shared] = await Promise.all([
     getAccountsWithBalances(),
     getOverviewData(range.start, range.end, rangeType),
     getBudgetProgress(), getRecurring(),
     trackerToday().then((today) => getComparison(rangeType, anchor, today)),
     financeDatabase().then(db=>db ? financeReport(db,{workspace:activeWorkspace.id,actor:user.id}):null),
     emailsWaiting(),
+    sharedToOpen(user.id, activeWorkspace.id, workspaces),
   ]);
 
   const totalBalance = recordedBalance(accounts);
@@ -148,6 +150,7 @@ async function DashboardData({
       emailsWaiting={cardEmails ?? 0}
       userEmail={user.email}
       workspaces={workspaces}
+      sharedTracker={shared}
       activeWorkspaceId={activeWorkspace?.id ?? ""}
       workspaceName={activeWorkspace?.name ?? "Tracker"}
       isOwner={canManageSharing(activeWorkspace, user.id)}
