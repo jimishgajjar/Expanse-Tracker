@@ -15,7 +15,7 @@ export function categoryPostingSQL(enabled=localM4Enabled()){
 }
 export function categoryPostings(db:AppDb,enabled=localM4Enabled(),netBudget=false){
   return db.select({
-    workspaceId:sql<string>`p.workspace_id`.as("workspace_id"),type:sql<"income"|"expense">`p.type`.as("type"),
+    id:sql<string>`p.id`.as("id"),workspaceId:sql<string>`p.workspace_id`.as("workspace_id"),type:sql<"income"|"expense">`p.type`.as("type"),
     date:sql<string>`p.date`.as("date"),categoryId:sql<string|null>`${categories.id}`.as("category_id"),
     amount:sql<string>`p.amount`.as("amount"),
   }).from(sql`${enabled&&netBudget?sql.raw(netBudgetExpenses):categoryPostingSQL(enabled)} p`)

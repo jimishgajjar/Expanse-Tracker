@@ -16,7 +16,9 @@ import { ColorPicker } from "@/components/color-picker";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { createCategory, deleteCategory, updateCategory } from "@/lib/actions";
 import { RECOMMENDED_CATEGORY_PRESETS, getColorCombo } from "@/lib/colors";
-import type { CategoryDTO } from "@/lib/queries";
+import type { BudgetProgressDTO, CategoryDTO } from "@/lib/queries";
+import { BudgetRow } from "./budget-manager";
+import { cn } from "@/lib/utils";
 
 type Kind = "income" | "expense";
 
@@ -27,12 +29,15 @@ export function CategoryManager({
   categories,
   usage,
   usageLabel,
+  budgets = [],
 }: {
   trigger: ReactElement;
   categories: CategoryDTO[];
   /** Entries and total per category for the selected period, when the page has them. */
   usage?: CategoryUsage;
   usageLabel?: string;
+  /** Monthly limits, with what this month has used. */
+  budgets?: BudgetProgressDTO[];
 }) {
   const [search, setSearch] = useState("");
   const [kind, setKind] = useState<Kind>("expense");
@@ -85,7 +90,7 @@ export function CategoryManager({
                 meta={usage && usageLabel ? `${used} used in ${usageLabel}` : undefined}
               >
                 {matches.map((c) => (
-                  <CategoryRow key={c.id} category={c} usage={usage?.[c.id]} usageLabel={usageLabel} money={money} />
+                  <CategoryRow key={c.id} category={c} usage={usage?.[c.id]} usageLabel={usageLabel} money={money} budget={budgets.find((b) => b.categoryId === c.id)} />
                 ))}
                 {matches.length === 0 && <p className="px-4 py-8 text-center text-sm text-muted-foreground">No category matches that search.</p>}
               </ToolSection>
@@ -186,9 +191,10 @@ function AddCategoryForm({
   );
 }
 
-function CategoryRow({ category, usage, usageLabel, money }: { category: CategoryDTO; usage?: { count: number; total: number }; usageLabel?: string; money: (n: number) => string }) {
+function CategoryRow({ category, usage, usageLabel, money, budget }: { budget?: BudgetProgressDTO; category: CategoryDTO; usage?: { count: number; total: number }; usageLabel?: string; money: (n: number) => string }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
+  const [limiting, setLimiting] = useState(false);
   const [pending, start] = useTransition();
   const [name, setName] = useState(category.name);
   const [icon, setIcon] = useState(category.icon);
@@ -238,6 +244,7 @@ function CategoryRow({ category, usage, usageLabel, money }: { category: Categor
   }
 
   return (
+    <div>
     <div className="flex min-w-0 items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/40">
       <span
         className="grid size-9 shrink-0 place-items-center rounded-lg border"
@@ -252,6 +259,15 @@ function CategoryRow({ category, usage, usageLabel, money }: { category: Categor
         {usageLabel && usage?.count ? (
           <p className="text-xs text-muted-foreground">{usage.count} {usage.count === 1 ? "entry" : "entries"} in {usageLabel}</p>
         ) : null}
+        {category.kind === "expense" && (
+          <button type="button" aria-expanded={limiting} onClick={() => setLimiting((v) => !v)}
+            aria-label={budget ? `Change the monthly limit for ${category.name}` : `Set a monthly limit for ${category.name}`}
+            className={cn("block min-h-8 text-left text-xs font-medium underline-offset-4 hover:underline", budget && budget.spent > budget.budget ? "text-negative" : "text-brand")}>
+            {!budget ? "Set monthly limit" : budget.spent > budget.budget
+              ? `Over this month's ${money(budget.budget)} limit by ${money(budget.spent - budget.budget)}`
+              : `${money(budget.budget - budget.spent)} left of ${money(budget.budget)} this month`}
+          </button>
+        )}
       </div>
       {usage?.count ? <span className="amount shrink-0 text-sm font-medium">{money(usage.total)}</span> : null}
       <div className="flex shrink-0 items-center gap-0.5">
@@ -269,6 +285,12 @@ function CategoryRow({ category, usage, usageLabel, money }: { category: Categor
           onConfirm={remove}
         />
       </div>
+    </div>
+    {limiting && (
+      <div className="bg-muted/30 p-4">
+        <BudgetRow key={budget?.budget ?? "none"} bare category={category} amount={budget?.budget} onSaved={() => setLimiting(false)} />
+      </div>
+    )}
     </div>
   );
 }

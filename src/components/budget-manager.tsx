@@ -82,14 +82,20 @@ function BudgetList({ budgets, categories }: { budgets: BudgetProgressDTO[]; cat
   );
 }
 
-function BudgetRow({
+/** One category's monthly limit: type an amount to set it, clear it to remove it. */
+export function BudgetRow({
   category,
   amount,
   suggestion,
+  onSaved,
+  bare = false,
 }: {
   category: CategoryDTO;
   amount?: number;
   suggestion?: BudgetSuggestion;
+  onSaved?: () => void;
+  /** Already inside a panel naming the category, so skip the frame. */
+  bare?: boolean;
 }) {
   const router = useRouter();
   const { money } = useFormat();
@@ -113,8 +119,9 @@ function BudgetRow({
           ? await deleteBudget(category.id)
           : await setBudget({ categoryId: category.id, amount: parsed.amount });
       if (res.ok) {
-        toast.success("Budgets updated");
+        toast.success(parsed.amount === null ? "Limit removed" : "Limit saved");
         router.refresh();
+        onSaved?.();
       } else setError(res.error);
     });
   }
@@ -126,7 +133,7 @@ function BudgetRow({
         e.preventDefault();
         save();
       }}
-      className="space-y-3 rounded-xl border p-4"
+      className={bare ? "space-y-3 text-left" : "space-y-3 rounded-xl border p-4"}
     >
       <label
         htmlFor={id}
@@ -141,7 +148,7 @@ function BudgetRow({
         >
           <Icon name={category.icon} size={15} />
         </span>
-        {category.name}
+        {bare ? `Monthly limit for ${category.name}` : category.name}
       </label>
       <div className="flex items-center gap-2">
         <Input
@@ -156,7 +163,7 @@ function BudgetRow({
             setVal(e.target.value);
             setError("");
           }}
-          placeholder="No budget"
+          placeholder="No limit"
           className="min-h-11 flex-1"
           aria-invalid={!!error}
           aria-describedby={error ? `${id}-error` : undefined}

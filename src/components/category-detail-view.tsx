@@ -26,6 +26,7 @@ import {
 import { Icon } from "@/components/icon";
 import { IconPicker } from "@/components/icon-picker";
 import { ColorPicker } from "@/components/color-picker";
+import { BudgetRow } from "@/components/budget-manager";
 import { TransactionDialog } from "@/components/transaction-dialog";
 import { TransactionRows } from "@/components/transactions-list";
 import { Button } from "@/components/ui/button";
@@ -92,6 +93,7 @@ export function CategoryDetailView({
   const [pending, startTransition] = useTransition();
 
   // Category Edit State
+  const [limitOpen, setLimitOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [editName, setEditName] = useState(category.name);
   const [editIcon, setEditIcon] = useState(category.icon);
@@ -662,12 +664,15 @@ export function CategoryDetailView({
             ) : (
               <div className="flex flex-col items-center justify-center py-6 text-center space-y-2">
                 <CircleAlert className="size-5 text-muted-foreground/60" />
-                <h3 className="text-sm font-semibold text-foreground">No budget set</h3>
+                <h3 className="text-sm font-semibold text-foreground">{category.kind === "expense" ? "No monthly limit" : "Limits are for spending"}</h3>
                 <p className="text-xs text-muted-foreground max-w-xs">
-                  Assign a monthly target in Planning to track your category spending.
+                  {category.kind === "expense" ? "Set the most you want to spend here each month." : "Only spending categories can have a monthly limit."}
                 </p>
               </div>
             )}
+            {canEdit && category.kind === "expense" && (limitOpen
+              ? <BudgetRow key={categoryBudget?.budget ?? "none"} bare category={category} amount={categoryBudget?.budget} onSaved={() => setLimitOpen(false)} />
+              : <Button size="sm" variant="outline" className="min-h-10 w-full" onClick={() => setLimitOpen(true)}>{categoryBudget ? "Change limit" : "Set monthly limit"}</Button>)}
         </div>
 
         {/* Six-month trend Bars */}

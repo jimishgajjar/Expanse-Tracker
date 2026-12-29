@@ -37,6 +37,7 @@ import { Label } from "@/components/ui/label";
 import { Icon } from "@/components/icon";
 import { CategoryPicker } from "./category-picker";
 import {allocationSchema,balanced,cents,type Allocation} from "@/lib/purchase-allocation";
+import { CategoryLimitHint, useCategoryLimits } from "./category-limit-hint";
 import { CategoryHistoryHint } from "./category-history-hint";
 import { QuickEntryChips } from "./quick-entry-chips";
 import { QuickCapture } from "./quick-capture";
@@ -264,6 +265,10 @@ export function TransactionDialog({
     setPortions([]);
     setF((s) => ({ ...s, type: "transfer", fromAccountId: s.accountId, toAccountId: to }));
   }
+
+  const limits = useCategoryLimits(open && f.type === "expense",
+    splitting ? portions : [{ categoryId: f.categoryId === NONE ? "" : f.categoryId, amount: f.amount }], f.date, transaction?.id);
+  const overLimit = limits.some((l) => l.over);
 
   const isFav = f.accountId ? favourites.includes(f.accountId) : false;
 
@@ -806,6 +811,7 @@ export function TransactionDialog({
                   <span role="status">{currencySymbol}{(Number((cents(f.amount)??BigInt(0))-portions.reduce((v,p)=>v+(cents(p.amount)??BigInt(0)),BigInt(0)))/100).toFixed(2)} remaining</span>
                 </div>
               </fieldset>}
+              <CategoryLimitHint limits={limits} date={f.date} />
               {!splitting && recentCats.length > 0 && (
                 <div className="space-y-1.5 pt-0.5">
                   <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground">
@@ -991,7 +997,9 @@ export function TransactionDialog({
                       ? "Add transfer"
                       : f.type === "income"
                         ? "Add income"
-                        : "Add expense"}
+                        : overLimit
+                          ? "Add anyway"
+                          : "Add expense"}
               </Button>
             </div>
           </div>

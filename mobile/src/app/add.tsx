@@ -7,8 +7,10 @@ import DateTimePicker from "@react-native-community/datetimepicker";
 import { Feather } from "@expo/vector-icons";
 import { format, parseISO } from "date-fns";
 import { useApp } from "@/lib/store";
+import { useQuery } from "@tanstack/react-query";
 import { bindApi } from "@/lib/api";
-import { Button, Chip, ChipRow, FormHeader, IconButton, Loading, Segmented } from "@/components/ui";
+import { qk, queryClient } from "@/lib/query";
+import { Button, Chip, ChipRow, FormHeader, IconButton, Loading, Progress, Segmented } from "@/components/ui";
 import { tapSuccess } from "@/lib/haptics";
 import { colors, kit, radius } from "@/lib/theme";
 import { currentDraftScope, newDraftId, openDeviceDrafts } from "@/lib/device-drafts";
@@ -33,7 +35,7 @@ export default function TransactionForm({ asTab = false }: { asTab?: boolean }) 
 }
 function EntryForm({asTab}:{asTab:boolean}) {
   const api = bindApi();
-  const { data, reload, token, ready } = useApp();
+  const { data, reload, token, ready, money } = useApp();
   const router = useRouter();
   // "account" starts a new entry on that account, such as a purchase on a credit card.
   const { id, account: startOn } = useLocalSearchParams<{ id?: string; account?: string }>();
@@ -114,6 +116,18 @@ function EntryForm({asTab}:{asTab:boolean}) {
     // Fetch once per screen; accounts only filter the result.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isEdit]);
+  // The category's monthly limit, for the month this entry falls in. It only informs, never blocks.
+  const limitQuery = useQuery({
+    queryKey: [...qk.budgets(), "check", categoryId, date, id ?? ""],
+    queryFn: () => api<{ limit: { name: string; limit: number; spent: number } | null }>(
+      `/budgets/check?category=${encodeURIComponent(categoryId!)}&date=${date}${id ? `&exclude=${encodeURIComponent(id)}` : ""}`),
+    enabled: type === "expense" && !!categoryId,
+    staleTime: 0,
+  });
+  const limit = type === "expense" && categoryId ? limitQuery.data?.limit ?? null : null;
+  const typed = Number(amount.replace(",", "."));
+  const used = limit ? Math.round((limit.spent + (typed > 0 ? typed : 0)) * 100) / 100 : 0;
+  const overLimit = !!limit && used > limit.limit;
   const accent = ACCENT[type];
   const symbol = data?.settings.currency ?? "";
 
@@ -176,6 +190,7 @@ function EntryForm({asTab}:{asTab:boolean}) {
         }
       }
       void reload();
+      void queryClient.invalidateQueries({ queryKey: qk.budgets() });
       if (!mounted.current) return;
       requestId.current = null;
       if (asTab && !isEdit) { setAmount(""); setNote(""); setTagIds([]); setPhoto(null); }
@@ -320,6 +335,15 @@ function EntryForm({asTab}:{asTab:boolean}) {
                   <Chip key={c.id} label={c.name} color={c.color} active={categoryId === c.id} onPress={() => setCategoryId(c.id)} />
                 ))}
               </ChipRow>
+              {limit ? (
+                <View style={{ marginTop: 12, gap: 8 }} accessibilityLiveRegion="polite">
+                  <Text style={[s.limitText, overLimit && { color: colors.red }]}>
+                    {overLimit ? `Over your ${limit.name} limit by ${money.money(used - limit.limit)}` : `${money.money(limit.limit - used)} left for ${limit.name} in ${format(parseISO(date), "MMMM")}`}
+                  </Text>
+                  <Progress percent={(used / limit.limit) * 100} color={overLimit ? colors.red : colors.green} label={`${limit.name} limit used`} />
+                  <Text style={[s.hint, { marginTop: 0 }]}>{money.money(used)} of {money.money(limit.limit)} used, with this expense.</Text>
+                </View>
+              ) : null}
             </View>
             {allTags.length > 0 ? (
               <View>
@@ -350,7 +374,7 @@ function EntryForm({asTab}:{asTab:boolean}) {
 
       <View style={s.footer}>
         {scope && !isEdit && type!=="transfer" && !photo ? <Button small kind="outline" title="Save as device draft" onPress={()=>void save(true)} disabled={busy} /> : null}
-        <Button title={isEdit ? "Save changes" : `Add ${type}`} onPress={()=>void save()} busy={busy} color={accent} />
+        <Button title={isEdit ? "Save changes" : overLimit ? "Add anyway" : `Add ${type}`} onPress={()=>void save()} busy={busy} color={accent} />
       </View>
     </SafeAreaView>
   );
@@ -391,6 +415,7 @@ const s = StyleSheet.create({
   dateChip: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, backgroundColor: colors.card, borderRadius: radius.pill, paddingHorizontal: 18 },
   dateText: { fontSize: 15, fontWeight: "600", color: colors.ink },
   label: kit.label,
+  limitText: { color: colors.ink, fontSize: 15, fontWeight: "600" },
   hint: { color: colors.inkSoft, fontSize: 13, lineHeight: 19, marginTop: 8 },
   input: kit.input,
   error: { color: colors.red, fontSize: 14 },

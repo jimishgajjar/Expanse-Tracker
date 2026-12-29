@@ -509,7 +509,7 @@ export function Dashboard({
                 />
               )}
               {canEdit && tab === "categories" && (
-                <ManagerPage><CategoryManager categories={categories} trigger={<span />} usage={categoryUsage(transactions)} usageLabel={rangeLabel} /></ManagerPage>
+                <ManagerPage><CategoryManager categories={categories} trigger={<span />} usage={categoryUsage(transactions)} usageLabel={rangeLabel} budgets={budgetProgress} /></ManagerPage>
               )}
               {canEdit && tab === "recurring" && (
                 <ManagerPage><RecurringManager recurring={recurring} accounts={liveAccounts} categories={categories} trigger={<span />} /></ManagerPage>
