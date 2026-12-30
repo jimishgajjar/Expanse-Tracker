@@ -27,7 +27,9 @@ import {
   deleteRecurring,
   updateRecurring,
 } from "@/lib/actions";
-import { commitmentTotals, perMonth } from "@/lib/commitments";
+import { commitmentTotals, isActive, perMonth } from "@/lib/commitments";
+import { emiPayment, emiPlan } from "@/lib/emi";
+import { EmiFieldset, EmiProgress, type EmiFields } from "./emi-plan";
 import { todayISO } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import type { AccountDTO, CategoryDTO, RecurringDTO, TagRef } from "@/lib/queries";
@@ -41,7 +43,7 @@ const FREQS = [
 const KINDS = [
   { value: "subscription", label: "Subscription" },
   { value: "bill", label: "Bill" },
-  { value: "emi", label: "EMI / installment" },
+  { value: "emi", label: "EMI or instalment" },
   { value: "other", label: "Other" },
 ];
 
@@ -89,7 +91,7 @@ export function RecurringManager({
     },
     {
       key: "emi",
-      label: "EMIs & installments",
+      label: "EMIs & instalments",
       rules: items.filter(
         (r) => r.type === "expense" && r.commitmentType === "emi",
       ),
@@ -115,7 +117,7 @@ export function RecurringManager({
       trigger={trigger}
       title="Subscriptions & bills"
       icon={Repeat}
-      description="Manage scheduled payments, installments, and recurring income."
+      description="Manage scheduled payments, instalments, and recurring income."
     >
       <ToolPage
         summary={
@@ -142,7 +144,7 @@ export function RecurringManager({
               <ToolSection
                 key={g.key}
                 title={`${g.label} (${g.rules.length})`}
-                meta={g.key !== "income" ? `${money(g.rules.reduce((sum, r) => sum + perMonth(r.amount, r.frequency), 0))} a month` : undefined}
+                meta={g.key === "income" ? undefined : `${money(g.rules.reduce((sum, r) => sum + (g.key !== "emi" || isActive(r, todayISO()) ? perMonth(r.amount, r.frequency) : 0), 0))} a month${g.key === "emi" && g.rules.some((r) => emiPlan(r)?.left) ? `, ${money(g.rules.reduce((sum, r) => sum + (emiPlan(r)?.leftAmount ?? 0), 0))} left to pay` : ""}`}
               >
                 {g.rules.map((r) => (
                   <RuleRow key={r.id} rule={r} accounts={accounts} categories={categories} onRemoved={onRemoved} onUpdated={onUpdated} />
@@ -217,9 +219,10 @@ function RecurringForm({
   const [maxOccurrences, setMaxOccurrences] = useState(
     editing?.maxOccurrences != null ? String(editing.maxOccurrences) : "",
   );
-  const [totalAmount, setTotalAmount] = useState(
-    editing?.totalAmount != null ? String(editing.totalAmount) : "",
-  );
+  const text = (n: number | null | undefined) => (n == null ? "" : String(n));
+  const [emi, setEmi] = useState({ principal: text(editing?.principal), rate: text(editing?.interestRate), paid: editing ? String(editing.occurrenceCount) : "" });
+  // An amount typed by hand always wins over the one worked out.
+  const [amountTyped, setAmountTyped] = useState(!!editing);
   const [autoPost, setAutoPost] = useState(editing?.autoPost ?? true);
   const [alertsEnabled, setAlertsEnabled] = useState(
     editing?.alertsEnabled ?? true,
@@ -229,11 +232,28 @@ function RecurringForm({
   );
   const cats = categories.filter((c) => c.kind === type);
   const isEmi = type === "expense" && kind === "emi";
+  const number = (v: string) => (v.trim() ? Number(v) : null);
+  const calculated = isEmi && emi.principal && emi.rate.trim() && maxOccurrences ? emiPayment(Number(emi.principal), Number(emi.rate), Number(maxOccurrences), frequency) : null;
+  const shownAmount = isEmi && !amountTyped ? (calculated?.toFixed(2) ?? "") : amount;
+  const amt = Number(shownAmount);
+  const samePlan = !!editing && amt === editing.amount && number(maxOccurrences) === editing.maxOccurrences;
+  // Only instalments use these; anything else keeps the count it has.
+  const planPart = {
+    principal: isEmi ? number(emi.principal) : null,
+    interestRate: isEmi ? number(emi.rate) : null,
+    // A total entered before plans existed stays until the payments change.
+    totalAmount: isEmi && samePlan ? editing.totalAmount : null,
+  };
+  const paid = isEmi ? (number(emi.paid) ?? 0) : (editing?.occurrenceCount ?? 0);
+  const plan = isEmi && amt > 0 ? emiPlan({ amount: amt, frequency, nextDate, maxOccurrences: number(maxOccurrences), occurrenceCount: paid, ...planPart }) : null;
+  const setPlan = ({ count, ...rest }: Partial<EmiFields>) => {
+    if (count !== undefined) setMaxOccurrences(count);
+    setEmi((e) => ({ ...e, ...rest }));
+  };
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     if (tagsPending) return;
-    const amt = Number(amount);
     const payload = {
       type,
       amount: amt,
@@ -249,7 +269,8 @@ function RecurringForm({
       remindDaysBefore: Number(remindDaysBefore) || 0,
       commitmentType: type === "income" ? "other" : kind,
       autoPost: type === "income" ? true : autoPost,
-      totalAmount: totalAmount ? Number(totalAmount) : null,
+      ...planPart,
+      ...(isEmi ? { occurrenceCount: paid } : {}),
     };
     start(async () => {
       const res = editing
@@ -287,12 +308,12 @@ function RecurringForm({
         nextDate,
         endDate: endDate || null,
         maxOccurrences: maxOccurrences ? Number(maxOccurrences) : null,
-        occurrenceCount: editing?.occurrenceCount ?? 0,
+        occurrenceCount: paid,
         alertsEnabled,
         remindDaysBefore: Number(remindDaysBefore) || 0,
         commitmentType: type === "income" ? "other" : kind,
         autoPost: type === "income" ? true : autoPost,
-        totalAmount: totalAmount ? Number(totalAmount) : null,
+        ...planPart,
         priceHistory,
       });
 
@@ -302,7 +323,8 @@ function RecurringForm({
         setNote("");
         setEndDate("");
         setMaxOccurrences("");
-        setTotalAmount("");
+        setEmi({ principal: "", rate: "", paid: "" });
+        setAmountTyped(false);
       }
       window.dispatchEvent(new Event("forecast-changed"));
       router.refresh();
@@ -310,7 +332,7 @@ function RecurringForm({
   }
 
   // Editing a rule that already uses advanced settings shows them; a new rule starts short.
-  const advancedOpen = !!editing && (!!endDate || !!maxOccurrences || selectedTags.length > 0 || !autoPost || (type === "expense" && kind !== "subscription"));
+  const advancedOpen = !!editing && (!!endDate || (!!maxOccurrences && !isEmi) || selectedTags.length > 0 || !autoPost);
 
   return (
     <form onSubmit={submit} className="space-y-4 rounded-xl border bg-card p-4">
@@ -338,6 +360,27 @@ function RecurringForm({
         ))}
       </div>
 
+      {type === "expense" && (
+        <Field label="Type">
+          <Select
+            value={kind}
+            onValueChange={(v) => setKind(v as string)}
+            items={KINDS}
+          >
+            <SelectTrigger className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {KINDS.map((k) => (
+                <SelectItem key={k.value} value={k.value}>
+                  {k.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+      )}
+
       <Field label="Name">
         <Input
           value={note}
@@ -347,17 +390,17 @@ function RecurringForm({
       </Field>
 
 
-      <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
-        <Field label={autoPost ? "Amount" : "Estimated amount"}>
+      <div className={cn("grid grid-cols-1 gap-3", !isEmi && "min-[400px]:grid-cols-2")}>
+        {!isEmi && <Field label={autoPost ? "Amount" : "Estimated amount"}>
           <Input
             type="number"
             inputMode="decimal"
             value={amount}
-            onChange={(e) => setAmount(e.target.value)}
+            onChange={(e) => { setAmount(e.target.value); setAmountTyped(true); }}
             placeholder={autoPost ? "Amount" : "Est. amount"}
             required
           />
-        </Field>
+        </Field>}
         <Field label="Frequency">
           <Select
             value={frequency}
@@ -378,9 +421,22 @@ function RecurringForm({
         </Field>
       </div>
 
-      <Field label="Next charge">
-        <DateField value={nextDate} onChange={setNextDate} aria-label="Next charge" />
+      <Field label={isEmi ? "Next payment" : "Next charge"}>
+        <DateField value={nextDate} onChange={setNextDate} aria-label={isEmi ? "Next payment" : "Next charge"} />
       </Field>
+
+      {isEmi && (
+        <EmiFieldset
+          fields={{ ...emi, count: maxOccurrences }}
+          set={setPlan}
+          unit={frequency === "weekly" ? "week" : frequency === "yearly" ? "year" : "month"}
+          calculated={calculated}
+          amount={shownAmount}
+          onAmount={(v) => { setAmount(v); setAmountTyped(v !== ""); }}
+          plan={plan}
+          find={{ accountId, amount: amt, note, before: nextDate }}
+        />
+      )}
 
       <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
         <Field label="Account">
@@ -428,56 +484,24 @@ function RecurringForm({
       <details open={advancedOpen || undefined} className="group/more rounded-lg border">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
           More options
-          <span className="text-xs font-normal text-muted-foreground group-open/more:hidden">Type, end date, tags, reminders</span>
+          <span className="text-xs font-normal text-muted-foreground group-open/more:hidden">End date, tags, reminders</span>
         </summary>
         <div className="space-y-4 border-t p-3">
-      {type === "expense" && (
-        <Field label="Kind">
-          <Select
-            value={kind}
-            onValueChange={(v) => setKind(v as string)}
-            items={KINDS}
-          >
-            <SelectTrigger className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {KINDS.map((k) => (
-                <SelectItem key={k.value} value={k.value}>
-                  {k.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
-      )}
-
       <Field label="Ends (optional)">
         <DateField value={endDate} min={nextDate} onChange={setEndDate} clearable placeholder="No end date" aria-label="Ends" />
       </Field>
-      <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
-        <Field label={isEmi ? "Installments" : "Stop after N (optional)"}>
+      {!isEmi && (
+        <Field label="Stop after this many (optional)">
           <Input
             type="number"
             inputMode="numeric"
             min="1"
             value={maxOccurrences}
             onChange={(e) => setMaxOccurrences(e.target.value)}
-            placeholder={isEmi ? "e.g. 12" : "optional"}
+            placeholder="No limit"
           />
         </Field>
-        {isEmi && (
-          <Field label="Total (optional)">
-            <Input
-              type="number"
-              inputMode="decimal"
-              value={totalAmount}
-              onChange={(e) => setTotalAmount(e.target.value)}
-              placeholder="e.g. 564"
-            />
-          </Field>
-        )}
-      </div>
+      )}
 
       <div className="space-y-1.5">
         <label htmlFor={tagInputId} className="text-xs font-medium text-muted-foreground">Tags (optional)</label>
@@ -615,14 +639,9 @@ function RuleRow({
     );
   }
 
-  const isEmi = rule.commitmentType === "emi" && rule.maxOccurrences != null;
-  const paid = rule.occurrenceCount;
-  const total = rule.maxOccurrences ?? 0;
-  const remainingAmt =
-    rule.totalAmount != null
-      ? Math.max(0, rule.totalAmount - paid * rule.amount)
-      : Math.max(0, total - paid) * rule.amount;
-  const pct = total > 0 ? Math.min(100, Math.round((paid / total) * 100)) : 0;
+  const isEmi = rule.type === "expense" && rule.commitmentType === "emi";
+  const plan = isEmi ? emiPlan(rule) : null;
+  const ended = !isActive(rule, todayISO());
 
   // The schedule is the point of this row — give it a full-width line that can
   // never be squeezed out by the amount + actions, plus a countdown that turns
@@ -714,9 +733,9 @@ function RuleRow({
 
       <div className="mt-1 flex items-baseline justify-between gap-3 pl-12 text-xs">
         <span className="min-w-0 text-muted-foreground">
-          <span className="capitalize">{rule.frequency}</span>, next{" "}
+          <span className="capitalize">{rule.frequency}</span>{ended ? ", finished" : <>, next{" "}
           <span className="font-medium text-foreground">{format(parseISO(rule.nextDate), "EEE d MMM")}</span>{" "}
-          <span className={cn("whitespace-nowrap", due.tone)}>({due.label})</span>
+          <span className={cn("whitespace-nowrap", due.tone)}>({due.label})</span></>}
           {!rule.autoPost && <span className="block">Amount varies: you log it when it arrives</span>}
         </span>
         <span className={cn("amount shrink-0 text-sm font-semibold", rule.type === "income" ? "text-positive" : "text-foreground")}>
@@ -726,21 +745,11 @@ function RuleRow({
         </span>
       </div>
 
-      {isEmi && (
-        <div className="mt-2">
-          <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-            <span>
-              {paid} of {total} paid
-            </span>
-            <span className="amount">{money(remainingAmt)} left</span>
-          </div>
-          <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">
-            <div
-              className="h-full rounded-full bg-brand transition-[width] duration-500 ease-out-quart"
-              style={{ width: `${pct}%` }}
-            />
-          </div>
-        </div>
+      {plan && <div className="sm:pl-12"><EmiProgress plan={plan} name={rule.note || cat?.name || "Instalment"} /></div>}
+      {isEmi && !plan && (
+        <button type="button" onClick={() => setEditing(true)} className="text-link mt-1 min-h-11 text-left text-xs sm:ml-12 sm:min-h-0">
+          Add the amount, interest and months to see what is paid and what is left
+        </button>
       )}
 
       {showHistory && hasHistory && (

@@ -145,13 +145,18 @@ export const recurring = pgTable(
     commitmentType: text("commitment_type").notNull().default("other"), // subscription | bill | emi | other
     autoPost: boolean("auto_post").notNull().default(true), // false = remind to log (variable bills)
     totalAmount: numeric("total_amount", { precision: 14, scale: 2 }), // optional EMI total
+    principal: numeric("principal", { precision: 14, scale: 2 }), // 0046: the amount an EMI pays off
+    interestRate: numeric("interest_rate", { precision: 6, scale: 3 }), // 0046: its yearly interest, percent
     // Append-only log of price changes — each entry is the amount that became
     // effective at `at` (ISO). Additive column; existing rows default to [].
     priceHistory: jsonb("price_history").$type<{ amount: number; at: string }[]>().notNull().default([]),
     tagIds: jsonb("tag_ids").$type<string[]>().notNull().default([]),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
-  (t) => [index("recurring_ws_idx").on(t.workspaceId)],
+  (t) => [
+    index("recurring_ws_idx").on(t.workspaceId),
+    check("recurring_plan", sql`(${t.principal} IS NULL OR ${t.principal} > 0) AND (${t.interestRate} IS NULL OR ${t.interestRate} BETWEEN 0 AND 100)`),
+  ],
 );
 
 // Per-workspace settings (currency, etc.).

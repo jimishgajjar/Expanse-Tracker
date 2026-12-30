@@ -2,13 +2,15 @@ import { NextResponse } from "next/server";
 import { getSession } from "@/lib/session";
 import { getRecurring } from "@/lib/queries";
 import { createRecurring } from "@/lib/actions";
+import { emiPlan } from "@/lib/emi";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   const s = await getSession();
   if (!s) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  return NextResponse.json({ recurring: await getRecurring() });
+  const rules = await getRecurring();
+  return NextResponse.json({ recurring: rules.map((r) => ({ ...r, plan: r.type === "expense" && r.commitmentType === "emi" ? emiPlan(r) : null })) });
 }
 
 export async function POST(req: Request) {

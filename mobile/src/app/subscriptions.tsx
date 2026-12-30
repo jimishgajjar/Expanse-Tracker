@@ -8,6 +8,7 @@ import { differenceInCalendarDays, format, parseISO } from "date-fns";
 import { useApp } from "@/lib/store";
 import { bindApi } from "@/lib/api";
 import { qk } from "@/lib/query";
+import { EmiProgress } from "@/components/emi-plan";
 import { Button, Card, Empty, IconBubble, IconButton, Loading, Pill, ScreenHeader } from "@/components/ui";
 import { colors, kit } from "@/lib/theme";
 import type { Recurring } from "@/lib/types";
@@ -46,6 +47,7 @@ export default function Subscriptions() {
               const title = r.note || cat?.name || (r.type === "income" ? "Income" : "Expense");
               // The schedule gets its own full-width line so "next <date>" is never
               // truncated away, plus a countdown that warms up as the charge nears.
+              const ended = (r.maxOccurrences !== null && r.occurrenceCount >= r.maxOccurrences) || (!!r.endDate && r.nextDate > r.endDate);
               const daysUntil = differenceInCalendarDays(parseISO(r.nextDate), new Date());
               const due =
                 daysUntil < 0
@@ -59,23 +61,31 @@ export default function Subscriptions() {
                 <View key={r.id} style={[s.row, i > 0 && kit.divider]}>
                   <View style={s.rowTop}>
                     <IconBubble icon={cat?.icon ?? acc?.icon} color={color} size={42} />
-                    <Text style={[s.rowTitle, { flex: 1, minWidth: 0 }]} numberOfLines={1}>
-                      {title}
-                    </Text>
-                    <Text style={[s.amount, { color: r.type === "income" ? colors.green : colors.ink }]}>
-                      {money.signed(r.type === "income" ? r.amount : -r.amount)}
-                    </Text>
-                    <Pressable onPress={() => remove(r.id)} hitSlop={12} accessibilityRole="button" accessibilityLabel={`Delete ${title}`} style={{ marginLeft: 6 }}>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text style={s.rowTitle} numberOfLines={2}>{title}</Text>
+                      <Text style={[s.amount, { color: r.type === "income" ? colors.green : colors.ink }]}>
+                        {money.signed(r.type === "income" ? r.amount : -r.amount)}
+                      </Text>
+                    </View>
+                    <Pressable onPress={() => router.push(`/recurring-form?id=${r.id}`)} accessibilityRole="button" accessibilityLabel={`Edit ${title}`} style={s.tap}>
+                      <Feather name="edit-2" size={16} color={colors.inkSoft} />
+                    </Pressable>
+                    <Pressable onPress={() => remove(r.id)} accessibilityRole="button" accessibilityLabel={`Delete ${title}`} style={s.tap}>
                       <Feather name="trash-2" size={16} color={colors.inkFaint} />
                     </Pressable>
                   </View>
                   <View style={s.rowMeta}>
                     <Text style={[s.rowSub, { flex: 1, minWidth: 0 }]} numberOfLines={1}>
-                      {r.frequency[0].toUpperCase() + r.frequency.slice(1)} · next <Text style={s.rowSubStrong}>{format(parseISO(r.nextDate), "EEE, d MMM")}</Text>
+                      {r.frequency[0].toUpperCase() + r.frequency.slice(1)} · {ended ? "finished" : <>next <Text style={s.rowSubStrong}>{format(parseISO(r.nextDate), "EEE, d MMM")}</Text></>}
                       {acc ? ` · ${acc.name}` : ""}
                     </Text>
-                    <Text style={[s.rowSub, { color: due.color, fontWeight: daysUntil <= 1 ? "600" : "400" }]}>{due.label}</Text>
+                    {ended ? null : <Text style={[s.rowSub, { color: due.color, fontWeight: daysUntil <= 1 ? "600" : "400" }]}>{due.label}</Text>}
                   </View>
+                  {r.plan ? <EmiProgress plan={r.plan} name={title} money={money.money} /> : r.type === "expense" && r.commitmentType === "emi" ? (
+                    <Pressable onPress={() => router.push(`/recurring-form?id=${r.id}`)} accessibilityRole="button" style={{ minHeight: 44, justifyContent: "center" }}>
+                      <Text style={{ fontSize: 14, fontWeight: "600", color: colors.green }}>Add the amount, interest and months to see what is left</Text>
+                    </Pressable>
+                  ) : null}
                   {r.tags?.length ? (
                     <View style={s.tags}>
                       {r.tags.map((tag) => <Pill key={tag.id} label={tag.name} color={tag.color} />)}
@@ -95,6 +105,7 @@ const s = StyleSheet.create({
   row: { paddingVertical: 14, paddingHorizontal: 14, gap: 8 },
   tags: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   rowTop: { flexDirection: "row", alignItems: "center", gap: 12 },
+  tap: { width: 44, height: 44, alignItems: "center", justifyContent: "center", marginHorizontal: -6 },
   rowMeta: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
   rowTitle: { fontSize: 16, fontWeight: "600", color: colors.ink },
   rowSub: { fontSize: 14, color: colors.inkSoft },

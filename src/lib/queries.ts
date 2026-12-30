@@ -44,6 +44,8 @@ export type RecurringDTO = {
   endDate: string | null; maxOccurrences: number | null; occurrenceCount: number;
   alertsEnabled: boolean; remindDaysBefore: number;
   commitmentType: string; autoPost: boolean; totalAmount: number | null;
+  /** The amount an EMI pays off and its yearly interest in percent, when known. */
+  principal?: number | null; interestRate?: number | null;
   priceHistory: { amount: number; at: string }[];
   tags?: TagRef[];
 };
@@ -221,6 +223,7 @@ async function materialize(rules: RecurringRow[]): Promise<{ created: number; no
               ...(catName ? [{ label: "Category", value: catName }] : []),
               ...(accName ? [{ label: "Account", value: accName }] : []),
               { label: toCreate.length > 1 ? "Latest date" : "Date", value: lastDate },
+              ...(r.commitmentType === "emi" && r.maxOccurrences != null ? [{ label: "Instalments", value: count >= r.maxOccurrences ? `All ${r.maxOccurrences} paid` : `${count} of ${r.maxOccurrences} paid` }] : []),
             ],
           },
           ctaLabel: "View transaction",
@@ -313,6 +316,7 @@ export async function getRecurring(): Promise<RecurringDTO[]> {
     endDate: r.endDate, maxOccurrences: r.maxOccurrences, occurrenceCount: r.occurrenceCount,
     alertsEnabled: r.alertsEnabled, remindDaysBefore: r.remindDaysBefore,
     commitmentType: r.commitmentType, autoPost: r.autoPost, totalAmount: r.totalAmount != null ? Number(r.totalAmount) : null,
+    principal: r.principal != null ? Number(r.principal) : null, interestRate: r.interestRate != null ? Number(r.interestRate) : null,
     priceHistory: r.priceHistory ?? [],
     tags: r.tagIds.flatMap((id) => tagsById.has(id) ? [tagsById.get(id)!] : []),
   }));

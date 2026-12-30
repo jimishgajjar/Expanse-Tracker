@@ -31,6 +31,7 @@ export type GoalPlan = {
   canEdit: boolean;
 };
 export type GoalsData = { goals: Goal[]; plan: GoalPlan | null };
+export type EmiPlan = import("../../../src/lib/emi").EmiPlan;
 export type Recurring = {
   id: string;
   type: "income" | "expense";
@@ -48,6 +49,10 @@ export type Recurring = {
   commitmentType: string;
   autoPost: boolean;
   totalAmount: number | null;
+  principal?: number | null;
+  interestRate?: number | null;
+  /** How far an instalment plan is, worked out by the server. */
+  plan?: EmiPlan | null;
   tags: Tag[];
 };
 

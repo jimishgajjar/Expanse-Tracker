@@ -10,7 +10,7 @@ export type CommitmentKind = (typeof COMMITMENT_KINDS)[number];
 export const COMMITMENT_LABELS: Record<CommitmentKind, string> = {
   subscription: "Subscriptions",
   bill: "Bills",
-  emi: "EMIs & installments",
+  emi: "EMIs & instalments",
   other: "Other recurring",
 };
 

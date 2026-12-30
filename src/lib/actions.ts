@@ -1,5 +1,6 @@
 "use server";
 
+import { pastPayments, type PastPayments } from "./emi-history";
 import { editWithHistory } from "./transaction-edit";
 import { canEditSharedLedger, householdRoles } from "./household-access";
 import { createWithHistory, TransactionCreateError } from "./transaction-create";
@@ -361,8 +362,18 @@ const recurringSchema = z.object({
   commitmentType: z.enum(["subscription", "bill", "emi", "other"]).optional(),
   autoPost: z.coerce.boolean().optional(),
   totalAmount: z.coerce.number().positive().nullable().optional(),
+  // Payments already made; the scheduler keeps counting from here.
+  occurrenceCount: z.coerce.number().int().min(0, "Already paid can't be below 0").max(10000).optional(),
+  principal: z.coerce.number().positive("The amount must be greater than 0").nullable().optional(),
+  interestRate: z.coerce.number().min(0, "Interest can't be below 0").max(100, "Interest can't be over 100%").nullable().optional(),
   tagIds: z.array(z.string().min(1)).max(50).transform((ids) => [...new Set(ids)]).optional(),
-}).refine((d) => !d.endDate || d.endDate >= d.nextDate, { message: "End date must be after the start date", path: ["endDate"] });
+}).refine((d) => !d.endDate || d.endDate >= d.nextDate, { message: "End date must be after the start date", path: ["endDate"] })
+  .refine((d) => d.maxOccurrences == null || (d.occurrenceCount ?? 0) <= d.maxOccurrences, { message: "Already paid can't be more than the number of payments", path: ["occurrenceCount"] });
+/** The plan details belong to instalments only. Left out of the request, they stay as they are. */
+const planFields = (d: z.infer<typeof recurringSchema>) => d.commitmentType !== "emi" || d.type !== "expense" ? { principal: null, interestRate: null } : {
+  ...(d.principal !== undefined ? { principal: d.principal === null ? null : String(d.principal) } : {}),
+  ...(d.interestRate !== undefined ? { interestRate: d.interestRate === null ? null : String(d.interestRate) } : {}),
+};
 
 export async function createRecurring(input: unknown): Promise<Result<{ id: string }>> {
   try {
@@ -377,7 +388,8 @@ export async function createRecurring(input: unknown): Promise<Result<{ id: stri
       endDate: d.endDate ?? null, maxOccurrences: d.maxOccurrences ?? null,
       alertsEnabled: d.alertsEnabled ?? false, remindDaysBefore: d.remindDaysBefore ?? 1,
       commitmentType: d.commitmentType ?? "other", autoPost: d.autoPost ?? true,
-      totalAmount: d.totalAmount != null ? String(d.totalAmount) : null,
+      totalAmount: d.totalAmount != null ? String(d.totalAmount) : null, ...planFields(d),
+      ...(d.occurrenceCount !== undefined ? { occurrenceCount: d.occurrenceCount } : {}),
       priceHistory: [{ amount: d.amount, at: new Date().toISOString() }],
       tagIds: d.tagIds ?? [],
     }).returning({ id: recurring.id });
@@ -412,13 +424,21 @@ export async function updateRecurring(id: string, input: unknown): Promise<Resul
       endDate: d.endDate ?? null, maxOccurrences: d.maxOccurrences ?? null,
       alertsEnabled: d.alertsEnabled ?? false, remindDaysBefore: d.remindDaysBefore ?? 1,
       commitmentType: d.commitmentType ?? "other", autoPost: d.autoPost ?? true,
-      totalAmount: d.totalAmount != null ? String(d.totalAmount) : null,
+      totalAmount: d.totalAmount != null ? String(d.totalAmount) : null, ...planFields(d),
+      ...(d.occurrenceCount !== undefined ? { occurrenceCount: d.occurrenceCount } : {}),
       priceHistory,
       ...(d.tagIds !== undefined ? { tagIds: d.tagIds } : {}),
     }).where(and(eq(recurring.id, id), eq(recurring.workspaceId, w)));
     revalidatePath("/");
     return { ok: true, data: { id } };
   } catch (e) { return fail(e); }
+}
+
+/** Payments of an instalment plan that are already in the tracker. */
+export async function findPastPayments(input: unknown): Promise<PastPayments | null> {
+  const d = z.object({ accountId: z.string().min(1), amount: z.number().positive(), note: z.string().max(200), before: dateStr }).safeParse(input);
+  if (!d.success) return null;
+  return pastPayments(await getDb(), await wid(), d.data);
 }
 
 export async function deleteRecurring(id: string): Promise<Result> {

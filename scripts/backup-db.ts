@@ -91,7 +91,7 @@ function comparisonRow(table: string, row: Row): string {
   // Scheduled processing may advance these values; the rule itself must survive.
   return canonical(
     Object.fromEntries(
-      Object.entries({ tag_ids: [], ...row }).filter(
+      Object.entries({ tag_ids: [], principal: null, interest_rate: null, ...row }).filter(
         ([key]) =>
           !["next_date", "occurrence_count", "last_reminded_for"].includes(key),
       ),
