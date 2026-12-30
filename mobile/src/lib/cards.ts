@@ -25,9 +25,9 @@ export const refreshCards = () => queryClient.invalidateQueries({ queryKey: qk.c
 /** What is left to pay from the last bill, and by when. */
 export function dueLine(c: Card, money: (n: number) => string): string {
   const s = c.status;
-  if (s.remaining === null) return c.statementDay ? "Enter your last bill to see what is due." : "Add a statement day to see what is due.";
+  if (s.remaining === null) return s.close ? `Bill of ${shortDay(s.close)} not entered` : "No bill dates yet";
   if (s.remaining === 0) return `Bill of ${shortDay(s.close!)} is paid`;
-  return `${money(s.remaining)} left from the ${shortDay(s.close!)} bill${s.due ? `, ${s.overdue ? "was due" : "due"} ${shortDay(s.due)}` : ""}`;
+  return `${money(s.remaining)} ${s.due ? `${s.overdue ? "was due" : "due"} ${shortDay(s.due)}` : `left from the ${shortDay(s.close!)} bill`}`;
 }
 
 /** A typed amount, with a comma accepted as the decimal point. */

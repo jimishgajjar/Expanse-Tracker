@@ -7,7 +7,7 @@ import { useApp } from "@/lib/store";
 import { bindApi } from "@/lib/api";
 import { dueLine, owedWord, refreshCards, shortDay, useCards } from "@/lib/cards";
 import { Button, Card as Panel, DeepPanel, Empty, IconButton, Loading, Progress, ScreenHeader, SectionTitle } from "@/components/ui";
-import { CardFace } from "@/components/card-face";
+import { CardThumb } from "@/components/card-face";
 import { colors, kit } from "@/lib/theme";
 import type { Card } from "@/lib/types";
 
@@ -19,7 +19,11 @@ export default function Cards() {
   const { card: asked } = useLocalSearchParams<{ card?: string }>();
   const q = useCards();
   const [error, setError] = useState<string | null>(null);
-  const cards = q.data?.cards ?? [];
+  // One card at a time shows its less used actions.
+  const [more, setMore] = useState<string | null>(null);
+  // What needs paying first is first; the rest keep their own order.
+  const dueKey = (c: Card) => ((c.status.remaining ?? 0) > 0 && c.status.due) || "9999";
+  const cards = [...(q.data?.cards ?? [])].sort((a, b) => dueKey(a).localeCompare(dueKey(b)));
   const role = data?.workspaces.find((w) => w.id === data.activeWorkspaceId)?.role;
   const canEdit = role !== "viewer";
   const archived = (data?.accounts ?? []).filter((a) => a.type === "card" && a.archived);
@@ -39,6 +43,28 @@ export default function Cards() {
     if (Platform.OS === "web") { if (window.confirm(`Delete "${c.name}"? ${text}`)) void go(); return; }
     Alert.alert(`Delete "${c.name}"?`, text, [{ text: "Cancel", style: "cancel" }, { text: "Delete card", style: "destructive", onPress: () => void go() }]);
   }
+
+  const details = (c: Card) => {
+    const st = c.status;
+    if (st.minimum === null && st.interest === null && !st.cashback && st.difference !== 0) return null;
+    return (
+      <View style={{ gap: 6 }}>
+        {st.minimum !== null ? <Text style={s.soft}>Minimum payment {money.money(st.minimum)}. Paying only this leaves the rest to build interest.</Text> : null}
+        {st.interest !== null ? <Text style={s.soft}>Not paying the full amount by the due date costs about {money.money(st.interest)} a month in interest at {c.apr}%.</Text> : null}
+        {st.cashback ? <Text style={s.soft}>About {money.money(st.cashback)} cashback on purchases since the last statement.</Text> : null}
+        {st.difference === 0 ? <Text style={[s.soft, { color: colors.green }]}>Matches your {shortDay(st.close!)} bill.</Text> : null}
+      </View>
+    );
+  };
+  const rows = (c: Card): [title: string, onPress: () => void, danger?: boolean][] => [
+    // Whichever of these two already has a button is left out.
+    ...(c.status.remaining === null ? [["Add a purchase", () => router.push(`/add?account=${c.id}`)] as [string, () => void]] : []),
+    ...(c.status.close && c.status.remaining !== null ? [["Enter bill", () => router.push(`/card-bill?id=${c.id}`)] as [string, () => void]] : []),
+    ["See activity", () => router.push(`/account/${c.id}`)],
+    ["Edit card", () => router.push(`/card-form?id=${c.id}`)],
+    ["Archive card", () => void archive(c.id, true)],
+    ["Delete card", () => remove(c), true],
+  ];
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={["top"]}>
@@ -73,23 +99,21 @@ export default function Cards() {
                 return (
                   <Panel key={c.id} style={[{ gap: 14 }, asked === c.id ? { borderColor: colors.green } : {}]}>
                     {/* Tapping the card opens its purchases and payments, like tapping an account. */}
-                    <Pressable onPress={() => router.push(`/account/${c.id}`)} accessibilityRole="link" accessibilityLabel={`See activity on ${c.name}`}>
-                      <CardFace name={c.name} last4={c.last4} holder={c.holder} look={c.look} />
-                    </Pressable>
-                    <View style={{ flexDirection: "row", gap: 10 }}>
+                    <Pressable onPress={() => router.push(`/account/${c.id}`)} accessibilityRole="link" accessibilityLabel={`${c.name}, ${money.money(c.owed)} ${owedWord(c.owed)}. ${dueLine(c, money.money)}. See activity`} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+                      <CardThumb last4={c.last4} look={c.look} />
                       <View style={{ flex: 1, minWidth: 0 }}>
-                        <Text style={s.name} onPress={() => router.push(`/account/${c.id}`)} accessibilityRole="link">{c.name}</Text>
+                        <Text style={s.name}>{c.name}</Text>
                         <Text style={[s.soft, st.overdue && { color: colors.red, fontWeight: "600" }]}>{dueLine(c, money.money)}</Text>
                       </View>
                       <View style={{ alignItems: "flex-end" }}>
                         <Text style={s.owed}>{money.money(c.owed)}</Text>
                         <Text style={s.soft}>{owedWord(c.owed)}</Text>
                       </View>
-                    </View>
+                    </Pressable>
                     {st.used !== null ? (
                       <View>
                         <Progress percent={st.used} color={st.used >= 80 ? colors.red : colors.green} label={`${c.name} limit used`} />
-                        <Text style={[s.soft, { marginTop: 8 }]}>{st.used}% of {money.money(c.limit!)} used, {money.money(Math.max(0, st.available!))} available</Text>
+                        <Text style={[s.soft, { marginTop: 8 }]}>{st.used}% used, {money.money(Math.max(0, st.available!))} left</Text>
                       </View>
                     ) : null}
                     {st.difference !== null && st.difference !== 0 ? (
@@ -98,23 +122,25 @@ export default function Cards() {
                         {st.difference > 0 ? "Some purchases, interest or fees may be missing." : "A purchase may be recorded twice, or a payment or refund is missing."}
                       </Text>
                     ) : null}
-                    {st.minimum !== null ? <Text style={s.soft}>Minimum payment {money.money(st.minimum)}. Paying only this leaves the rest to build interest.</Text> : null}
-                    {st.interest !== null ? <Text style={s.soft}>Not paying the full amount by the due date costs about {money.money(st.interest)} a month in interest at {c.apr}%.</Text> : null}
-                    {st.cashback ? <Text style={s.soft}>About {money.money(st.cashback)} cashback on purchases since the last statement.</Text> : null}
-                    {st.difference === 0 ? <Text style={[s.soft, { color: colors.green }]}>Matches your {shortDay(st.close!)} bill.</Text> : null}
+                    {!canEdit || more === c.id ? details(c) : null}
                     {canEdit ? (
                       <>
                         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-                          <Button small title="Pay card" onPress={() => router.push(`/card-pay?id=${c.id}`)} accessibilityLabel={`Pay ${c.name}`} style={{ flexGrow: 1, flexBasis: 98 }} />
-                          <Button small kind="soft" title="Purchase" onPress={() => router.push(`/add?account=${c.id}`)} accessibilityLabel={`Add a purchase on ${c.name}`} style={{ flexGrow: 1, flexBasis: 98 }} />
-                          {st.close ? <Button small kind="soft" title="Enter bill" onPress={() => router.push(`/card-bill?id=${c.id}`)} accessibilityLabel={`Enter the bill for ${c.name}`} style={{ flexGrow: 1, flexBasis: 98 }} /> : null}
+                          <Button small kind={(st.remaining ?? 0) > 0 ? undefined : "soft"} title="Pay card" onPress={() => router.push(`/card-pay?id=${c.id}`)} accessibilityLabel={`Pay ${c.name}`} style={{ flexGrow: 1, flexBasis: 98 }} />
+                          {st.remaining === null
+                            ? <Button small kind="soft" title={st.close ? "Enter bill" : "Add bill dates"} onPress={() => router.push(st.close ? `/card-bill?id=${c.id}` : `/card-form?id=${c.id}`)} accessibilityLabel={`${st.close ? "Enter the bill" : "Add bill dates"} for ${c.name}`} style={{ flexGrow: 1, flexBasis: 98 }} />
+                            : <Button small kind="soft" title="Purchase" onPress={() => router.push(`/add?account=${c.id}`)} accessibilityLabel={`Add a purchase on ${c.name}`} style={{ flexGrow: 1, flexBasis: 98 }} />}
+                          <Button small kind="soft" title={more === c.id ? "Less" : "More"} onPress={() => setMore(more === c.id ? null : c.id)} accessibilityLabel={`${more === c.id ? "Fewer" : "More"} actions for ${c.name}`} />
                         </View>
-                        <View style={s.links}>
-                          <Pressable onPress={() => router.push(`/card-form?id=${c.id}`)} hitSlop={8} style={s.linkTap}><Text style={s.link}>Edit</Text></Pressable>
-                          <Pressable onPress={() => router.push(`/account/${c.id}`)} hitSlop={8} style={s.linkTap}><Text style={s.link}>All activity</Text></Pressable>
-                          <Pressable onPress={() => void archive(c.id, true)} hitSlop={8} style={s.linkTap}><Text style={s.link}>Archive</Text></Pressable>
-                          <Pressable onPress={() => remove(c)} hitSlop={8} style={s.linkTap} accessibilityLabel={`Delete ${c.name}`}><Text style={[s.link, { color: colors.red }]}>Delete</Text></Pressable>
-                        </View>
+                        {more === c.id ? (
+                          <View>
+                            {rows(c).map(([title, onPress, danger], i) => (
+                              <Pressable key={title} onPress={onPress} accessibilityRole="button" accessibilityLabel={`${title}, ${c.name}`} style={[s.option, i > 0 && kit.divider]}>
+                                <Text style={[s.optionText, danger && { color: colors.red }]}>{title}</Text>
+                              </Pressable>
+                            ))}
+                          </View>
+                        ) : null}
                       </>
                     ) : null}
                   </Panel>
@@ -157,7 +183,8 @@ const s = StyleSheet.create({
   soft: { fontSize: 14, color: colors.inkSoft, lineHeight: 20 },
   owed: { fontSize: 20, fontWeight: "600", letterSpacing: -0.4, color: colors.ink, fontVariant: ["tabular-nums"] },
   note: { fontSize: 14, color: colors.ink, backgroundColor: colors.cardAlt, borderRadius: 14, padding: 12, lineHeight: 20 },
-  links: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 4 },
+  option: { minHeight: 48, justifyContent: "center" },
+  optionText: { fontSize: 16, fontWeight: "500", color: colors.ink },
   linkTap: { minHeight: 40, justifyContent: "center" },
   link: { color: colors.green, fontSize: 14, fontWeight: "600" },
   archived: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingVertical: 10 },

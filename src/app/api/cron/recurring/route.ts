@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { processAllRecurring } from "@/lib/queries";
-import { checkBudgetAlerts, sendCardReminders, sendMonthlyDigests } from "@/lib/cron-tasks";
+import { checkBudgetAlerts, sendCardReminders, sendMonthlyDigests, sendPaydayNotices } from "@/lib/cron-tasks";
 import { runNeonBackup, type BackupResult } from "@/lib/neon-backup";
 import { getDb } from "@/lib/db";
 import { gmailConfigured } from "@/lib/gmail/google";
@@ -38,6 +38,8 @@ export async function GET(req: Request) {
   const budgetAlerts = await step("budgets", "Budget alerts", () => checkBudgetAlerts(), 0);
   const moneyOk = checks.every((c) => c.ok);
   const cardReminders = await step("cards", "Card reminders", () => sendCardReminders(), 0);
+  // After repeating entries, so pay that was just posted is seen.
+  const paydays = await step("payday", "Payday notices", () => sendPaydayNotices(), 0);
   // Before Gmail, which can be slow, so a restore point is always made.
   const backup = await runNeonBackup().catch((): BackupResult => ({ status: "error", error: "Backup failed" }));
   if (backup.status === "error") console.error("Daily Neon restore point failed", backup.error);
@@ -62,5 +64,5 @@ export async function GET(req: Request) {
   }
   const failed = checks.filter((c) => !c.ok).map((c) => c.key);
   if (!moneyOk) return NextResponse.json({ ok: false, error: "Scheduled processing failed. Retry the job.", failed }, { status: 500 });
-  return NextResponse.json({ ok: true, created, digests, budgetAlerts, cardReminders, cardEmails, backup, failed });
+  return NextResponse.json({ ok: true, created, digests, budgetAlerts, cardReminders, paydays, cardEmails, backup, failed });
 }

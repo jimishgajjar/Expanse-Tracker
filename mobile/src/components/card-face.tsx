@@ -34,7 +34,19 @@ export function CardFace({ name, last4, holder, look, small = false }: {
   );
 }
 
+/** The same card at list size: enough to recognise it by colour and last digits. */
+export function CardThumb({ last4, look }: { last4: string | null; look: CardLook | undefined }) {
+  return (
+    <View style={[s.thumb, { backgroundColor: look?.ground ?? "#0c4634" }]}>
+      <Guilloche color="#ffffff" opacity={0.14} style={s.lines} />
+      <View style={[s.chip, { width: 17, height: 13, borderRadius: 3 }]} />
+      <Text style={[s.text, { fontSize: 11, fontWeight: "600", fontVariant: ["tabular-nums"] }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>{last4 ? `•• ${last4}` : "••••"}</Text>
+    </View>
+  );
+}
+
 const s = StyleSheet.create({
+  thumb: { width: 76, aspectRatio: 1.586, borderRadius: 10, padding: 7, justifyContent: "space-between", overflow: "hidden", borderWidth: 1, borderColor: "rgba(255,255,255,0.2)" },
   face: { width: "100%", maxWidth: 340, aspectRatio: 1.586, justifyContent: "space-between", overflow: "hidden", borderWidth: 1, borderColor: "rgba(255,255,255,0.2)" },
   lines: { position: "absolute", left: 0, right: 0, top: "22%", height: "62%" },
   row: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 10 },

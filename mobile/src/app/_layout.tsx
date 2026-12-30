@@ -48,6 +48,7 @@ function Root() {
       else if (!tab) router.navigate("/home");
       else if (tab==="transactions" && !url.searchParams.has("thread")) router.navigate("/activity");
       else if (tab==="cards") router.navigate("/cards");
+      else if (tab==="goals") router.navigate("/goals");
       else if (tab==="analytics") {
         const date=url.searchParams.get("date");
         if(date) usePeriod.getState().openMonth(date);

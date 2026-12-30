@@ -8,7 +8,7 @@ const mock = vi.hoisted(() => ({ db: null as unknown as AppDb, mail: vi.fn(), re
 vi.mock("../db", () => ({ getDb: async () => mock.db }));
 vi.mock("../email", () => ({ emailConfigured: () => true, sendEmail: mock.mail }));
 vi.mock("../queries", () => ({ processAllRecurring: mock.recurring }));
-vi.mock("../cron-tasks", () => ({ checkBudgetAlerts: async () => 1, sendCardReminders: async () => 2, sendMonthlyDigests: async () => 3 }));
+vi.mock("../cron-tasks", () => ({ checkBudgetAlerts: async () => 1, sendCardReminders: async () => 2, sendMonthlyDigests: async () => 3, sendPaydayNotices: async () => 4 }));
 vi.mock("../neon-backup", () => ({ runNeonBackup: mock.backup }));
 vi.mock("../gmail/google", async (real) => ({ ...(await real<object>()), gmailConfigured: () => mock.gmail }));
 vi.mock("../gmail/inbox", () => ({ syncEveryone: mock.sync }));

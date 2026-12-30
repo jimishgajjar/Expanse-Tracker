@@ -5,17 +5,18 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { format, parseISO } from "date-fns";
 import { toast } from "sonner";
-import { Archive, ArchiveRestore, History, Plus, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, ChevronDown, ChevronRight, FileText, History, Pencil, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { DateField } from "@/components/date-field";
 import { CardDue, CardExtras, CardLimit, owedWord } from "./card-details";
-import { CardFace } from "./card-face";
+import { CardFace, CardThumb } from "./card-face";
 import { MoreActions } from "./more-actions";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "./ui/dialog";
 import { DropdownMenuItem, DropdownMenuSeparator } from "./ui/dropdown-menu";
 import { FormError } from "./form-error";
-import { ManagerPage, PanelCreate } from "./manager-panel";
+import { ManagerPage } from "./manager-panel";
 import { ToolEmpty, ToolPage, ToolSection, ToolSummary } from "./tool-page";
 import { TransactionDialog } from "./transaction-dialog";
 import { useFormat, useSettings } from "./settings-provider";
@@ -37,6 +38,7 @@ export function CardsPage({ accounts, archived, categories, canEdit }: { account
   const [data, setData] = useState<{ cards: CardRow[]; imports: boolean } | null>(null);
   const [error, setError] = useState("");
   const [version, setVersion] = useState(0);
+  const [adding, setAdding] = useState(false);
   const today = todayISO();
 
   // Accounts change after any entry or transfer, so the cards are read again with them.
@@ -62,7 +64,9 @@ export function CardsPage({ accounts, archived, categories, canEdit }: { account
   );
 
   const { cards, imports } = data;
-  const status = cards.map((c) => ({ c, s: cardStatus(c, today) }));
+  // What needs paying first is first; the rest keep their own order.
+  const dueKey = ({ s }: { s: ReturnType<typeof cardStatus> }) => ((s.remaining ?? 0) > 0 && s.due) || "9999";
+  const status = cards.map((c) => ({ c, s: cardStatus(c, today) })).sort((a, b) => dueKey(a).localeCompare(dueKey(b)));
   const owed = cards.reduce((t, c) => t + Math.max(0, c.owed), 0);
   const waiting = status.filter(({ s }) => (s.remaining ?? 0) > 0);
   const next = waiting.filter(({ s }) => s.due).sort((a, b) => a.s.due!.localeCompare(b.s.due!))[0];
@@ -86,13 +90,28 @@ export function CardsPage({ accounts, archived, categories, canEdit }: { account
           main={cards.length === 0 ? (
             <ToolEmpty title="No credit cards yet">
               {canEdit ? "Add each card you use and what you owe on it now. Purchases then count on the day you make them, and paying the bill is never counted as spending twice." : "Someone who can edit this tracker can add cards here."}
+              {canEdit && <Button className="mt-4 !h-11 sm:!h-9" onClick={() => setAdding(true)}><Plus className="size-4" /> Add a card</Button>}
             </ToolEmpty>
           ) : (
-            <ToolSection title={`Cards (${cards.length})`}>
-              {cards.map((c) => <Card key={c.id} card={c} today={today} canEdit={canEdit} from={fromAccounts} accounts={accounts} categories={categories} onChange={changed} />)}
-            </ToolSection>
+            <section className="min-w-0">
+              <div className="mb-2 flex items-center justify-between gap-3 px-1">
+                <h2 className="text-sm font-semibold">Your cards</h2>
+                {canEdit && <Button size="sm" variant="outline" className="!h-11 sm:!h-9" onClick={() => setAdding(true)}><Plus className="size-3.5" /> Add a card</Button>}
+              </div>
+              <div className="divide-y divide-border overflow-hidden rounded-[20px] border border-[var(--panel-edge)] bg-card">
+                {status.map(({ c }) => <Card key={c.id} card={c} today={today} canEdit={canEdit} from={fromAccounts} accounts={accounts} categories={categories} onChange={changed} />)}
+              </div>
+            </section>
           )}
-          after={archived.length > 0 && (
+          after={<>
+            {canEdit && cards.length > 0 && (
+              <ToolSection title="Less typing">
+                <Shortcut href="/?tab=settings" title="Bill reminders">After each statement day, before the due date, and if a payment is late</Shortcut>
+                <Shortcut href="/email-inbox" title="Read card emails from Gmail">Purchases, payments and new bills, added when you approve them</Shortcut>
+                {imports && <Shortcut href="/imports" title="Import a card statement">Fill in purchases you missed</Shortcut>}
+              </ToolSection>
+            )}
+            {archived.length > 0 && (
             <ToolSection title={`Archived cards (${archived.length})`}>
               {archived.map((a) => (
                 <div key={a.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-5">
@@ -102,30 +121,45 @@ export function CardsPage({ accounts, archived, categories, canEdit }: { account
                 </div>
               ))}
             </ToolSection>
-          )}
-          aside={canEdit && <>
-            <PanelCreate title="Add a card" defaultOpen={cards.length === 0}><AddCard onDone={changed} /></PanelCreate>
-            {cards.length > 0 && (
-              <p className="rounded-xl border border-border p-4 text-xs leading-relaxed text-muted-foreground">
-                You&apos;re reminded to enter each new bill the day after the statement day, then 3 days before it is due, on the due day, and once if it is late. This needs the card&apos;s statement day, and <Link href="/?tab=settings" className="text-link">Upcoming bills, card payments and income</Link> turned on in Settings.
-              </p>
-            )}
-            {cards.length > 0 && (
-              <p className="rounded-xl border border-border p-4 text-xs leading-relaxed text-muted-foreground">
-                Does your bank email you about purchases, payments and new bills? <Link href="/email-inbox" className="text-link">Read card emails from Gmail</Link> and approve each one, instead of typing it in.
-              </p>
-            )}
-            {imports && cards.length > 0 && (
-              <p className="rounded-xl border border-border p-4 text-xs leading-relaxed text-muted-foreground">
-                Missed a few purchases? <Link href="/imports" className="text-link">Import a card statement</Link> and tick the credit card option. Skip the rows that are your own bill payments.
-              </p>
             )}
           </>}
         />
       </div>
+      <FormDialog open={adding} onOpenChange={setAdding} title="Add a card" description="Only the name and what you owe today are needed. You can fill in the rest later.">
+        <AddCard onDone={() => { setAdding(false); changed(); }} />
+      </FormDialog>
     </ManagerPage>
   );
 }
+
+/** A link to a tool that saves entering things by hand. */
+function Shortcut({ href, title, children }: { href: string; title: string; children: ReactNode }) {
+  return (
+    <Link href={href} className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand sm:px-5">
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-medium">{title}</span>
+        <span className="block text-xs text-muted-foreground">{children}</span>
+      </span>
+      <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+    </Link>
+  );
+}
+
+function FormDialog({ open, onOpenChange, title, description, children }: { open: boolean; onOpenChange: (open: boolean) => void; title: string; description: ReactNode; children: ReactNode }) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="form-dialog sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
+        </DialogHeader>
+        {children}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+type Panel = "pay" | "statement" | "edit" | "purchase";
 
 function Card({ card: c, today, canEdit, from, accounts, categories, onChange }: {
   card: CardRow; today: string; canEdit: boolean; from: AccountDTO[]; accounts: AccountDTO[]; categories: CategoryDTO[]; onChange: () => void;
@@ -134,65 +168,71 @@ function Card({ card: c, today, canEdit, from, accounts, categories, onChange }:
   // "Pay" on Overview opens this card with its payment form ready.
   const params = useSearchParams();
   const asked = params.get("card") === c.id;
-  const [panel, setPanel] = useState<"pay" | "statement" | "edit" | null>(asked && canEdit ? (params.get("pay") ? "pay" : params.get("bill") ? "statement" : null) : null);
+  const [panel, setPanel] = useState<Panel | null>(asked && canEdit ? (params.get("pay") ? "pay" : params.get("bill") ? "statement" : null) : null);
   const ref = useRef<HTMLElement>(null);
   useEffect(() => { if (asked) ref.current?.scrollIntoView({ block: "center" }); }, [asked]);
   const { manage } = useManage(onChange);
   const s = cardStatus(c, today);
-  const toggle = (p: "pay" | "statement" | "edit") => setPanel((now) => (now === p ? null : p));
+  const show = (p: Panel) => ({ open: panel === p, onOpenChange: (open: boolean) => setPanel(open ? p : null) });
   const done = () => { setPanel(null); onChange(); };
   const activity = `/accounts/${c.id}`;
+  const next = !canEdit || s.remaining !== null ? null : s.close ? { panel: "statement" as const, label: "Enter bill" } : { panel: "edit" as const, label: "Add bill dates" };
   return (
-    <article ref={ref} className="space-y-4 px-4 py-5 sm:px-5" aria-label={c.name}>
-      <div className="grid gap-4 md:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] md:gap-5">
-      {/* Selecting a card opens its purchases and payments, the same page other accounts open. */}
-      <Link href={activity} aria-label={`See activity on ${c.name}`} className="block max-w-80 self-start rounded-[14px] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
-        <CardFace card={c} />
-      </Link>
-      <div className="min-w-0 space-y-3">
-      <div className="flex items-start gap-3">
-        <div className="min-w-0 flex-1">
-          <h3 className="break-words text-sm font-semibold"><Link href={activity} className="hover:underline">{c.name}</Link></h3>
+    <article ref={ref} className="px-4 py-4 sm:px-5" aria-label={c.name}>
+      <div className="grid grid-cols-[4.5rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-3 sm:grid-cols-[7rem_minmax(0,1fr)_auto_auto] sm:gap-x-5 lg:grid-cols-[7rem_minmax(0,1.3fr)_minmax(9rem,1fr)_9rem_auto]">
+        {/* Selecting a card opens its purchases and payments, the same page other accounts open. */}
+        <Link href={activity} tabIndex={-1} aria-hidden className="block rounded-[10px] transition-opacity hover:opacity-90"><CardThumb card={c} /></Link>
+        <div className="min-w-0">
+          <h3 className="break-words text-sm font-semibold sm:text-base"><Link href={activity} className="hover:underline focus-visible:outline-2 focus-visible:outline-brand">{c.name}</Link></h3>
           <CardDue card={c} status={s} />
+          {next && <button type="button" onClick={() => setPanel(next.panel)} className="text-link -my-2 min-h-11 text-xs sm:my-0 sm:min-h-0">{next.label}</button>}
         </div>
-        <div className="shrink-0 text-right">
-          <p className="amount text-base font-semibold">{money(Math.abs(c.owed))}</p>
+        <div className="col-span-3 max-lg:empty:hidden sm:col-span-4 sm:row-start-2 lg:col-span-1 lg:row-start-auto"><CardLimit card={c} status={s} /></div>
+        <div className="text-right max-sm:col-start-3 max-sm:row-start-1">
+          <p className="amount text-base font-semibold sm:text-lg">{money(Math.abs(c.owed))}</p>
           <p className="text-xs text-muted-foreground">{owedWord(c.owed)}</p>
         </div>
-        {canEdit && <MoreActions label={`More actions for ${c.name}`}>
-            <DropdownMenuItem onClick={() => manage(setAccountArchived(c.id, true), "Card archived")}><Archive /> Archive card</DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <ConfirmDialog
-              trigger={<DropdownMenuItem variant="destructive" closeOnClick={false} nativeButton render={<button type="button" />}><Trash2 /> Delete card</DropdownMenuItem>}
-              title={`Delete "${c.name}"?`}
-              description="Every purchase and payment on this card will be deleted too. This can't be undone. Archive it instead to keep the history."
-              onConfirm={() => manage(deleteAccount(c.id), "Card deleted")}
-            />
-        </MoreActions>}
+        {canEdit && (
+          <div className="flex items-center gap-1 max-sm:col-span-3 max-sm:justify-between">
+            <Button size="sm" variant={(s.remaining ?? 0) > 0 ? "default" : "outline"} className="!h-11 max-sm:flex-1 sm:!h-9" aria-label={`Pay ${c.name}`} onClick={() => setPanel("pay")}>Pay card</Button>
+            <MoreActions label={`More actions for ${c.name}`}>
+              <DropdownMenuItem onClick={() => setPanel("purchase")}><ShoppingBag /> Add a purchase</DropdownMenuItem>
+              {s.close && <DropdownMenuItem onClick={() => setPanel("statement")}><FileText /> Enter bill</DropdownMenuItem>}
+              <DropdownMenuItem render={<Link href={activity} />}><History /> See activity</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setPanel("edit")}><Pencil /> Edit card</DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => manage(setAccountArchived(c.id, true), "Card archived")}><Archive /> Archive card</DropdownMenuItem>
+              <ConfirmDialog
+                trigger={<DropdownMenuItem variant="destructive" closeOnClick={false} nativeButton render={<button type="button" className="w-full" />}><Trash2 /> Delete card</DropdownMenuItem>}
+                title={`Delete "${c.name}"?`}
+                description="Every purchase and payment on this card will be deleted too. This can't be undone. Archive it instead to keep the history."
+                onConfirm={() => manage(deleteAccount(c.id), "Card deleted")}
+              />
+            </MoreActions>
+          </div>
+        )}
       </div>
-      <CardLimit card={c} status={s} />
       {s.difference !== null && s.difference !== 0 && (
-        <p className="rounded-lg bg-muted/60 p-2.5 text-xs">
-          Your {day(s.close!)} statement is {money(Math.abs(s.difference))} {s.difference > 0 ? "more" : "less"} than what is recorded here.{" "}
+        <p className="mt-3 rounded-lg bg-muted/60 p-2.5 text-xs">
+          Your {day(s.close!)} bill is {money(Math.abs(s.difference))} {s.difference > 0 ? "more" : "less"} than what is recorded here.{" "}
           {s.difference > 0 ? "Some purchases, interest or fees may be missing." : "A purchase may be recorded twice, or a payment or refund is missing."}
         </p>
       )}
-      <CardExtras card={c} status={s} />
-      {s.difference === 0 && <p className="text-xs text-positive">Matches your {day(s.close!)} statement.</p>}
-      <div className="flex flex-wrap items-center gap-2 [&_button]:!h-11 sm:[&_button]:!h-9">
-        {canEdit && <>
-          <Button size="sm" aria-expanded={panel === "pay"} onClick={() => toggle("pay")}>Pay card</Button>
-          <TransactionDialog accounts={accounts} categories={categories} defaultAccountId={c.id} trigger={<Button size="sm" variant="outline"><Plus className="size-3.5" /> Purchase</Button>} />
-          {s.close && <Button size="sm" variant="outline" aria-expanded={panel === "statement"} onClick={() => toggle("statement")}>Enter bill</Button>}
-          <Button size="sm" variant="ghost" aria-expanded={panel === "edit"} onClick={() => toggle("edit")}>Edit</Button>
-        </>}
-        <Link href={activity} className="inline-flex h-11 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-brand sm:h-9"><History className="size-3.5" /> Activity</Link>
-      </div>
-      </div>
-      </div>
-      {panel === "pay" && <Pay card={c} due={s.remaining} from={from} today={today} onDone={done} />}
-      {panel === "statement" && s.close && <Statement card={c} close={s.close} due={s.due} onDone={done} />}
-      {panel === "edit" && <EditCard card={c} onDone={done} />}
+      {!canEdit && <div className="mt-3 empty:hidden"><CardExtras card={c} status={s} /></div>}
+      <FormDialog {...show("pay")} title={`Pay ${c.name}`} description="Records a payment you made. It doesn't move real money, and it isn't counted as spending.">
+        <CardExtras card={c} status={s} />
+        <Pay card={c} due={s.remaining} from={from} today={today} onDone={done} />
+      </FormDialog>
+      {s.close && (
+        <FormDialog {...show("statement")} title={`${c.name} bill`} description="You're reminded before the due date. The total is compared with what is recorded here; no entry or balance changes.">
+          {s.difference === 0 && <p className="text-xs text-positive">Matches what is recorded here.</p>}
+          <Statement card={c} close={s.close} due={s.due} onDone={done} />
+        </FormDialog>
+      )}
+      <FormDialog {...show("edit")} title={`Edit ${c.name}`} description="Changing these details never changes what you owe.">
+        <EditCard card={c} onDone={done} />
+      </FormDialog>
+      {panel === "purchase" && <TransactionDialog accounts={accounts} categories={categories} defaultAccountId={c.id} {...show("purchase")} />}
     </article>
   );
 }
@@ -241,7 +281,7 @@ function Pay({ card, due, from, today, onDone }: { card: CardRow; due: number | 
     save(() => recordCardPayment({ id, card: card.id, from: account, amount: Number(amount), date }), "Payment recorded as a transfer", onDone);
   }
   return (
-    <form onSubmit={submit} className="grid gap-3 rounded-xl border border-border p-3 sm:grid-cols-[1fr_1.2fr_1.3fr]">
+    <form onSubmit={submit} className="grid gap-4">
       <label className="grid content-start gap-1.5 text-xs font-medium">Amount
         <Input type="number" inputMode="decimal" min="0.01" step="0.01" required value={amount} onChange={(e) => setAmount(e.target.value)} />
       </label>
@@ -252,13 +292,12 @@ function Pay({ card, due, from, today, onDone }: { card: CardRow; due: number | 
         </select>
       </label>
       <div className="grid content-start gap-1.5 text-xs font-medium">Date<DateField value={date} onChange={setDate} aria-label="Payment date" /></div>
-      <p className="text-xs text-muted-foreground sm:col-span-3">
-        This records a payment you made. It doesn&apos;t move real money, and it isn&apos;t counted as spending.
+      <p className="text-xs text-muted-foreground empty:hidden">
         {Number(amount) > Math.max(0, card.owed) && ` It is more than the ${money(Math.max(0, card.owed))} recorded as owed.`}
         {source && Number(amount) > source.balance && ` It is more than the ${balanceMoney(source.balance)} in ${source.name}.`}
       </p>
-      <div className="sm:col-span-3"><FormError>{error}</FormError></div>
-      <Button type="submit" size="sm" className="justify-self-start" disabled={pending || !account || !(Number(amount) > 0)}>{pending ? "Saving…" : "Record payment"}</Button>
+      <FormError>{error}</FormError>
+      <Button type="submit" className="!h-11 w-full" disabled={pending || !account || !(Number(amount) > 0)}>{pending ? "Saving…" : "Record payment"}</Button>
     </form>
   );
 }
@@ -269,8 +308,8 @@ function Statement({ card, close, due: usual, onDone }: { card: CardRow; close: 
   const [due, setDue] = useState(usual ?? "");
   const [minimum, setMinimum] = useState(card.statementDate === close && card.statementMinimum !== null ? String(card.statementMinimum) : "");
   return (
-    <form onSubmit={(e) => { e.preventDefault(); save(() => enterStatement({ id: card.id, date: close, amount: Number(amount), due: due || null, minimum: optional(minimum) }), "Bill saved", onDone); }} className="space-y-3 rounded-xl border border-border p-3">
-      <div className="grid gap-3 sm:grid-cols-3">
+    <form onSubmit={(e) => { e.preventDefault(); save(() => enterStatement({ id: card.id, date: close, amount: Number(amount), due: due || null, minimum: optional(minimum) }), "Bill saved", onDone); }} className="space-y-4">
+      <div className="grid gap-4">
         <label className="grid content-start gap-1.5 text-xs font-medium">Total on the {day(close)} bill
           <Input type="number" inputMode="decimal" step="0.01" required value={amount} onChange={(e) => setAmount(e.target.value)} />
         </label>
@@ -279,9 +318,8 @@ function Statement({ card, close, due: usual, onDone }: { card: CardRow; close: 
           <Input type="number" inputMode="decimal" min="0" step="0.01" placeholder="Optional" value={minimum} onChange={(e) => setMinimum(e.target.value)} />
         </label>
       </div>
-      <p className="text-xs text-muted-foreground">You&apos;re reminded before this due date. The total is compared with what is recorded here; no entry or balance changes.</p>
       <FormError>{error}</FormError>
-      <Button type="submit" size="sm" disabled={pending || amount.trim() === ""}>{pending ? "Saving…" : "Save bill"}</Button>
+      <Button type="submit" className="!h-11 w-full" disabled={pending || amount.trim() === ""}>{pending ? "Saving…" : "Save bill"}</Button>
     </form>
   );
 }
@@ -295,12 +333,32 @@ function CardFields({ f, set, children }: { f: Fields; set: (patch: Partial<Fiel
   const { country } = useSettings();
   return (
     <>
-      <CardFace card={{ ...f, last4: f.last4 || null }} />
+      <div className="mx-auto w-full max-w-60"><CardFace small card={{ ...f, last4: f.last4 || null }} /></div>
       <label className="grid gap-1.5 text-xs font-medium">Card name
         <Input value={f.name} maxLength={60} required placeholder={cardExample(country)} onChange={(e) => set({ name: e.target.value })} />
       </label>
       {children}
       <div className="grid grid-cols-2 gap-3">
+        <label className="grid content-start gap-1.5 text-xs font-medium">Statement day
+          <Input type="number" inputMode="numeric" min="1" max="31" placeholder="1 to 31" value={f.statementDay} onChange={(e) => set({ statementDay: e.target.value })} />
+        </label>
+        <label className="grid content-start gap-1.5 text-xs font-medium">Due day
+          <Input type="number" inputMode="numeric" min="1" max="31" placeholder="1 to 31" value={f.dueDay} onChange={(e) => set({ dueDay: e.target.value })} />
+        </label>
+        <label className="grid content-start gap-1.5 text-xs font-medium">Credit limit
+          <Input type="number" inputMode="decimal" min="0.01" step="0.01" placeholder="Optional" value={f.limit} onChange={(e) => set({ limit: e.target.value })} />
+        </label>
+        <label className="grid content-start gap-1.5 text-xs font-medium">Last 4 digits
+          <Input inputMode="numeric" autoComplete="off" maxLength={4} placeholder="Optional" value={f.last4} onChange={(e) => set({ last4: e.target.value.replace(/\D/g, "") })} />
+        </label>
+      </div>
+      {/* A wrong value in here must open the section, or the browser can't show which field it is. */}
+      <details className="group/more rounded-xl border border-border" onInvalidCapture={(e) => { e.currentTarget.open = true; }}>
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl px-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
+          More details <span className="text-xs font-normal text-muted-foreground">bank, interest, cashback</span>
+          <ChevronDown className="ml-auto size-4 transition-transform group-open/more:rotate-180" aria-hidden />
+        </summary>
+        <div className="grid grid-cols-2 gap-3 border-t border-border p-3">
         <label className="grid content-start gap-1.5 text-xs font-medium">Bank
           <Input value={f.bank} maxLength={40} list={banks} autoComplete="off" placeholder="From the name" onChange={(e) => set({ bank: e.target.value })} />
           <datalist id={banks}>{bankNames(country).map((b) => <option key={b} value={b} />)}</datalist>
@@ -314,25 +372,14 @@ function CardFields({ f, set, children }: { f: Fields; set: (patch: Partial<Fiel
         <label className="col-span-2 grid content-start gap-1.5 text-xs font-medium">Name on card
           <Input value={f.holder} maxLength={40} autoComplete="off" placeholder="Optional" onChange={(e) => set({ holder: e.target.value })} />
         </label>
-        <label className="grid content-start gap-1.5 text-xs font-medium">Statement day
-          <Input type="number" inputMode="numeric" min="1" max="31" placeholder="1 to 31" value={f.statementDay} onChange={(e) => set({ statementDay: e.target.value })} />
-        </label>
-        <label className="grid content-start gap-1.5 text-xs font-medium">Due day
-          <Input type="number" inputMode="numeric" min="1" max="31" placeholder="1 to 31" value={f.dueDay} onChange={(e) => set({ dueDay: e.target.value })} />
-        </label>
-        <label className="grid content-start gap-1.5 text-xs font-medium">Credit limit
-          <Input type="number" inputMode="decimal" min="0.01" step="0.01" placeholder="Optional" value={f.limit} onChange={(e) => set({ limit: e.target.value })} />
-        </label>
-        <label className="grid content-start gap-1.5 text-xs font-medium">Last 4 digits
-          <Input inputMode="numeric" autoComplete="off" maxLength={4} placeholder="Optional" value={f.last4} onChange={(e) => set({ last4: e.target.value.replace(/\D/g, "") })} />
-        </label>
         <label className="grid content-start gap-1.5 text-xs font-medium">Interest rate, % a year
           <Input type="number" inputMode="decimal" min="0" max="100" step="0.01" placeholder="Optional" value={f.apr} onChange={(e) => set({ apr: e.target.value })} />
         </label>
         <label className="grid content-start gap-1.5 text-xs font-medium">Cashback, %
           <Input type="number" inputMode="decimal" min="0" max="100" step="0.01" placeholder="Optional" value={f.cashbackRate} onChange={(e) => set({ cashbackRate: e.target.value })} />
         </label>
-      </div>
+        </div>
+      </details>
     </>
   );
 }
@@ -349,7 +396,7 @@ function AddCard({ onDone }: { onDone: () => void }) {
     save(() => addCard({ ...payload(f), id: request, owed: Number(owed) }), "Card added", () => { setF(blank); setOwed(""); id.current = null; onDone(); });
   }
   return (
-    <form onSubmit={submit} className="space-y-4 rounded-xl border bg-card p-4">
+    <form onSubmit={submit} className="space-y-4">
       <CardFields f={f} set={(p) => setF((s) => ({ ...s, ...p }))}>
         <label className="grid gap-1.5 text-xs font-medium">Owed today
           <Input type="number" inputMode="decimal" step="0.01" required placeholder="0.00" value={owed} onChange={(e) => setOwed(e.target.value)} />
@@ -359,7 +406,7 @@ function AddCard({ onDone }: { onDone: () => void }) {
         Record purchases from today on. Anything bought earlier is already in &ldquo;Owed today&rdquo;, and it lowers your total balance because it is money you owe.
       </p>
       <FormError>{error}</FormError>
-      <Button type="submit" size="sm" className="w-full" disabled={pending}><Plus className="size-4" /> {pending ? "Adding…" : "Add card"}</Button>
+      <Button type="submit" className="!h-11 w-full" disabled={pending}>{pending ? "Adding…" : "Add card"}</Button>
     </form>
   );
 }
@@ -369,10 +416,10 @@ function EditCard({ card, onDone }: { card: CardRow; onDone: () => void }) {
   const show = (n: number | null) => (n === null ? "" : String(n));
   const [f, setF] = useState<Fields>({ apr: show(card.apr), cashbackRate: show(card.cashbackRate), bank: card.bank ?? "", network: card.network ?? "", holder: card.holder ?? "", name: card.name, last4: card.last4 ?? "", limit: show(card.limit), statementDay: show(card.statementDay), dueDay: show(card.dueDay) });
   return (
-    <form onSubmit={(e) => { e.preventDefault(); save(() => editCard(card.id, payload(f)), "Card updated", onDone); }} className="space-y-4 rounded-xl border border-border p-3">
+    <form onSubmit={(e) => { e.preventDefault(); save(() => editCard(card.id, payload(f)), "Card updated", onDone); }} className="space-y-4">
       <CardFields f={f} set={(p) => setF((s) => ({ ...s, ...p }))} />
       <FormError>{error}</FormError>
-      <Button type="submit" size="sm" disabled={pending}>{pending ? "Saving…" : "Save card"}</Button>
+      <Button type="submit" className="!h-11 w-full" disabled={pending}>{pending ? "Saving…" : "Save card"}</Button>
     </form>
   );
 }

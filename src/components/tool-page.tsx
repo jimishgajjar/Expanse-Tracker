@@ -16,7 +16,7 @@ export function ToolPage({ summary, main, after, aside }: { summary?: ReactNode;
   return (
     <div className="space-y-6">
       {summary}
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className={cn("grid items-start gap-6", aside && "xl:grid-cols-[minmax(0,1fr)_22rem]")}>
         <div className="min-w-0 space-y-6">{main}{after}</div>
         {aside && <aside className="min-w-0 space-y-4 xl:sticky xl:top-16">{aside}</aside>}
       </div>

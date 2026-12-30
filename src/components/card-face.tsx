@@ -40,3 +40,18 @@ export function CardFace({ card, small = false }: { card: Face; small?: boolean 
     </div>
   );
 }
+
+/** The same card at list size: enough to recognise it by colour, network and last digits. */
+export function CardThumb({ card, className }: { card: Face; className?: string }) {
+  const { ground, network } = cardLook(card, useSettings().country);
+  return (
+    <div aria-hidden className={cn("relative isolate flex aspect-[1.586] flex-col justify-between overflow-hidden rounded-[10px] p-2 text-[11px] leading-none text-white ring-1 ring-inset ring-white/20", className)} style={{ background: ground }}>
+      <Guilloche className="absolute inset-x-0 top-[22%] -z-10 h-[62%] w-full text-white opacity-[0.13]" />
+      <span className="flex items-start justify-between gap-1">
+        <span className="h-3 w-4 shrink-0 rounded-[3px] bg-[#d9bd83] ring-1 ring-inset ring-[#8c6a2c]" />
+        <span className="hidden truncate font-semibold sm:inline">{network}</span>
+      </span>
+      <span className="amount whitespace-nowrap">{card.last4 ? `•• ${card.last4}` : "••••"}</span>
+    </div>
+  );
+}

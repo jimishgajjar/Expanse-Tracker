@@ -9,6 +9,10 @@ import { notifyWorkspace } from "./notify";
 import { isPersonalLedger } from "./household-access";
 import { claimCardReminders } from "./card-store";
 import { localPersonalDb } from "./local-personal-db";
+import { claimPaydayNotices, goalDigestRows, whereToCut } from "./goal-notices";
+import { getPlanningDb } from "./household-db";
+import { merchantRulesEnabled } from "./merchant-rule-feature";
+import { regionOf, todayIn } from "./regions";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 function monthRange(d: Date) {
@@ -38,7 +42,7 @@ export async function sendMonthlyDigests(now = new Date()): Promise<number> {
   const symCache = new Map<string, string>();
   let sent = 0;
 
-  const households = await db.selectDistinct({id:workspaces.id,name:workspaces.name}).from(workspaces)
+  const households = await db.selectDistinct({id:workspaces.id,name:workspaces.name,ownerId:workspaces.ownerId}).from(workspaces)
     .innerJoin(notificationPreferences,and(eq(notificationPreferences.workspaceId,workspaces.id),eq(notificationPreferences.topic,"monthly")));
   for (const ws of households) {
     if (isPersonalLedger(ws.id)) continue;
@@ -69,14 +73,27 @@ export async function sendMonthlyDigests(now = new Date()): Promise<number> {
     const ranked = [...catSpend.entries()].sort((a, b) => b[1] - a[1]);
     // The month before, for a like-for-like comparison of spending.
     const before = monthRange(subMonths(prev, 1));
-    const prevSpend = (await db.select({ amount: transactions.amount }).from(transactions)
-      .where(and(eq(transactions.workspaceId, ws.id), eq(transactions.type, "expense"), gte(transactions.date, before.start), lt(transactions.date, before.end))))
-      .reduce((sum, t) => sum + Number(t.amount), 0);
+    const earlier = await db.select({ amount: transactions.amount, categoryId: transactions.categoryId }).from(transactions)
+      .where(and(eq(transactions.workspaceId, ws.id), eq(transactions.type, "expense"), gte(transactions.date, before.start), lt(transactions.date, before.end)));
+    const prevSpend = earlier.reduce((sum, t) => sum + Number(t.amount), 0);
+    const prevCat = new Map<string, number>();
+    for (const t of earlier) if (t.categoryId) prevCat.set(t.categoryId, (prevCat.get(t.categoryId) ?? 0) + Number(t.amount));
     const change = prevSpend > 0 ? Math.round(((expense - prevSpend) / prevSpend) * 100) : null;
     const savingsRate = income > 0 ? Math.round((net / income) * 100) : null;
     const limits = await db.select({ categoryId: budgets.categoryId, amount: budgets.amount }).from(budgets).where(eq(budgets.workspaceId, ws.id));
     const over = limits.filter((b) => (catSpend.get(b.categoryId) ?? 0) > Number(b.amount));
     const biggest = txns.filter((t) => t.type === "expense").sort((a, b) => Number(b.amount) - Number(a.amount))[0];
+
+    let goalRows: Awaited<ReturnType<typeof goalDigestRows>> = [];
+    try {
+      const planning = merchantRulesEnabled() ? await getPlanningDb() : null;
+      if (planning) goalRows = await goalDigestRows(planning, { workspace: ws.id, owner: ws.ownerId, start, end, money: fmt,
+        today: todayIn(setting?.timezone ?? regionOf(setting?.country)?.timezone, now),
+        cut: whereToCut(catSpend, prevCat, new Map(limits.map((b) => [b.categoryId, Number(b.amount)])), (id) => names.get(id) ?? "A category", fmt) });
+    } catch (error) {
+      // The rest of the summary is still worth sending.
+      console.error("[digest] Goal progress left out.", error instanceof Error ? error.name : "");
+    }
 
     const url = "/?tab=analytics&range=month&date=" + start;
     const html = renderEmail({
@@ -94,6 +111,7 @@ export async function sendMonthlyDigests(now = new Date()): Promise<number> {
           ...ranked.slice(0, 3).map(([id, amount], i) => ({ label: i === 0 ? "Top categories" : "", value: `${names.get(id) ?? "Uncategorized"} · ${fmt(amount)}` })),
           ...(over.length ? [{ label: "Over budget", value: over.map((b) => `${names.get(b.categoryId) ?? "A category"} (${fmt(catSpend.get(b.categoryId) ?? 0)} of ${fmt(Number(b.amount))})`).join(", ") }] : []),
           ...(biggest ? [{ label: "Biggest expense", value: `${biggest.note || "—"} · ${fmt(Number(biggest.amount))}` }] : []),
+          ...goalRows,
         ],
       },
       cta: base ? { label: "Review this month", url: base + url } : undefined,
@@ -149,6 +167,36 @@ export async function checkBudgetAlerts(now = new Date()): Promise<number> {
     fired++;
   }
   return fired;
+}
+
+/** Tell people their pay arrived while nothing is set aside from it yet. Once per pay. */
+export async function sendPaydayNotices(now = new Date()): Promise<number> {
+  const planning = merchantRulesEnabled() ? await getPlanningDb() : null;
+  if (!planning) return 0;
+  const db = await getDb();
+  const symCache = new Map<string, string>();
+  const { notices, failed } = await claimPaydayNotices(planning, now);
+  for (const n of notices) {
+    const sym = await symbolFor(db, n.workspace, symCache);
+    const fmt = (v: number) => `${sym}${v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const goal = n.steps[0].goalName, total = fmt(n.steps.reduce((sum, s) => sum + s.suggested, 0));
+    await notifyWorkspace(n.workspace, {
+      topic: "payday",
+      title: `Pay arrived: set some aside for ${goal}?`,
+      body: `Setting aside ${total} now helps ${goal} stay on time.`,
+      heading: "Your pay arrived",
+      intro: `Setting aside ${total} now helps "${goal}" stay on time. You can change the amount. It only labels the money in your tracker; nothing moves in your bank.`,
+      detail: { amount: total, tone: "income", rows: n.steps.flatMap((s) => [
+        { label: `${s.accountName}, received ${format(parseISO(s.date), "MMM d")}`, value: fmt(s.received) },
+        { label: "Suggested to set aside", value: fmt(s.suggested) },
+      ]) },
+      ctaLabel: "Set it aside",
+      url: "/?tab=goals",
+      tag: `payday-${n.steps.map((s) => s.pay).join("-")}`,
+    });
+  }
+  if (failed) throw new Error(`Payday notices: ${failed} not checked`);
+  return notices.length;
 }
 
 /** Card reminders: enter a new bill, then pay it (3 days before it is due, on the day, and once if late). */

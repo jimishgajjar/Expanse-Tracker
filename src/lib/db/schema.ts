@@ -315,7 +315,7 @@ export const notificationPreferences = pgTable("notification_preferences", {
   primaryKey({columns:[t.workspaceId,t.userId,t.topic,t.channel]}),
   foreignKey({columns:[t.workspaceId,t.userId],foreignColumns:[workspaceMembers.workspaceId,workspaceMembers.userId]}).onDelete("cascade"),
   check("notification_household_only", sql`${t.workspaceId} NOT LIKE 'personal:%'`),
-  check("notification_topic", sql`${t.topic} IN ('upcoming','emails','posted','budget','monthly','mention')`),
+  check("notification_topic", sql`${t.topic} IN ('upcoming','payday','emails','posted','budget','monthly','mention')`),
   check("notification_channel", sql`${t.channel} IN ('email','push')`),
 ]);
 
