@@ -55,7 +55,7 @@ export function EmiFields({ values: v, set, amount, onAmount, schedule, money }:
   values: EmiValues; set: (patch: Partial<EmiValues>) => void;
   /** Null until a payment is typed; the worked out one is used until then. */
   amount: string | null; onAmount: (value: string | null, worked: number | null) => void;
-  schedule: { frequency: string; nextDate: string; accountId: string; note: string }; money: Money;
+  schedule: { frequency: string; nextDate: string; dueDay?: number | null; accountId: string; note: string }; money: Money;
 }) {
   const api = bindApi();
   const [worked, setWorked] = useState<Worked | null>(null);

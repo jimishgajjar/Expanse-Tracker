@@ -2,7 +2,7 @@ import type {HouseholdDb} from "./household-db";
 import {addDays,differenceInCalendarDays,format,parseISO} from "date-fns";
 import {z} from "zod";
 import {authorizePlanning,PlanningError,type PlanningScope} from "./monthly-planning";
-import {advanceRecurringDate} from "./recurring-date";
+import {advanceRecurringDate,dueDayOf} from "./recurring-date";
 import {moneyCents,decimalMoney} from "./statement-review";
 
 import {accountCoverage,missingMonthlyBills} from "./forecast-coverage";
@@ -11,7 +11,7 @@ import {scenarioName,scenarioForAccount,type ScenarioSetting} from "./forecast-s
 
 const options=z.object({account:z.string().min(1).max(128).nullable(),scenario:scenarioName.default("base"),includeExpectedPay:z.boolean().default(false),horizon:z.enum(["payday","30","60","90"])});
 type Entry={id:string;account:string|null;date:string;amount:string;type:"income"|"expense";note:string;category:string|null};
-type Schedule=Omit<Entry,"date">&{next:string;end:string|null;frequency:string;count:number;maximum:number|null;auto:boolean;commitment:string};
+type Schedule=Omit<Entry,"date">&{next:string;end:string|null;frequency:string;count:number;maximum:number|null;auto:boolean;commitment:string;dueDay:number|null};
 export type ForecastEvent={key:string;date:string;label:string;detail:string;href:string;source:"Ledger"|"Transfer"|"Card repayment"|"Installment"|"Expected pay"|"Schedule"|"Bill estimate"|"Spending estimate"|"Purchase scenario";cashChange:string;change:string;overlap?:boolean;matchedSchedule?:string};
 type Event=ForecastEvent;
 type PayEstimate={account:string;name:string;first:string;next:string;date:string;expected:string;recorded:string;scheduled:string;remainder:string};
@@ -105,7 +105,7 @@ export async function forecastBalances(db:HouseholdDb,scope:PlanningScope,raw:un
     const transfers=(await tx.query<{id:string;date:string;amount:string;fromId:string;toId:string;note:string}>(`SELECT id,date::text,amount::text,from_account_id AS "fromId",to_account_id AS "toId",note
       FROM transfers WHERE workspace_id=$1 AND date>$2 AND date<=$3 AND ($4::text IS NULL OR from_account_id=$4 OR to_account_id=$4)`,args)).rows;
     const schedules=(await tx.query<Schedule>(`SELECT id,account_id AS account,category_id AS category,type,amount::text,note,
-      next_date::text AS next,end_date::text AS end,frequency,occurrence_count AS count,max_occurrences AS maximum,auto_post AS auto,commitment_type AS commitment
+      next_date::text AS next,end_date::text AS end,frequency,occurrence_count AS count,max_occurrences AS maximum,auto_post AS auto,commitment_type AS commitment,due_day AS "dueDay"
       FROM recurring WHERE workspace_id=$1 AND next_date<=$2 AND (end_date IS NULL OR end_date>=$3)
       AND (max_occurrences IS NULL OR occurrence_count<max_occurrences) AND ($4::text IS NULL OR account_id=$4) ORDER BY id`,[ws,end,start,account])).rows;
     const events:Event[]=[],warnings=new Set<string>();
@@ -141,6 +141,7 @@ export async function forecastBalances(db:HouseholdDb,scope:PlanningScope,raw:un
     for(const r of schedules){
       if(!r.account||!names.has(r.account)){warnings.add("Schedules without a tracked account are excluded.");continue;}
       let date=r.next,count=r.count;
+      const dueDay=dueDayOf(r.next,r.dueDay);
       while(date<=end&&(!r.end||date<=r.end)&&(r.maximum===null||count<r.maximum)){
         if(date<=start){warnings.add("Due occurrences still on a schedule are excluded from the opening balance until recorded.");}
         else{
@@ -163,7 +164,7 @@ export async function forecastBalances(db:HouseholdDb,scope:PlanningScope,raw:un
             if(r.type==="income")scheduledIncome.push({account:r.account,date,amount:r.amount});
           }
         }
-        count++;date=advanceRecurringDate(date,r.frequency);
+        count++;date=advanceRecurringDate(date,r.frequency,dueDay);
       }
     }
     if(includeExpectedPay&&scenario==="base"){

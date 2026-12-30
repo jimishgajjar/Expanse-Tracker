@@ -1,4 +1,5 @@
-import { addDays, addMonths, addYears, differenceInCalendarDays, endOfMonth, format, parseISO } from "date-fns";
+import { differenceInCalendarDays, endOfMonth, format, parseISO } from "date-fns";
+import { advanceRecurringDate, dueDayOf } from "./recurring-date";
 import { isActive } from "./commitments";
 import type { AccountDTO, RecurringDTO } from "./queries";
 
@@ -19,8 +20,6 @@ export type SafeToSpend = {
   perDay: number;
 };
 
-const step = (d: Date, frequency: string) => (frequency === "weekly" ? addDays(d, 7) : frequency === "yearly" ? addYears(d, 1) : addMonths(d, 1));
-
 /**
  * What is left to spend before the next payday: everyday balances minus what is owed
  * on credit cards and the scheduled bills that fall due before then. `extraMonthly` lets the what-if planner add a new commitment.
@@ -35,13 +34,14 @@ export function safeToSpend(accounts: AccountDTO[], rules: RecurringDTO[], today
   const cards = accounts.filter((a) => !a.archived && a.type === "card").reduce((s, a) => s + Math.max(0, -a.balance), 0);
   let bills = 0, billCount = 0;
   for (const r of active.filter((x) => x.type === "expense")) {
-    let due = parseISO(r.nextDate);
+    let due = r.nextDate;
+    const dueDay = dueDayOf(due, r.dueDay);
     let n = r.occurrenceCount;
-    while (format(due, "yyyy-MM-dd") < payday) {
-      if (r.endDate && format(due, "yyyy-MM-dd") > r.endDate) break;
+    while (due < payday) {
+      if (r.endDate && due > r.endDate) break;
       if (r.maxOccurrences != null && n >= r.maxOccurrences) break;
-      if (format(due, "yyyy-MM-dd") >= today) { bills += r.amount; billCount += 1; }
-      due = step(due, r.frequency);
+      if (due >= today) { bills += r.amount; billCount += 1; }
+      due = advanceRecurringDate(due, r.frequency, dueDay);
       n += 1;
     }
   }

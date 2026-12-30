@@ -93,7 +93,7 @@ function comparisonRow(table: string, row: Row): string {
     Object.fromEntries(
       Object.entries({ tag_ids: [], principal: null, interest_rate: null, ...row }).filter(
         ([key]) =>
-          !["next_date", "occurrence_count", "last_reminded_for"].includes(key),
+          !["next_date", "due_day", "occurrence_count", "last_reminded_for"].includes(key),
       ),
     ),
   );

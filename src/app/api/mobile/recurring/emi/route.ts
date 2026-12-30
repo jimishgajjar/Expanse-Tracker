@@ -16,7 +16,7 @@ export async function POST(req: Request) {
   const payment = principal !== null && rate !== null && count !== null ? emiPayment(principal, rate, count, frequency) : null;
   const amount = num(b.amount) ?? payment;
   const plan = nextDate && amount && count && Number.isInteger(count)
-    ? emiPlan({ amount, frequency, nextDate, maxOccurrences: count, occurrenceCount: num(b.occurrenceCount) ?? 0, principal, interestRate: rate }) : null;
+    ? emiPlan({ amount, frequency, nextDate, dueDay: num(b.dueDay), maxOccurrences: count, occurrenceCount: num(b.occurrenceCount) ?? 0, principal, interestRate: rate }) : null;
   const found = nextDate && amount && b.accountId ? await findPastPayments({ accountId: b.accountId, amount, note: b.note, before: nextDate }).catch(() => null) : null;
   return NextResponse.json({ payment, plan, found });
 }

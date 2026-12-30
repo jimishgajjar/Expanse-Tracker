@@ -1,4 +1,4 @@
-import {advanceRecurringDate} from "./recurring-date";
+import {advanceRecurringDate,dueDayOf} from "./recurring-date";
 import { getHouseholdDb } from "./household-db";
 import { listReimbursements, type SettlementRow } from "./reimbursements";
 import {goalProgressSelect} from "./goal-progress";
@@ -46,6 +46,8 @@ export type RecurringDTO = {
   commitmentType: string; autoPost: boolean; totalAmount: number | null;
   /** The amount an EMI pays off and its yearly interest in percent, when known. */
   principal?: number | null; interestRate?: number | null;
+  /** The real due day, 29 to 31, while a shorter month moves the next date. */
+  dueDay?: number | null;
   priceHistory: { amount: number; at: string }[];
   tags?: TagRef[];
 };
@@ -183,6 +185,7 @@ async function materialize(rules: RecurringRow[]): Promise<{ created: number; no
     const today = zone ? todayIn(zone) : fallback;
     // 1) Catch up on everything due, stopping at the end date or max repetitions.
     let next = r.nextDate;
+    const dueDay = dueDayOf(next, r.dueDay);
     let count = r.occurrenceCount;
     const toCreate: (typeof transactions.$inferInsert)[] = [];
     let advanced = false;
@@ -194,7 +197,7 @@ async function materialize(rules: RecurringRow[]): Promise<{ created: number; no
       if (r.autoPost) toCreate.push({ workspaceId: r.workspaceId, type: r.type, amount: r.amount, date: next, note: r.note, accountId: r.accountId, categoryId: r.categoryId });
       count++;
       advanced = true;
-      next = advanceRecurringDate(next, r.frequency);
+      next = advanceRecurringDate(next, r.frequency, dueDay);
     }
     if (advanced) {
       const claimed = await postRecurringOccurrences(db, r, next, count, toCreate);
@@ -317,7 +320,7 @@ export async function getRecurring(): Promise<RecurringDTO[]> {
     alertsEnabled: r.alertsEnabled, remindDaysBefore: r.remindDaysBefore,
     commitmentType: r.commitmentType, autoPost: r.autoPost, totalAmount: r.totalAmount != null ? Number(r.totalAmount) : null,
     principal: r.principal != null ? Number(r.principal) : null, interestRate: r.interestRate != null ? Number(r.interestRate) : null,
-    priceHistory: r.priceHistory ?? [],
+    dueDay: r.dueDay, priceHistory: r.priceHistory ?? [],
     tags: r.tagIds.flatMap((id) => tagsById.has(id) ? [tagsById.get(id)!] : []),
   }));
 }

@@ -41,6 +41,8 @@ export type Recurring = {
   categoryId: string | null;
   frequency: string;
   nextDate: string;
+  /** The real due day while a shorter month moves the next date. */
+  dueDay?: number | null;
   endDate: string | null;
   maxOccurrences: number | null;
   occurrenceCount: number;

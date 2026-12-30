@@ -181,3 +181,14 @@ it("reconciles period income targets and installment forecasts against dated sou
   expect(await forecastBalances(db,{...scope,workspace:"m6"},{account:null,horizon:"payday",includeExpectedPay:true},new Date(2024,1,4,12)))
     .toMatchObject({end:"2024-02-05",payEstimates:[]});
 });
+it("puts a bill back on the 31st after February",async()=>{
+  await db.exec(`INSERT INTO workspaces(id,name,owner_id) VALUES('due','Due days','viewer');
+    INSERT INTO workspace_members(workspace_id,user_id,role) VALUES('due','viewer','viewer');
+    INSERT INTO accounts(id,workspace_id,name,type,initial_balance) VALUES('due-bank','due','Bank','bank',1000);
+    INSERT INTO recurring(id,workspace_id,account_id,type,note,amount,frequency,next_date,due_day,auto_post) VALUES
+      ('kept','due','due-bank','expense','Rent',100,'monthly','2024-02-29',31,true),('plain','due','due-bank','expense','Gym',5,'monthly','2024-02-29',NULL,true);`);
+  const data=await forecastBalances(db,{...scope,workspace:"due"},{account:null,horizon:"90"},asOf);
+  const on=(label:string)=>data.projection!.days.flatMap(d=>d.events).filter(e=>e.label===label).map(e=>e.date);
+  expect(on("Rent")).toEqual(["2024-02-29","2024-03-31","2024-04-30"]);
+  expect(on("Gym")).toEqual(["2024-02-29","2024-03-29","2024-04-29"]);
+});

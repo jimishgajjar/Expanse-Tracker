@@ -1,8 +1,8 @@
-import { advanceRecurringDate } from "./recurring-date";
+import { advanceRecurringDate, dueDayOf } from "./recurring-date";
 
 /** The parts of a schedule an instalment plan is worked out from. */
 export type EmiInput = {
-  amount: number; frequency: string; nextDate: string;
+  amount: number; frequency: string; nextDate: string; dueDay?: number | null;
   /** How many payments there are in all, and how many are already made. */
   maxOccurrences: number | null; occurrenceCount: number;
   totalAmount?: number | null;
@@ -57,8 +57,9 @@ export function emiPlan(r: EmiInput): EmiPlan | null {
   const paidAmount = left === 0 ? total : Math.min(total, round(paid * r.amount));
   const leftAmount = round(total - paidAmount);
   let lastDate = left ? r.nextDate : null;
+  const dueDay = dueDayOf(r.nextDate, r.dueDay);
   // A plan of thousands of payments is a typing mistake; don't walk through it.
-  for (let k = 1; lastDate && k < Math.min(left, 2000); k++) lastDate = advanceRecurringDate(lastDate, r.frequency);
+  for (let k = 1; lastDate && k < Math.min(left, 2000); k++) lastDate = advanceRecurringDate(lastDate, r.frequency, dueDay);
 
   const principal = r.principal ?? null;
   let interest: number | null = null, interestLeft: number | null = null, rate: number | null = null;

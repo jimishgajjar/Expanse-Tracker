@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import type { AppDb } from "./db";
 import type { recurring, transactions } from "./db/schema";
+import { dueDayOf, keptDueDay } from "./recurring-date";
 
 /** One SQL statement: advance a still-current rule and insert its occurrences.
  * A racing worker claims zero rows; a failed insert rolls back the advance.
@@ -19,7 +20,8 @@ export async function postRecurringOccurrences(
   }));
   const result = await db.execute(sql`
     WITH claimed AS (
-      UPDATE recurring SET next_date = ${nextDate}::date, occurrence_count = ${occurrenceCount}
+      UPDATE recurring SET next_date = ${nextDate}::date, occurrence_count = ${occurrenceCount},
+        due_day = ${keptDueDay(nextDate, rule.frequency, dueDayOf(rule.nextDate, rule.dueDay))}::smallint
       WHERE id = ${rule.id} AND workspace_id = ${rule.workspaceId}
         AND next_date = ${rule.nextDate}::date AND occurrence_count = ${rule.occurrenceCount}
         AND amount = ${rule.amount}::numeric AND frequency = ${rule.frequency}

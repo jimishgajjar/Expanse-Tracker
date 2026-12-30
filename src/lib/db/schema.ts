@@ -1,4 +1,4 @@
-import { pgTable, pgEnum, primaryKey, text, numeric, date, timestamp, integer, bigint, boolean, index, unique, jsonb, check, foreignKey } from "drizzle-orm/pg-core";
+import { pgTable, pgEnum, primaryKey, text, numeric, date, timestamp, integer, bigint, boolean, index, unique, jsonb, check, foreignKey, smallint } from "drizzle-orm/pg-core";
 import { relations, sql } from "drizzle-orm";
 import type { MerchantRule } from "../merchant-rule-model";
 import type { DeliveryChannel, HouseholdTopic } from "../notification-options";
@@ -147,6 +147,7 @@ export const recurring = pgTable(
     totalAmount: numeric("total_amount", { precision: 14, scale: 2 }), // optional EMI total
     principal: numeric("principal", { precision: 14, scale: 2 }), // 0046: the amount an EMI pays off
     interestRate: numeric("interest_rate", { precision: 6, scale: 3 }), // 0046: its yearly interest, percent
+    dueDay: smallint("due_day"), // 0047: 29 to 31 while a shorter month moves the next date, otherwise null
     // Append-only log of price changes — each entry is the amount that became
     // effective at `at` (ISO). Additive column; existing rows default to [].
     priceHistory: jsonb("price_history").$type<{ amount: number; at: string }[]>().notNull().default([]),
@@ -156,6 +157,7 @@ export const recurring = pgTable(
   (t) => [
     index("recurring_ws_idx").on(t.workspaceId),
     check("recurring_plan", sql`(${t.principal} IS NULL OR ${t.principal} > 0) AND (${t.interestRate} IS NULL OR ${t.interestRate} BETWEEN 0 AND 100)`),
+    check("recurring_due_day", sql`${t.dueDay} IS NULL OR ${t.dueDay} BETWEEN 29 AND 31`),
   ],
 );
 

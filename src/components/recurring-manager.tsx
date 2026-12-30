@@ -245,7 +245,8 @@ function RecurringForm({
     totalAmount: isEmi && samePlan ? editing.totalAmount : null,
   };
   const paid = isEmi ? (number(emi.paid) ?? 0) : (editing?.occurrenceCount ?? 0);
-  const plan = isEmi && amt > 0 ? emiPlan({ amount: amt, frequency, nextDate, maxOccurrences: number(maxOccurrences), occurrenceCount: paid, ...planPart }) : null;
+  const dueDay = editing?.nextDate === nextDate ? editing.dueDay : null;
+  const plan = isEmi && amt > 0 ? emiPlan({ amount: amt, frequency, nextDate, dueDay, maxOccurrences: number(maxOccurrences), occurrenceCount: paid, ...planPart }) : null;
   const setPlan = ({ count, ...rest }: Partial<EmiFields>) => {
     if (count !== undefined) setMaxOccurrences(count);
     setEmi((e) => ({ ...e, ...rest }));
@@ -306,6 +307,7 @@ function RecurringForm({
         categoryId: categoryId === NONE ? null : categoryId,
         frequency,
         nextDate,
+        dueDay,
         endDate: endDate || null,
         maxOccurrences: maxOccurrences ? Number(maxOccurrences) : null,
         occurrenceCount: paid,

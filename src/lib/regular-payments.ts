@@ -1,4 +1,5 @@
-import { addDays, addMonths, addYears, differenceInCalendarDays, format, parseISO } from "date-fns";
+import { differenceInCalendarDays, isLastDayOfMonth, parseISO } from "date-fns";
+import { advanceRecurringDate, dueDayOf, keptDueDay } from "./recurring-date";
 import { merchantKey } from "./import-category-suggest";
 
 export type LedgerEntry = {
@@ -21,14 +22,16 @@ export type RegularPayment = {
   seen: number;
   lastDate: string;
   nextDate: string;
+  /** The real due day while a shorter month moves the next date. */
+  dueDay: number | null;
   /** Amounts differ by more than 5%, so it should be a reminder rather than an automatic entry. */
   varies: boolean;
 };
 
 const CADENCES = [
-  { frequency: "weekly", lo: 6, hi: 8, step: (d: Date) => addDays(d, 7), days: 7 },
-  { frequency: "monthly", lo: 26, hi: 35, step: (d: Date) => addMonths(d, 1), days: 30 },
-  { frequency: "yearly", lo: 350, hi: 380, step: (d: Date) => addYears(d, 1), days: 365 },
+  { frequency: "weekly", lo: 6, hi: 8, days: 7 },
+  { frequency: "monthly", lo: 26, hi: 35, days: 30 },
+  { frequency: "yearly", lo: 350, hi: 380, days: 365 },
 ] as const;
 
 const median = (xs: number[]) => {
@@ -74,15 +77,17 @@ export function findRegularPayments(entries: LedgerEntry[], existing: ExistingRu
       (r.accountId === last.accountId && r.frequency === cadence.frequency && Math.abs(r.amount - last.amount) <= last.amount * 0.1)
     ));
     if (known) continue;
-    let next = cadence.step(parseISO(last.date));
-    while (differenceInCalendarDays(next, now) < 0) next = cadence.step(next);
+    // Seen on 31 January and 28 February, it belongs to the 31st.
+    const dueDay = isLastDayOfMonth(parseISO(last.date)) ? Math.max(...days.map((e) => dueDayOf(e.date))) : dueDayOf(last.date);
+    let next = advanceRecurringDate(last.date, cadence.frequency, dueDay);
+    while (next < today) next = advanceRecurringDate(next, cadence.frequency, dueDay);
     const cats = new Map<string | null, number>();
     for (const e of days) cats.set(e.categoryId, (cats.get(e.categoryId) ?? 0) + 1);
     const categoryId = [...cats].sort((a, b) => b[1] - a[1])[0][0];
     out.push({
       key, type: last.type, note: last.note.trim(), amount: last.amount, frequency: cadence.frequency,
       accountId: last.accountId!, categoryId, seen: days.length, lastDate: last.date,
-      nextDate: format(next, "yyyy-MM-dd"), varies: hi / lo > 1.05,
+      nextDate: next, dueDay: keptDueDay(next, cadence.frequency, dueDay), varies: hi / lo > 1.05,
     });
   }
   return out.sort((a, b) => b.seen - a.seen || b.amount - a.amount).slice(0, 8);

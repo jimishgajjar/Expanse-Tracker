@@ -140,7 +140,7 @@ function Form({ editing }: { editing?: Recurring }) {
 
         {isEmi ? (
           <EmiFields values={emi} set={changePlan} amount={amount || null} onAmount={(t, payment) => { setAmount(t ?? ""); setWorked(payment); }}
-            schedule={{ frequency, nextDate, accountId, note }} money={money.money} />
+            schedule={{ frequency, nextDate, dueDay: editing?.nextDate === nextDate ? editing.dueDay : null, accountId, note }} money={money.money} />
         ) : null}
 
         <View>

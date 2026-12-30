@@ -53,7 +53,7 @@ export function RegularPaymentSuggestions({ accounts, categories, onAdded }: {
     start(async () => {
       const input = {
         type: s.type, amount: s.amount, note: s.note, accountId: s.accountId, categoryId: s.categoryId,
-        frequency: s.frequency, nextDate: s.nextDate, commitmentType: s.type === "income" ? "other" : s.varies ? "bill" : "subscription",
+        frequency: s.frequency, nextDate: s.nextDate, dueDay: s.dueDay, commitmentType: s.type === "income" ? "other" : s.varies ? "bill" : "subscription",
         autoPost: !s.varies, alertsEnabled: true, remindDaysBefore: 2,
       };
       const res = await createRecurring(input);
@@ -61,7 +61,7 @@ export function RegularPaymentSuggestions({ accounts, categories, onAdded }: {
       toast.success(`${s.note} added to subscriptions & bills`);
       onAdded({
         id: res.data.id, type: s.type, amount: s.amount, note: s.note, accountId: s.accountId, categoryId: s.categoryId,
-        frequency: s.frequency, nextDate: s.nextDate, endDate: null, maxOccurrences: null, occurrenceCount: 0,
+        frequency: s.frequency, nextDate: s.nextDate, dueDay: s.dueDay, endDate: null, maxOccurrences: null, occurrenceCount: 0,
         alertsEnabled: true, remindDaysBefore: 2, commitmentType: input.commitmentType, autoPost: !s.varies,
         totalAmount: null, priceHistory: [{ amount: s.amount, at: new Date().toISOString() }], tags: [],
       });

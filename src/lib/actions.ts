@@ -1,6 +1,7 @@
 "use server";
 
 import { pastPayments, type PastPayments } from "./emi-history";
+import { keptDueDay } from "./recurring-date";
 import { editWithHistory } from "./transaction-edit";
 import { canEditSharedLedger, householdRoles } from "./household-access";
 import { createWithHistory, TransactionCreateError } from "./transaction-create";
@@ -355,6 +356,7 @@ const recurringSchema = z.object({
   categoryId: z.string().min(1).nullable().optional(),
   frequency: z.enum(["weekly", "monthly", "yearly"]),
   nextDate: dateStr,
+  dueDay: z.coerce.number().int().min(29).max(31).nullable().optional(),
   endDate: dateStr.nullable().optional(),
   maxOccurrences: z.coerce.number().int().positive().nullable().optional(),
   alertsEnabled: z.coerce.boolean().optional(),
@@ -384,7 +386,7 @@ export async function createRecurring(input: unknown): Promise<Result<{ id: stri
     const [created] = await db.insert(recurring).values({
       workspaceId: w, type: d.type, amount: String(d.amount), note: d.note ?? "",
       accountId: d.accountId, categoryId: d.categoryId ?? null,
-      frequency: d.frequency, nextDate: d.nextDate,
+      frequency: d.frequency, nextDate: d.nextDate, dueDay: keptDueDay(d.nextDate, d.frequency, d.dueDay),
       endDate: d.endDate ?? null, maxOccurrences: d.maxOccurrences ?? null,
       alertsEnabled: d.alertsEnabled ?? false, remindDaysBefore: d.remindDaysBefore ?? 1,
       commitmentType: d.commitmentType ?? "other", autoPost: d.autoPost ?? true,
@@ -421,6 +423,8 @@ export async function updateRecurring(id: string, input: unknown): Promise<Resul
       type: d.type, amount: String(d.amount), note: d.note ?? "",
       accountId: d.accountId, categoryId: d.categoryId ?? null,
       frequency: d.frequency, nextDate: d.nextDate,
+      // Editing the name in February must not turn the 31st into the 28th; picking another date starts afresh.
+      dueDay: keptDueDay(d.nextDate, d.frequency, d.nextDate === cur.nextDate ? cur.dueDay : null),
       endDate: d.endDate ?? null, maxOccurrences: d.maxOccurrences ?? null,
       alertsEnabled: d.alertsEnabled ?? false, remindDaysBefore: d.remindDaysBefore ?? 1,
       commitmentType: d.commitmentType ?? "other", autoPost: d.autoPost ?? true,
