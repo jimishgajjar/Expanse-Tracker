@@ -13,6 +13,7 @@ import { PeriodBar } from "@/components/period-bar";
 import { Sparkline } from "@/components/sparkline";
 import { usePeriod } from "@/lib/period";
 import { colors, fonts, kit, radius } from "@/lib/theme";
+import { PaydayPrompt } from "@/components/goal-saving";
 import { HomeCards } from "@/components/home-cards";
 import { BrandMark } from "@/components/brand";
 import { shortDay } from "@/lib/cards";
@@ -85,6 +86,7 @@ export default function Home() {
         <Text style={kit.pageTitle} accessibilityRole="header">Overview</Text>
         <Text style={s.pageHint}>Your balances, recent activity, and what comes next.</Text>
 
+        {canEdit ? <PaydayPrompt money={money} /> : null}
         {data.finance?.report && <FinancialPosition finance={data.finance} original={original} toggle={()=>setOriginal(!original)}/>}
         {(!data.finance?.report || original) && <><View style={{ marginBottom: 12 }}>
           <PeriodBar />

@@ -15,19 +15,25 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import { useFormat,MerchantRulesContext } from "@/components/settings-provider";
 import { contributeGoal, createGoal, deleteGoal } from "@/lib/actions";
 import type { GoalDTO } from "@/lib/queries";
+import type { GoalPlan } from "@/lib/goal-plan";
+import { GoalPaceLine, PaydayPrompt, SetAsideForm, useGoalPlan } from "./goal-saving";
 
 export function GoalsManager({
+  workspace,
   trigger,
   defaultOpen = false,
   goals,
 }: {
+  workspace: string;
   trigger: ReactElement;
   defaultOpen?: boolean;
   goals: GoalDTO[];
 }) {
   const { money } = useFormat();
   const [localItems, setItems] = useState(goals);
-  const items=use(MerchantRulesContext)?goals:localItems;
+  const backed=use(MerchantRulesContext);
+  const items=backed?goals:localItems;
+  const plan=useGoalPlan(workspace,backed);
   const totalSaved = items.reduce((s, g) => s + g.savedAmount, 0);
   const totalTarget = items.reduce((s, g) => s + g.targetAmount, 0);
 
@@ -66,11 +72,14 @@ export function GoalsManager({
               Give each pot of money a name and a target, like an emergency fund or next year&apos;s car insurance, and record what you put aside.
             </ToolEmpty>
           ) : (
+            <div className="space-y-4">
+            <PaydayPrompt workspace={workspace} plan={plan} />
             <ToolSection title={`Goals (${items.length})`}>
               {items.map((g) => (
-                <GoalCard key={g.id} goal={g} onContributed={onContributed} onRemoved={onRemoved} />
+                <GoalCard key={g.id} goal={g} workspace={workspace} plan={plan} onContributed={onContributed} onRemoved={onRemoved} />
               ))}
             </ToolSection>
+            </div>
           )
         }
         aside={
@@ -187,10 +196,14 @@ function AddForm({ onAdded }: { onAdded: (g: GoalDTO) => void }) {
 
 function GoalCard({
   goal,
+  workspace,
+  plan,
   onContributed,
   onRemoved,
 }: {
   goal: GoalDTO;
+  workspace: string;
+  plan: GoalPlan | null;
   onContributed: (id: string, saved: number) => void;
   onRemoved: (id: string) => void;
 }) {
@@ -241,11 +254,9 @@ function GoalCard({
           <p className="text-xs text-muted-foreground">{goal.deadline ? `Target date ${shortDay(goal.deadline)}` : "No target date"}</p>
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          {backed ? (
-            <Link className="text-xs font-medium text-brand underline-offset-4 hover:underline" href="/?tab=planning#monthly-plan">Allocate cash</Link>
-          ) : (
+          {(!backed || plan?.canEdit) && (
             <Button size="sm" variant="outline" aria-expanded={adding} onClick={() => setAdding((v) => !v)}>
-              <Plus className="size-3.5" /> Add money
+              <Plus className="size-3.5" /> {backed ? "Set aside" : "Add money"}
             </Button>
           )}
           <ConfirmDialog
@@ -274,8 +285,10 @@ function GoalCard({
           {goal.byPerson.reduce((s, p) => s + p.amount, 0) < goal.savedAmount && <span> (earlier savings not attributed)</span>}
         </p>
       )}
-      {backed && <p className="mt-1.5 text-xs text-muted-foreground">{money(goal.reserved ?? 0)} reserved, {money(goal.outside ?? 0)} confirmed separate savings{(goal.openingProgress ?? 0) > 0 && <>. Original entry {money(goal.openingProgress ?? 0)} ({goal.openingReviewed ? "reviewed" : "awaiting review"}). <Link className="underline" href="/?tab=planning#goal-opening-review">View review</Link></>}</p>}
-      {adding && (
+      {backed && <p className="mt-1.5 text-xs text-muted-foreground">{money(goal.reserved ?? 0)} set aside in your accounts{(goal.outside ?? 0) > 0 && <>, {money(goal.outside ?? 0)} kept elsewhere</>}{(goal.openingProgress ?? 0) > 0 && <>. Original entry {money(goal.openingProgress ?? 0)} ({goal.openingReviewed ? "reviewed" : "awaiting review"}). <Link className="underline" href="/?tab=planning#goal-opening-review">View review</Link></>}</p>}
+      {backed && plan && <GoalPaceLine pace={plan.paces.find((p) => p.goal === goal.id)} basis={plan.basis} />}
+      {adding && backed && plan && <SetAsideForm workspace={workspace} plan={plan} goal={goal.id} goalName={goal.name} onDone={() => setAdding(false)} />}
+      {adding && !backed && (
         <form onSubmit={contribute} className="mt-3 flex gap-2">
           <Input
             aria-label="Contribution amount"

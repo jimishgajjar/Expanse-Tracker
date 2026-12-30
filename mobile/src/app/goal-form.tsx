@@ -8,6 +8,7 @@ import { useApp } from "@/lib/store";
 import { bindApi } from "@/lib/api";
 import { qk } from "@/lib/query";
 import { Button, FormHeader, Loading } from "@/components/ui";
+import { DateField } from "@/components/form";
 import { COLOR_CHOICES } from "@/components/icon-color-picker";
 import { colors, kit } from "@/lib/theme";
 
@@ -18,7 +19,7 @@ export default function GoalForm() {
   const qc = useQueryClient();
   const [name, setName] = useState("");
   const [target, setTarget] = useState("");
-  const [saved, setSaved] = useState("");
+  const [deadline, setDeadline] = useState("");
   const [color, setColor] = useState(COLOR_CHOICES[1]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -31,12 +32,13 @@ export default function GoalForm() {
     const t = parseFloat(target.replace(",", "."));
     if (!name.trim()) return setError("Name your goal.");
     if (!t || t <= 0) return setError("Target must be greater than 0.");
+    if (deadline && !/^\d{4}-\d{2}-\d{2}$/.test(deadline)) return setError("Enter the date as year-month-day, like 2028-07-31.");
     setBusy(true);
     setError(null);
     try {
       await api("/goals", {
         method: "POST",
-        body: { name: name.trim(), targetAmount: t, savedAmount: parseFloat(saved.replace(",", ".")) || 0, color },
+        body: { name: name.trim(), targetAmount: t, deadline: deadline || null, color },
       });
       await qc.invalidateQueries({ queryKey: qk.goals() });
       dismiss();
@@ -59,10 +61,7 @@ export default function GoalForm() {
           <Text style={s.label}>Target amount</Text>
           <TextInput style={s.input} value={target} onChangeText={setTarget} keyboardType="decimal-pad" placeholder="0.00" placeholderTextColor={colors.inkFaint} />
         </View>
-        <View>
-          <Text style={s.label}>Already saved (optional)</Text>
-          <TextInput style={s.input} value={saved} onChangeText={setSaved} keyboardType="decimal-pad" placeholder="0.00" placeholderTextColor={colors.inkFaint} />
-        </View>
+        <DateField label="Target date (optional)" value={deadline} onChange={setDeadline} hint="With a date, the app shows if you're on track. Set money aside after you add the goal." />
         <View>
           <Text style={s.label}>Color</Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>

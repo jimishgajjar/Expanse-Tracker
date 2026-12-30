@@ -45,7 +45,7 @@ export function budgetPeriod(month:string,plans:Plan[],spending:Spending[],moves
   }
   return result;
 }
-async function funding(tx:HouseholdReader,ws:string,day:string){
+export async function funding(tx:HouseholdReader,ws:string,day:string){
   return (await tx.query<{id:string;name:string;eligible:boolean;balance:string;reserved:string;free:string}>(`WITH cash AS (
     SELECT a.id,a.name,${eligibleCash} AS eligible,
       a.initial_balance+coalesce((SELECT sum(CASE WHEN t.type='income' THEN t.amount ELSE -t.amount END)

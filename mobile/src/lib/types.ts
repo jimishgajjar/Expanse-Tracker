@@ -21,6 +21,16 @@ export type SplitBalance = { userId: string; name: string; net: number };
 export type SplitItem = { id: string; note: string; creditorId: string; debtorId: string; amount: number };
 export type SplitData = { meId: string; otherMembers: { id: string; name: string }[]; balances: SplitBalance[]; splits: SplitItem[] };
 export type Goal = { id: string; name: string; targetAmount: number; savedAmount: number; deadline: string | null; color: string };
+/** Whether goals will be reached in time, and pay waiting to be set aside. Worked out by the server. */
+export type GoalPlan = {
+  paces: { goal: string; gap: number; monthly: number | null; status: "done" | "late" | "undated" | "unknown" | "on" | "short"; short: number }[];
+  steps: { pay: string; account: string; accountName: string; date: string; received: number; goal: string; goalName: string; suggested: number; free: number }[];
+  basis: { pay: number; spending: number; spare: number; from: "limits" | "average" } | null;
+  accounts: { id: string; name: string; free: number; reserved: number }[];
+  held: { goal: string; account: string; amount: number }[];
+  canEdit: boolean;
+};
+export type GoalsData = { goals: Goal[]; plan: GoalPlan | null };
 export type Recurring = {
   id: string;
   type: "income" | "expense";

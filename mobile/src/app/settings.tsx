@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, View } from "react-native";
-import { Text } from "@/components/text";
+import { Text, TextInput } from "@/components/text";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { DeliveryChannel, NotificationOptions, NotificationTopic } from "../../../src/lib/notification-options";
 import { useRouter } from "expo-router";
@@ -9,6 +9,7 @@ import { Feather } from "@expo/vector-icons";
 import { useApp } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
 import { bindApi } from "@/lib/api";
+import type { Workspace } from "@/lib/types";
 import { registerForPush } from "@/lib/push";
 import { Button, Card, Loading, ScreenHeader, SectionTitle } from "@/components/ui";
 import { RegionSettings } from "@/components/region-settings";
@@ -66,21 +67,8 @@ export default function Settings() {
           <Text style={s.cardValue}>{user?.email ?? "—"}</Text>
         </Card>
 
-        {data.workspaces.length > 1 ? (
-          <>
-            <SectionTitle>Trackers</SectionTitle>
-            <Card style={{ padding: 0 }}>
-              {data.workspaces.map((w, i) => (
-                <Pressable key={w.id} onPress={() => switchTo(w.id)} style={[s.row, i > 0 && kit.divider]}>
-                  <Text style={s.rowText} numberOfLines={1}>
-                    {w.name}
-                  </Text>
-                  {w.id === data.activeWorkspaceId ? <Feather name="check" size={18} color={colors.green} /> : null}
-                </Pressable>
-              ))}
-            </Card>
-          </>
-        ) : null}
+        <SectionTitle>Your trackers</SectionTitle>
+        <Trackers list={data.workspaces} active={data.activeWorkspaceId} me={user?.id} busy={busy} onOpen={switchTo} onRenamed={reload} />
 
         <SectionTitle>Country, currency and time zone</SectionTitle>
         <RegionSettings key={data.activeWorkspaceId ?? "none"} />
@@ -107,6 +95,58 @@ export default function Settings() {
       </ScrollView>
     </SafeAreaView>
   );
+}
+
+/** Tap a tracker to open it. The pencil renames the ones this person owns, open or not. */
+function Trackers({ list, active, me, busy, onOpen, onRenamed }: {
+  list: Workspace[]; active: string | null; me?: string; busy: boolean; onOpen: (id: string) => void; onRenamed: () => unknown;
+}) {
+  const api = bindApi();
+  const [editing, setEditing] = useState<string | null>(null);
+  const [name, setName] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  async function save(w: Workspace) {
+    if (saving || !name.trim()) return;
+    if (name.trim() === w.name) return setEditing(null);
+    setSaving(true);
+    setError("");
+    try {
+      await api("/workspace", { method: "PATCH", body: { workspace: w.id, name } });
+      setEditing(null);
+      await onRenamed();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't save. Check your connection and try again.");
+    } finally {
+      setSaving(false);
+    }
+  }
+  return <Card style={{ padding: 0 }}>
+    {list.map((w, i) => editing === w.id ? (
+      <View key={w.id} style={[{ padding: 16, gap: 12 }, i > 0 && kit.divider]}>
+        <TextInput accessibilityLabel={`New name for ${w.name}`} value={name} onChangeText={setName} autoFocus maxLength={80} style={kit.input}
+          returnKeyType="done" onSubmitEditing={() => void save(w)} />
+        {error ? <Text accessibilityRole="alert" style={{ color: colors.red, fontSize: 14 }}>{error}</Text> : null}
+        <View style={{ flexDirection: "row", gap: 8 }}>
+          <Button title="Save name" busy={saving} disabled={!name.trim()} onPress={() => void save(w)} style={{ flex: 1 }} />
+          <Button title="Cancel" kind="outline" disabled={saving} onPress={() => setEditing(null)} style={{ flex: 1 }} />
+        </View>
+      </View>
+    ) : (
+      <View key={w.id} style={[s.row, i > 0 && kit.divider]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={w.id === active ? `${w.name}, open now` : `Open ${w.name}`} disabled={busy} onPress={() => onOpen(w.id)}
+          style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 12, minHeight: 44 }}>
+          <View style={{ flex: 1 }}>
+            <Text style={[s.rowText, { flex: 0 }]} numberOfLines={1}>{w.name}</Text>
+            <Text style={s.cardLabel}>{w.id.startsWith("personal:") ? "Private, only you see it" : w.ownerId === me ? "You own this" : "Shared with you"}</Text>
+          </View>
+          {w.id === active ? <Feather name="check" size={18} color={colors.green} /> : null}
+        </Pressable>
+        {w.ownerId === me ? <Pressable accessibilityRole="button" accessibilityLabel={`Rename ${w.name}`} hitSlop={8} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
+          onPress={() => { setName(w.name); setError(""); setEditing(w.id); }}><Feather name="edit-2" size={18} color={colors.inkSoft} /></Pressable> : null}
+      </View>
+    ))}
+  </Card>;
 }
 
 function NotificationChoices({workspace}: {workspace:string}) {

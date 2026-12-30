@@ -5,6 +5,7 @@ import Link from "next/link";
 import { differenceInCalendarDays, parseISO } from "date-fns";
 import {use,useEffect} from "react";
 import {MerchantRulesContext} from "./settings-provider";
+import { GoalPaceLine, useGoalPlan } from "./goal-saving";
 import {BalanceForecast} from "./balance-forecast";
 import {MonthlyPlanner} from "./monthly-planner";
 import { HouseholdCheckIn } from "./weekly-household-check-in";
@@ -22,7 +23,7 @@ import {
 import { BudgetsCard } from "./budgets-card";
 import { Button } from "./ui/button";
 import { useFormat } from "./settings-provider";
-import { todayISO } from "@/lib/dates";
+import { shortDay, todayISO } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import type {
   AccountDTO,
@@ -56,6 +57,7 @@ export function PlanningTab({
 }) {
   const { money } = useFormat();
   const localPlanning=use(MerchantRulesContext);
+  const goalPlan = useGoalPlan(workspace, localPlanning && goals.length > 0);
   // Planning mounts after its data arrives, so the browser may have tried the
   // fragment before its destination existed.
   useEffect(()=>{
@@ -307,12 +309,13 @@ export function PlanningTab({
                     {isCompleted ? "Goal achieved" : `${money(remaining)} remaining`}
                   </span>
                 </div>
-                {g.openingProgress!==undefined&&<p className="mt-1 text-xs text-muted-foreground">{money(g.reserved??0)} reserved in accounts · {money(g.outside??0)} confirmed separate savings</p>}
+                {g.openingProgress!==undefined&&<p className="mt-1 text-xs text-muted-foreground">{money(g.reserved??0)} set aside in your accounts{(g.outside??0)>0&&<> · {money(g.outside??0)} kept elsewhere</>}</p>}
                 {g.deadline && (
                   <p className="mt-1 text-[11px] text-muted-foreground">
-                    Target deadline: {g.deadline}
+                    Target date: {shortDay(g.deadline)}
                   </p>
                 )}
+                {goalPlan && <GoalPaceLine pace={goalPlan.paces.find((p) => p.goal === g.id)} basis={goalPlan.basis} />}
               </div>
             );
           })}

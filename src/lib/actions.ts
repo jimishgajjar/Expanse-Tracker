@@ -16,6 +16,7 @@ import { getCurrentUser, setActiveWorkspace } from "./session";
 import { categoriesForNote } from "./category-history";
 import {allocationSchema} from "./purchase-allocation";
 import {merchantRulesEnabled} from "./merchant-rule-feature";
+import { renameWorkspaceFor, type RenameResult } from "./rename-workspace";
 
 type Result<T = undefined> = { ok: true; data?: T } | { ok: false; error: string };
 
@@ -443,6 +444,17 @@ export async function switchWorkspace(workspaceId: string): Promise<Result> {
   } catch (e) { return fail(e); }
 }
 
+/** Works for any tracker the person owns, so it doesn't have to be the open one. */
+export async function renameWorkspace(input: unknown): Promise<RenameResult> {
+  try {
+    const user = await getCurrentUser();
+    if (!user) return { ok: false, error: "Not signed in." };
+    const res = await renameWorkspaceFor(await getDb(), user.id, input);
+    if (res.ok) revalidatePath("/", "layout");
+    return res;
+  } catch (e) { return fail(e); }
+}
+
 // ── savings goals ──────────────────────────────────
 const goalSchema = z.object({
   name: z.string().trim().min(1, "Name your goal").max(80),
@@ -490,7 +502,7 @@ export async function deleteGoal(id: string): Promise<Result> {
     const w = await wid();
     const db = await getDb();
     if(merchantRulesEnabled()&&(await db.execute(sql`SELECT 1 FROM goal_reservations WHERE goal_id=${id} AND workspace_id=${w} LIMIT 1`)).rows.length)
-      return {ok:false,error:"This goal has reservation history. Release any remaining funds in Planning."};
+      return {ok:false,error:"This goal has had money set aside, so it is kept for its history. You can still take the money back."};
     if(merchantRulesEnabled()&&(await db.execute(sql`SELECT 1 FROM goal_opening_reviews WHERE goal_id=${id} AND workspace_id=${w} LIMIT 1`)).rows.length)
       return {ok:false,error:"This goal has recorded opening reviews and must be retained for its history."};
     await db.delete(goals).where(and(eq(goals.id, id), eq(goals.workspaceId, w)));

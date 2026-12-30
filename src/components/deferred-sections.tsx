@@ -24,7 +24,7 @@ export function DeferredToolPage({tool, workspace, currentEmail, workspaceName, 
   if (!data) return <LoadingSection error={error} retry={retry} />;
   const trigger = <span />;
   return <ManagerPage>
-    {tool === "goals" ? <GoalsManager goals={data.goals} trigger={trigger} />
+    {tool === "goals" ? <GoalsManager workspace={workspace} goals={data.goals} trigger={trigger} />
       : tool === "split" ? <SplitManager data={data.split} canEdit={canEdit} trigger={trigger} />
       : <MembersManager members={data.members} invites={data.invites} currentEmail={currentEmail} workspaceName={workspaceName} isOwner={isOwner} trigger={trigger} />}
   </ManagerPage>;

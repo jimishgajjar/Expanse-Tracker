@@ -547,7 +547,9 @@ export function Dashboard({
                   country={chosenCountry}
                   timezone={timezone}
                   userEmail={userEmail}
-                  workspaceName={workspaceName}
+                  workspaces={workspaces}
+                  activeWorkspaceId={activeWorkspaceId}
+                  currentUserId={currentUserId}
                   canEdit={canEdit}
                 />
               )}

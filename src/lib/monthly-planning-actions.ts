@@ -5,6 +5,7 @@ import {getCurrentUser} from "./session";
 import {trackerToday} from "./queries";
 import {merchantRulesEnabled} from "./merchant-rule-feature";
 import {planningMonth,PlanningError,reserveCash,moveBudget,reviewGoalOpening,savePlan,savePayday,saveAnnualFund,removeSchedule} from "./monthly-planning";
+import {goalPlan} from "./goal-plan";
 import {revalidatePath} from "next/cache";
 import {saveForecastScenario} from "./forecast-scenario";
 import {forecastBalances} from "./balance-forecast";
@@ -25,6 +26,7 @@ async function run<T>(ws:string,work:(db:HouseholdDb,s:{workspace:string;actor:s
 export async function loadMonth(ws:string,month:string){return run(ws,async(db,s)=>planningMonth(db,s,month,await trackerToday()));}
 export async function setMonthlyPlan(ws:string,input:unknown){return run(ws,(db,s)=>savePlan(db,s,input));}
 export async function allocateToGoal(ws:string,input:unknown){return run(ws,async(db,s)=>{await reserveCash(db,s,input,await trackerToday());revalidatePath("/");});}
+export async function loadGoalPlan(ws:string){return run(ws,async(db,s)=>goalPlan(db,s,await trackerToday()));}
 export async function setPayday(ws:string,input:unknown){return run(ws,(db,s)=>savePayday(db,s,input));}
 export async function setAnnualFund(ws:string,input:unknown){return run(ws,(db,s)=>saveAnnualFund(db,s,input));}
 export async function removePlanningSchedule(ws:string,input:unknown){return run(ws,(db,s)=>removeSchedule(db,s,input));}

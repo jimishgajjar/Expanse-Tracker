@@ -11,7 +11,6 @@ import {
   ShieldAlert,
   ShieldCheck,
   User,
-  Wallet,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ImportForm } from "@/components/import-form";
@@ -21,6 +20,8 @@ import { HouseholdNotifications } from "./household-notifications";
 import { RegionSettings } from "./region-settings";
 import { BackupStatus } from "./backup-status";
 import { SecurityPanel } from "./security-panel";
+import { TrackerNames } from "./tracker-names";
+import type { WorkspaceSummary } from "@/lib/workspace";
 import { DensityControl } from "./display-density";
 import { PilotTimingControls } from "./pilot-timings";
 import { logout } from "@/lib/auth";
@@ -31,7 +32,9 @@ interface SettingsTabProps {
   country: string | null;
   timezone: string | null;
   userEmail: string;
-  workspaceName: string;
+  workspaces: WorkspaceSummary[];
+  activeWorkspaceId: string;
+  currentUserId: string;
   canEdit?: boolean;
   pilot?: boolean;
 }
@@ -41,7 +44,9 @@ export function SettingsTab({
   country,
   timezone,
   userEmail,
-  workspaceName,
+  workspaces,
+  activeWorkspaceId,
+  currentUserId,
   canEdit = true,
   pilot = false,
 }: SettingsTabProps) {
@@ -61,33 +66,9 @@ export function SettingsTab({
       <div className="grid gap-6 lg:grid-cols-2">
         <RegionSettings key={`${currencyCode}:${country}:${timezone}`} currencyCode={currencyCode} country={country} timezone={timezone} canEdit={canEdit} />
 
-        {/* CARD 2: ACTIVE WORKSPACE & NOTIFICATIONS */}
+        {/* CARD 2: TRACKERS & NOTIFICATIONS */}
         <div className="space-y-6">
-          <div className="dashboard-panel p-4 sm:p-5 space-y-4">
-            <div className="flex items-center gap-2.5">
-              <span className="grid size-8 place-items-center rounded-lg bg-brand/10 text-brand">
-                <Wallet className="size-4" />
-              </span>
-              <h2 className="text-base font-semibold text-foreground">
-                Active Workspace
-              </h2>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
-                <span className="text-muted-foreground text-[11px] font-medium">Workspace</span>
-                <p className="mt-1 font-semibold text-foreground truncate">
-                  {workspaceName}
-                </p>
-              </div>
-              <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
-                <span className="text-muted-foreground text-[11px] font-medium">Your Role</span>
-                <p className="mt-1 font-semibold text-positive capitalize">
-                  {canEdit ? "Editor / Manager" : "Viewer"}
-                </p>
-              </div>
-            </div>
-          </div>
+          <TrackerNames workspaces={workspaces} activeId={activeWorkspaceId} currentUserId={currentUserId} />
 
           <div className="dashboard-panel p-4 sm:p-5 space-y-3.5">
             <div className="flex items-center gap-2.5">

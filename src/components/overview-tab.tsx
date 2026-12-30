@@ -17,6 +17,7 @@ import { TransactionDialog } from "./transaction-dialog";
 import { Button } from "./ui/button";
 import { TransactionRows } from "./transactions-list";
 import { MoneyBrief } from "./money-brief";
+import { PaydayPrompt, useGoalPlan } from "./goal-saving";
 import { RadarPanel } from "./radar-panel";
 import { type RangeType } from "@/lib/dates";
 import type {
@@ -73,6 +74,7 @@ export function OverviewTab({
   onPlanning: () => void;
 }) {
   const decisions=use(MerchantRulesContext);
+  const goalPlan=useGoalPlan(workspace,decisions&&canEdit);
   const activityParams=new URLSearchParams(useSearchParams().toString());
   activityParams.set("tab","transactions");
   activityParams.set("type","expense");
@@ -139,6 +141,7 @@ export function OverviewTab({
         </div>
       )}
 
+      <PaydayPrompt workspace={workspace} plan={goalPlan} />
       {layout.order.filter((id) => !layout.hidden.includes(id)).map((id) => <div key={id} className="min-w-0 empty:hidden">{sections[id]}</div>)}
       <div className="flex justify-end">
         <CustomiseOverview workspace={workspace} actor={actor ?? "me"} />
