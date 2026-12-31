@@ -19,4 +19,5 @@ export const qk = {
   netWorth: () => ["net-worth"] as const,
   cards: () => ["cards"] as const,
   emails: () => ["emails"] as const,
+  planning: (...part: string[]) => ["planning", ...part] as const,
 };

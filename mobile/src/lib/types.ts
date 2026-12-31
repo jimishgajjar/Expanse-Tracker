@@ -31,6 +31,9 @@ export type GoalPlan = {
   canEdit: boolean;
 };
 export type GoalsData = { goals: Goal[]; plan: GoalPlan | null };
+export type ForecastView = import("../../../src/lib/planning-contract").ForecastView;
+export type MonthPlan = import("../../../src/lib/planning-contract").MonthPlan;
+export type MonthReview = import("../../../src/lib/planning-contract").MoneyDate;
 export type EmiPlan = import("../../../src/lib/emi").EmiPlan;
 export type Recurring = {
   id: string;

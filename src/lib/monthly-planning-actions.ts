@@ -45,7 +45,11 @@ export async function moveMonthlyBudget(ws:string,input:unknown){return run(ws,a
 
 export async function saveGoalOpeningReview(ws:string,input:unknown){return run(ws,async(db,s)=>{await reviewGoalOpening(db,s,input);revalidatePath("/");});}
 
-export async function loadBalanceForecast(ws:string,input:unknown){return run(ws,(db,s)=>forecastBalances(db,s,input));}
-export async function loadDecisionOverview(ws:string){return run(ws,(db,s)=>decisionOverview(db,s));}
+// The forecast starts on the tracker's own date: in the evening the server is already a day ahead.
+const trackerNoon=async()=>new Date(await trackerToday()+"T12:00:00");
+export async function loadBalanceForecast(ws:string,input:unknown){
+  return run(ws,async(db,s)=>({...await forecastBalances(db,s,input,await trackerNoon()),calculatedAt:new Date().toISOString()}));
+}
+export async function loadDecisionOverview(ws:string){return run(ws,async(db,s)=>decisionOverview(db,s,await trackerNoon()));}
 
 export async function setForecastScenario(ws:string,input:unknown){return run(ws,(db,s)=>saveForecastScenario(db,s,input));}

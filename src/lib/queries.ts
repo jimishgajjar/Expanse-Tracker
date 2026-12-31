@@ -504,7 +504,30 @@ export async function trackerToday(): Promise<string> {
   return todayIn(timezone ?? regionOf(country)?.timezone);
 }
 
-export async function getBudgetProgress(): Promise<BudgetProgressDTO[]> {
+/** What each category spent in a month (yyyy-MM), without a category under "". Split purchases and refunds count where they belong. */
+async function monthSpending(db: Awaited<ReturnType<typeof getDb>>, wid: string, month?: string): Promise<Record<string, number>> {
+  const { start, end } = getRange("month", month ? `${month}-01` : await trackerToday());
+  const postings=categoryPostings(db,undefined,true);
+  const rows = await db
+    .select({ categoryId: postings.categoryId, total: sql<string>`coalesce(sum(${postings.amount}), 0)` })
+    .from(postings)
+    .where(and(eq(postings.workspaceId, wid), eq(postings.type, "expense"), gte(postings.date, start), lt(postings.date, end)))
+    .groupBy(postings.categoryId);
+  return Object.fromEntries(rows.map((r) => [r.categoryId ?? "", Number(r.total)]));
+}
+
+/** Spending in a month that no category limit covers. */
+export async function getSpendingWithoutLimit(month: string): Promise<number> {
+  const wid = await getActiveWorkspaceId();
+  if (!wid) return 0;
+  const db = await getDb();
+  const [spent, limits] = await Promise.all([monthSpending(db, wid, month), db.select({ id: budgets.categoryId }).from(budgets).where(eq(budgets.workspaceId, wid))]);
+  const covered = new Set(limits.map((l) => l.id));
+  return Object.entries(spent).reduce((sum, [id, amount]) => (covered.has(id) ? sum : sum + amount), 0);
+}
+
+/** Category limits and what is spent against them, this month unless another (yyyy-MM) is given. */
+export async function getBudgetProgress(month?: string): Promise<BudgetProgressDTO[]> {
   const wid = await getActiveWorkspaceId();
   if (!wid) return [];
   const db = await getDb();
@@ -515,16 +538,7 @@ export async function getBudgetProgress(): Promise<BudgetProgressDTO[]> {
     .where(eq(budgets.workspaceId, wid));
   if (!rows.length) return [];
 
-  const { start, end } = getRange("month", await trackerToday());
-
-  const postings=categoryPostings(db,undefined,true);
-  const spendRows = await db
-    .select({ categoryId: postings.categoryId, total: sql<string>`coalesce(sum(${postings.amount}), 0)` })
-    .from(postings)
-    .where(and(eq(postings.workspaceId, wid), eq(postings.type, "expense"), gte(postings.date, start), lt(postings.date, end)))
-    .groupBy(postings.categoryId);
-  const spent: Record<string, number> = {};
-  for (const r of spendRows) if (r.categoryId) spent[r.categoryId] = Number(r.total);
+  const spent = await monthSpending(db, wid, month);
 
   return rows
     .map((r) => ({ categoryId: r.categoryId, name: r.name, icon: r.icon, color: r.color, budget: Number(r.amount), spent: spent[r.categoryId] ?? 0 }))

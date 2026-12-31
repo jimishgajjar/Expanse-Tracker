@@ -18,6 +18,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
   {
     title: "Manage",
     items: [
+      { label: "Planning", icon: "trending-up", href: "/planning" },
       { label: "Credit cards", icon: "credit-card", href: "/cards" },
       { label: "Card emails", icon: "mail", href: "/card-emails" },
       { label: "Categories", icon: "tag", href: "/categories" },
@@ -97,7 +98,7 @@ export default function More() {
         <SectionTitle style={{ marginBottom: 4 }}>Open on the website</SectionTitle>
         <Text style={{color:colors.inkSoft,fontSize:14,lineHeight:20,marginBottom:12}}>Confirm your tracker in the browser before making changes.</Text>
         <Card style={{padding:0}}>
-          {[{name:"Planning & forecasts",path:"/?tab=planning"},...(data?.finance?[{name:"Debt & currencies",path:"/financial-position"}]:[])].map((item,i)=>
+          {[{name:"What-if and more planning tools",path:"/?tab=planning"},...(data?.finance?[{name:"Debt & currencies",path:"/financial-position"}]:[])].map((item,i)=>
             <Pressable key={item.path} accessibilityRole="link" style={[s.row, i > 0 && kit.divider]} onPress={()=>{
               const url=new URL(item.path,apiBase());
               if(url.protocol!=="https:" && !["localhost","127.0.0.1","10.0.2.2"].includes(url.hostname)) return Alert.alert("Open the secure tracker website to continue.");

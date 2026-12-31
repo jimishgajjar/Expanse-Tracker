@@ -49,6 +49,7 @@ function Root() {
       else if (tab==="transactions" && !url.searchParams.has("thread")) router.navigate("/activity");
       else if (tab==="cards") router.navigate("/cards");
       else if (tab==="goals") router.navigate("/goals");
+      else if (tab==="planning") router.navigate("/planning");
       else if (tab==="analytics") {
         const date=url.searchParams.get("date");
         if(date) usePeriod.getState().openMonth(date);
@@ -96,7 +97,7 @@ function Root() {
         <Stack.Protected guard={!!token && !!viewKey && !!activeWorkspaceId}>
           <Stack.Screen name="add" options={{ presentation: "modal" }} />
           {["(tabs)","device-drafts","account-form","account/[id]","cards","card-form","card-pay","card-bill","card-emails","email-review","categories","category-form","category/[id]",
-            "change-password","explore","goal-form","goals","members","recurring-form","settings","split","subscriptions","tag/[id]"]
+            "change-password","explore","goal-form","goals","members","planning","recurring-form","settings","split","subscriptions","tag/[id]"]
             .map(name=><Stack.Screen key={name} name={name}/>)}
         </Stack.Protected>
       </Stack>

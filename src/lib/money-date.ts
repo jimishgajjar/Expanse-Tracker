@@ -10,22 +10,7 @@ import { canEditSharedLedger } from "./household-access";
 import { comparePeriod, getRange } from "./dates";
 import { trackerToday } from "./queries";
 
-export type MoneyDate = {
-  month: string;
-  income: number; expense: number; prevIncome: number; prevExpense: number;
-  /** While the month is running: its totals up to today, and the same days last month that prev* and movers cover. */
-  soFar?: { income: number; expense: number; label: string };
-  movers: { name: string; now: number; before: number }[];
-  overBudget: { name: string; spent: number; budget: number }[];
-  uncategorised: number;
-  notes: string;
-  agreed: string[];
-  lastAgreed: string[];
-  updatedBy: string | null;
-  updatedAt: string | null;
-  canEdit: boolean;
-  saved: boolean;
-};
+export type MoneyDate = import("./planning-contract").MoneyDate;
 
 const monthSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
 const prevMonth = (m: string) => {
