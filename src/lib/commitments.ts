@@ -17,7 +17,7 @@ export const COMMITMENT_LABELS: Record<CommitmentKind, string> = {
 /** Normalise any cadence to a monthly figure. Unknown cadences fall back to
  *  monthly, matching how the scheduler advances an unrecognised frequency. */
 export const perMonth = (amount: number, frequency: string): number =>
-  frequency === "weekly" ? (amount * 52) / 12 : frequency === "yearly" ? amount / 12 : amount;
+  frequency === "weekly" ? (amount * 52) / 12 : frequency === "biweekly" ? (amount * 26) / 12 : frequency === "yearly" ? amount / 12 : amount;
 
 /** A rule still generates charges: it hasn't passed its end date and hasn't
  *  used up its repeat count. Mirrors the stop conditions in `materialize()`. */

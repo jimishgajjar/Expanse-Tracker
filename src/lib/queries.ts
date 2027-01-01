@@ -254,11 +254,11 @@ async function materialize(rules: RecurringRow[]): Promise<{ created: number; no
         const remindOnly = !r.autoPost;
         notices.push({ workspaceId: r.workspaceId, notice: {
           topic: "upcoming",
-          title: remindOnly ? `Bill due: ${label}` : `Upcoming ${r.type}: ${amountStr}`,
-          body: remindOnly ? `${label} is due ${prettyNext} (${when}) — log the amount you paid.` : `${label} is scheduled for ${prettyNext} (${when}).`,
-          heading: remindOnly ? "Bill due — log it" : r.type === "income" ? "Upcoming income" : "Upcoming payment",
+          title: remindOnly ? `${r.type === "income" ? "Income due" : "Bill due"}: ${label}` : `Upcoming ${r.type}: ${amountStr}`,
+          body: remindOnly ? `${label} is due ${prettyNext} (${when}). ${r.type === "income" ? "Add it when it arrives." : "Log the amount you paid."}` : `${label} is scheduled for ${prettyNext} (${when}).`,
+          heading: remindOnly ? (r.type === "income" ? "Income due" : "Bill due — log it") : r.type === "income" ? "Upcoming income" : "Upcoming payment",
           intro: remindOnly
-            ? `This bill is due ${when} (${prettyNext}). Log the actual amount once you've paid it.`
+            ? (r.type === "income" ? `This income is due ${when} (${prettyNext}). Add the actual amount once it arrives.` : `This bill is due ${when} (${prettyNext}). Log the actual amount once you've paid it.`)
             : `Heads up — this is scheduled to post ${when} (${prettyNext}).`,
           detail: {
             amount: `${r.type === "expense" ? "−" : "+"}${amountStr}${remindOnly ? " est." : ""}`,
@@ -270,7 +270,7 @@ async function materialize(rules: RecurringRow[]): Promise<{ created: number; no
               { label: "When", value: `${when[0].toUpperCase()}${when.slice(1)} · ${prettyNext}` },
             ],
           },
-          ctaLabel: remindOnly ? "Log payment" : "Review in app",
+          ctaLabel: remindOnly ? (r.type === "income" ? "Add income" : "Log payment") : "Review in app",
           url: remindOnly ? "/?tab=transactions" : "/",
           tag: `remind-${r.id}`,
         } });

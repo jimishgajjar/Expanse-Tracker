@@ -10,6 +10,7 @@ import { bindApi } from "@/lib/api";
 import { qk } from "@/lib/query";
 import { EmiProgress } from "@/components/emi-plan";
 import { Button, Card, Empty, IconBubble, IconButton, Loading, Pill, ScreenHeader } from "@/components/ui";
+import { repeatLabel } from "@/lib/repeats";
 import { colors, kit } from "@/lib/theme";
 import type { Recurring } from "@/lib/types";
 
@@ -76,7 +77,7 @@ export default function Subscriptions() {
                   </View>
                   <View style={s.rowMeta}>
                     <Text style={[s.rowSub, { flex: 1, minWidth: 0 }]} numberOfLines={1}>
-                      {r.frequency[0].toUpperCase() + r.frequency.slice(1)} · {ended ? "finished" : <>next <Text style={s.rowSubStrong}>{format(parseISO(r.nextDate), "EEE, d MMM")}</Text></>}
+                      {repeatLabel(r.frequency)} · {ended ? "finished" : <>next <Text style={s.rowSubStrong}>{format(parseISO(r.nextDate), "EEE, d MMM")}</Text></>}
                       {acc ? ` · ${acc.name}` : ""}
                     </Text>
                     {ended ? null : <Text style={[s.rowSub, { color: due.color, fontWeight: daysUntil <= 1 ? "600" : "400" }]}>{due.label}</Text>}

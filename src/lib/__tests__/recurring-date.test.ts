@@ -10,6 +10,7 @@ vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 vi.mock("../workspace", async (real) => ({ ...(await real<object>()), getActiveWorkspaceId: async () => "w", getActiveRole: async () => "owner" }));
 
 import { createRecurring, updateRecurring } from "../actions";
+import { perMonth } from "../commitments";
 import { emiPlan } from "../emi";
 import { getRecurring, processRecurring } from "../queries";
 import { advanceRecurringDate, dueDayOf, keptDueDay } from "../recurring-date";
@@ -42,6 +43,12 @@ describe("the next date", () => {
     expect(walk("2027-04-30", "monthly", 1)).toEqual(["2027-05-30"]);
     expect(walk("2027-01-31", "weekly", 4)).toEqual(["2027-02-07", "2027-02-14", "2027-02-21", "2027-02-28"]);
     expect(advanceRecurringDate("2027-02-28", "weekly", 31)).toBe("2027-03-07");
+  });
+  it("repeats every two weeks, across months and years, on the same weekday", () => {
+    expect(walk("2026-12-24", "biweekly", 4)).toEqual(["2027-01-07", "2027-01-21", "2027-02-04", "2027-02-18"]);
+    expect(walk("2027-01-31", "biweekly", 3)).toEqual(["2027-02-14", "2027-02-28", "2027-03-14"]);
+    expect(keptDueDay("2027-02-28", "biweekly", 31)).toBeNull();
+    expect(perMonth(1200, "biweekly")).toBe(2600);
   });
   it("keeps the day only while a shorter month moves the date", () => {
     expect(keptDueDay("2027-02-28", "monthly", 31)).toBe(31);
@@ -105,6 +112,15 @@ describe("saved schedules", () => {
     expect(await row(id)).toEqual({ next: "2027-02-28", day: 31 });
     expect(await updateRecurring(id, { ...edit, nextDate: "2027-03-15" })).toMatchObject({ ok: true });
     expect(await row(id)).toEqual({ next: "2027-03-15", day: null });
+  });
+  it("moves pay that is added by hand along without adding it a second time", async () => {
+    const id = await add({ type: "income", note: "Salary", amount: 1300, frequency: "biweekly", nextDate: "2027-01-07", commitmentType: "other", autoPost: false });
+    await runOn("2027-01-07");
+    expect(await row(id)).toEqual({ next: "2027-01-21", day: null });
+    await runOn("2027-02-20");
+    expect(await row(id)).toEqual({ next: "2027-03-04", day: null });
+    expect(await posted()).toEqual([]);
+    expect((await getRecurring())[0]).toMatchObject({ frequency: "biweekly", autoPost: false });
   });
   it("saves the real day of a suggestion, and refuses one that can't be right", async () => {
     expect(await row(await add({ nextDate: "2027-02-28", dueDay: 31 }))).toEqual({ next: "2027-02-28", day: 31 });

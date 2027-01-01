@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { Caveat, Empty, Hero, Meter, Tile } from "@/components/insights/parts";
 import { commitmentTotals, perMonth, priceChange } from "@/lib/commitments";
 import { todayISO } from "@/lib/dates";
+import { repeatLabel } from "@/lib/recurring-date";
 import type { AnalyticsData } from "@/lib/analytics";
 import type { AccountDTO, CategoryDTO, RecurringDTO } from "@/lib/queries";
 
@@ -166,7 +167,7 @@ export function CommitmentsSection({
                         {!r.autoPost && <span className="ml-1.5 text-[11px] text-muted-foreground">est.</span>}
                       </div>
                       <div className="truncate text-[11px] text-muted-foreground">
-                        {r.frequency} · next {format(parseISO(r.nextDate), "d MMM")}
+                        {repeatLabel(r.frequency)} · next {format(parseISO(r.nextDate), "d MMM")}
                         {days >= 0 && days <= 3 ? ` · ${days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`}` : ""}
                         {acc ? ` · ${acc.name}` : ""}
                       </div>
@@ -179,7 +180,7 @@ export function CommitmentsSection({
                         </div>
                       )}
                       {r.frequency !== "monthly" && (
-                        <div className="text-[11px] text-muted-foreground">{money(r.amount)} {r.frequency}</div>
+                        <div className="text-[11px] text-muted-foreground">{money(r.amount)} {repeatLabel(r.frequency).toLowerCase()}</div>
                       )}
                     </div>
                   </li>

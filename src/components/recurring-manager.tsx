@@ -31,15 +31,12 @@ import { commitmentTotals, isActive, perMonth } from "@/lib/commitments";
 import { emiPayment, emiPlan } from "@/lib/emi";
 import { EmiFieldset, EmiProgress, type EmiFields } from "./emi-plan";
 import { todayISO } from "@/lib/dates";
+import { REPEATS, repeatLabel } from "@/lib/recurring-date";
 import { cn } from "@/lib/utils";
 import type { AccountDTO, CategoryDTO, RecurringDTO, TagRef } from "@/lib/queries";
 
 const NONE = "__none__";
-const FREQS = [
-  { value: "weekly", label: "Weekly" },
-  { value: "monthly", label: "Monthly" },
-  { value: "yearly", label: "Yearly" },
-];
+const FREQS = Object.entries(REPEATS).map(([value, label]) => ({ value, label }));
 const KINDS = [
   { value: "subscription", label: "Subscription" },
   { value: "bill", label: "Bill" },
@@ -232,6 +229,7 @@ function RecurringForm({
   );
   const cats = categories.filter((c) => c.kind === type);
   const isEmi = type === "expense" && kind === "emi";
+  const nextLabel = type === "income" ? "Next date" : isEmi ? "Next payment" : "Next charge";
   const number = (v: string) => (v.trim() ? Number(v) : null);
   const calculated = isEmi && emi.principal && emi.rate.trim() && maxOccurrences ? emiPayment(Number(emi.principal), Number(emi.rate), Number(maxOccurrences), frequency) : null;
   const shownAmount = isEmi && !amountTyped ? (calculated?.toFixed(2) ?? "") : amount;
@@ -269,7 +267,7 @@ function RecurringForm({
       alertsEnabled,
       remindDaysBefore: Number(remindDaysBefore) || 0,
       commitmentType: type === "income" ? "other" : kind,
-      autoPost: type === "income" ? true : autoPost,
+      autoPost,
       ...planPart,
       ...(isEmi ? { occurrenceCount: paid } : {}),
     };
@@ -314,7 +312,7 @@ function RecurringForm({
         alertsEnabled,
         remindDaysBefore: Number(remindDaysBefore) || 0,
         commitmentType: type === "income" ? "other" : kind,
-        autoPost: type === "income" ? true : autoPost,
+        autoPost,
         ...planPart,
         priceHistory,
       });
@@ -423,15 +421,15 @@ function RecurringForm({
         </Field>
       </div>
 
-      <Field label={isEmi ? "Next payment" : "Next charge"}>
-        <DateField value={nextDate} onChange={setNextDate} aria-label={isEmi ? "Next payment" : "Next charge"} />
+      <Field label={nextLabel}>
+        <DateField value={nextDate} onChange={setNextDate} aria-label={nextLabel} />
       </Field>
 
       {isEmi && (
         <EmiFieldset
           fields={{ ...emi, count: maxOccurrences }}
           set={setPlan}
-          unit={frequency === "weekly" ? "week" : frequency === "yearly" ? "year" : "month"}
+          unit={frequency === "weekly" ? "week" : frequency === "biweekly" ? "2-week period" : frequency === "yearly" ? "year" : "month"}
           calculated={calculated}
           amount={shownAmount}
           onAmount={(v) => { setAmount(v); setAmountTyped(v !== ""); }}
@@ -511,7 +509,6 @@ function RecurringForm({
         <p className="text-xs text-muted-foreground">Tags also appear on future automatic payments.</p>
       </div>
 
-      {type === "expense" && (
         <label className="flex min-h-11 items-center gap-3 rounded-lg border p-3 text-sm">
           <input
             type="checkbox"
@@ -519,9 +516,8 @@ function RecurringForm({
             onChange={(e) => setAutoPost(!e.target.checked)}
             className="size-4 accent-primary"
           />
-          The amount changes each time. Remind me to log it instead of adding it
+          {type === "income" ? "I add this income myself. Don't add it automatically" : "The amount changes each time. Remind me to log it instead of adding it"}
         </label>
-      )}
 
       <div className="rounded-lg border p-3">
         <label className="flex items-center gap-2 text-sm">
@@ -735,10 +731,10 @@ function RuleRow({
 
       <div className="mt-1 flex items-baseline justify-between gap-3 pl-12 text-xs">
         <span className="min-w-0 text-muted-foreground">
-          <span className="capitalize">{rule.frequency}</span>{ended ? ", finished" : <>, next{" "}
+          {repeatLabel(rule.frequency)}{ended ? ", finished" : <>, next{" "}
           <span className="font-medium text-foreground">{format(parseISO(rule.nextDate), "EEE d MMM")}</span>{" "}
           <span className={cn("whitespace-nowrap", due.tone)}>({due.label})</span></>}
-          {!rule.autoPost && <span className="block">Amount varies: you log it when it arrives</span>}
+          {!rule.autoPost && <span className="block">{rule.type === "income" ? "You add it when it arrives" : "Amount varies: you log it when it arrives"}</span>}
         </span>
         <span className={cn("amount shrink-0 text-sm font-semibold", rule.type === "income" ? "text-positive" : "text-foreground")}>
           {rule.type === "income" ? "+" : "−"}

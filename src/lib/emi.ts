@@ -23,7 +23,7 @@ export type EmiPlan = {
 };
 
 const round = (n: number) => Math.round(n * 100) / 100;
-const perYear = (frequency: string) => (frequency === "weekly" ? 52 : frequency === "yearly" ? 1 : 12);
+const perYear = (frequency: string) => (frequency === "weekly" ? 52 : frequency === "biweekly" ? 26 : frequency === "yearly" ? 1 : 12);
 
 /** The equal payment that clears a loan with interest on what is still owed, the way banks work out an EMI. */
 export function emiPayment(principal: number, yearlyRate: number, count: number, frequency: string): number | null {

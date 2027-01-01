@@ -354,7 +354,7 @@ const recurringSchema = z.object({
   note: z.string().trim().max(200).default(""),
   accountId: z.string().min(1, "Pick an account"),
   categoryId: z.string().min(1).nullable().optional(),
-  frequency: z.enum(["weekly", "monthly", "yearly"]),
+  frequency: z.enum(["weekly", "biweekly", "monthly", "yearly"]),
   nextDate: dateStr,
   dueDay: z.coerce.number().int().min(29).max(31).nullable().optional(),
   endDate: dateStr.nullable().optional(),

@@ -12,6 +12,7 @@ import { Button } from "./ui/button";
 import { Icon } from "./icon";
 import { useFormat } from "./settings-provider";
 import { todayISO } from "@/lib/dates";
+import { repeatLabel } from "@/lib/recurring-date";
 import { cn } from "@/lib/utils";
 import type { BudgetProgressDTO, RecurringDTO } from "@/lib/queries";
 
@@ -194,7 +195,7 @@ export function RadarPanel({
                         </span>
                       </div>
                       <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
-                        {r.commitmentType || "Recurring"} · {r.frequency}
+                        {r.commitmentType || "Recurring"} · {repeatLabel(r.frequency)}
                       </p>
                     </div>
 

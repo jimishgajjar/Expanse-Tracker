@@ -10,13 +10,12 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useApp } from "@/lib/store";
 import { bindApi } from "@/lib/api";
 import { qk } from "@/lib/query";
+import { REPEATS } from "@/lib/repeats";
 import { EmiFields, type EmiValues } from "@/components/emi-plan";
 import { Choice } from "@/components/form";
 import type { Recurring } from "@/lib/types";
 import { Button, Chip, ChipRow, FormHeader, Loading, Segmented } from "@/components/ui";
 import { colors, kit, radius } from "@/lib/theme";
-
-const FREQ = ["weekly", "monthly", "yearly"] as const;
 
 const KINDS = [{ value: "subscription", label: "Subscription" }, { value: "bill", label: "Bill" }, { value: "emi", label: "EMI or instalment" }, { value: "other", label: "Other" }];
 
@@ -51,7 +50,7 @@ function Form({ editing }: { editing?: Recurring }) {
   const accountId = chosenAccount || accounts[0]?.id || "";
   const [categoryId, setCategoryId] = useState<string | null>(editing?.categoryId ?? null);
   const [tagIds, setTagIds] = useState<string[]>(editing?.tags?.map((t) => t.id) ?? []);
-  const [frequency, setFrequency] = useState<(typeof FREQ)[number]>((editing?.frequency as (typeof FREQ)[number]) ?? "monthly");
+  const [frequency, setFrequency] = useState(editing?.frequency ?? "monthly");
   const [nextDate, setNextDate] = useState(editing?.nextDate ?? format(new Date(), "yyyy-MM-dd"));
   const [showDate, setShowDate] = useState(false);
   const [note, setNote] = useState(editing?.note ?? "");
@@ -133,10 +132,7 @@ function Form({ editing }: { editing?: Recurring }) {
           />
         ) : null}
 
-        <View>
-          <Text style={s.label}>Frequency</Text>
-          <Segmented options={FREQ.map((f) => ({ value: f, label: f[0].toUpperCase() + f.slice(1) }))} value={frequency} onChange={setFrequency} />
-        </View>
+        <Choice label="Frequency" options={REPEATS} value={frequency} onChange={setFrequency} />
 
         {isEmi ? (
           <EmiFields values={emi} set={changePlan} amount={amount || null} onAmount={(t, payment) => { setAmount(t ?? ""); setWorked(payment); }}

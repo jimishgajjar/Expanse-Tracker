@@ -24,6 +24,7 @@ import { BudgetsCard } from "./budgets-card";
 import { Button } from "./ui/button";
 import { useFormat } from "./settings-provider";
 import { shortDay, todayISO } from "@/lib/dates";
+import { repeatLabel } from "@/lib/recurring-date";
 import { cn } from "@/lib/utils";
 import type {
   AccountDTO,
@@ -177,8 +178,8 @@ export function PlanningTab({
                         <p className="truncate text-sm font-semibold text-foreground">
                           {r.note || "Recurring " + r.type}
                         </p>
-                        <span className="rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground capitalize">
-                          {r.frequency}
+                        <span className="rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                          {repeatLabel(r.frequency)}
                         </span>
                         {isDueSoon && (
                           <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-600 dark:text-amber-400">

@@ -5,6 +5,7 @@ import { format, parseISO } from "date-fns";
 import { bindApi } from "@/lib/api";
 import { Field } from "@/components/form";
 import { Progress } from "@/components/ui";
+import { repeatUnit } from "@/lib/repeats";
 import { colors } from "@/lib/theme";
 import type { EmiPlan } from "@/lib/types";
 
@@ -75,7 +76,7 @@ export function EmiFields({ values: v, set, amount, onAmount, schedule, money }:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
   const now = worked?.key === key ? worked : null;
-  const unit = schedule.frequency === "weekly" ? "week" : schedule.frequency === "yearly" ? "year" : "month";
+  const unit = repeatUnit(schedule.frequency);
   const typed = amount === null ? null : number(amount);
   const { plan = null, found = null } = now ?? {};
   const payment = worked?.payment ?? null;
