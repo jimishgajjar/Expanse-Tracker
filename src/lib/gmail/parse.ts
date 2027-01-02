@@ -124,8 +124,47 @@ function merchantOf(text: string): string {
   return found.slice(0, 60);
 }
 
+// Interac e-Transfers (Canada) never say "account" until the money is deposited, so they have their own rules.
+// Requests, reminders, and transfers that failed or ran out are not money that moved.
+const NO_TRANSFER = /\b(request(s|ed|ing)?|remind(er|ing)?|expire[sd]?|expiring|cancel(l?ed|led)?|declined|rejected|failed|unsuccessful|could ?n[o'’]t|(was|were) not|registered|registration|demande|rappel|expiré|annulé|refusé|échoué)(?![\p{L}])/iu;
+const SENT_TRANSFER = /\b(accepted|deposited|claimed|received) your\b|\byou(?:['’]ve| have)?(?: successfully)? sent\b|\byour (?:[^.\n]|\.\d){0,40}?transfer(?: of (?:[^.\n]|\.\d){0,20})? to\b|\bvous avez envoyé\b|\ba (?:accepté|déposé) votre\b/iu;
+const GOT_TRANSFER = /\b(?:sent you|has sent you|you(?:['’]ve| have)? received|has arrived|ready to be deposited|vous a envoyé|vous avez reçu)(?![\p{L}])/iu;
+const PERSON = String.raw`([\p{L}\d][^\n¤<>:;!?]{0,60}?)`;
+const SENT_TO = [new RegExp(String.raw`${PERSON} (?:has |a )?(?:accepted|deposited|claimed|received|accepté|déposé) (?:your|votre)\b`, "iu"), new RegExp(String.raw`\b(?:to|à) ${PERSON}(?= (?:for|was|has|is|and|pour|a été)\b|,|\s?$|(?<=\p{L}{2})\.(?:\s|$))`, "iu")];
+const GOT_FROM = [new RegExp(String.raw`${PERSON} (?:has )?(?:sent you|vous a envoyé)(?![\p{L}])`, "iu"), new RegExp(String.raw`\b(?:from|de) ${PERSON}(?= (?:and|has|for|et|pour)\b|,|\s?$|(?<=\p{L}{2})\.(?:\s|$))`, "iu")];
+
+/** Undefined when this is not an Interac e-Transfer email, or its wording is not known here. */
+function readInterac(mail: Mail, accounts: KnownCard[], home?: string | null): Reading | null | undefined {
+  if (!/\binterac\b/i.test(`${mail.from} ${mail.subject}`) || !/transfer|virement/i.test(mail.subject)) return undefined;
+  const tidy = (s: string) => s.replace(/\r/g, "").replace(/[ \t\u00a0\u202f]+/g, " ").trim();
+  const subject = tidy(mail.subject).replace(/^.*?\b(?:e-?transfer|virement interac)\b\s*(?:®|™)?\s*[:\-–]\s*/i, ""), body = tidy(mail.text).slice(0, 20_000);
+  if (NO_TRANSFER.test(subject)) return null;
+  // The subject decides. The body also carries the sender's own message and small print, so it only settles a bare subject.
+  const line = [subject, body].find((s) => SENT_TRANSFER.test(s) || GOT_TRANSFER.test(s));
+  if (!line || (line === body && NO_TRANSFER.test(body.slice(0, 400)))) return undefined;
+  const sent = SENT_TRANSFER.test(line);
+  const found: Money[] = [];
+  const marked = `${markMoney(subject, found)}\n${markMoney(body, found)}`;
+  const money = found[0];
+  if (!money) return null;
+  const isForeign = Boolean(home && !money.codes.includes(home));
+  // Interac shows the other person as the sender's name.
+  const shown = /^"?([^"<]+?)"?\s*</.exec(mail.from)?.[1] ?? "";
+  const named = (sent ? SENT_TO : GOT_FROM).flatMap((r) => marked.split("\n").map((l) => r.exec(l)?.[1])).find(Boolean) ?? "";
+  const merchant = (shown && !/interac|notify|no-?reply|\bbank\b|banque/i.test(shown) ? shown : named).trim().slice(0, 60);
+  const text = `${subject}\n${body}`.toLowerCase();
+  const banks = accounts.filter((a) => (a.type ?? "card") !== "card" && a.name.length > 2 && !PLAIN_NAME.test(a.name.trim()) && text.includes(a.name.toLowerCase()));
+  // The only other date in these emails is when the transfer runs out, so the day it arrived is used.
+  return {
+    kind: sent ? "purchase" : "refund", amount: isForeign ? null : money.value, foreign: isForeign ? money.text : null, merchant,
+    last4: null, accountId: banks.length === 1 ? banks[0].id : null, date: mail.receivedOn, due: null, minimum: null,
+  };
+}
+
 /** `home` is the tracker's currency code. Without it, every amount is taken as the tracker's own money. */
 export function readMail(mail: Mail, accounts: KnownCard[], home?: string | null): Reading | null {
+  const transfer = readInterac(mail, accounts, home);
+  if (transfer !== undefined) return transfer;
   const translated = inEnglish(`${mail.subject}\u0000${mail.text.slice(0, 20_000).replace(/[\u00a0\u202f]/g, " ")}`)?.split("\u0000");
   return translated ? read({ ...mail, subject: translated[0], text: translated[1] }, accounts, home, `${mail.subject}\n${mail.text}`)
     : read(mail, accounts, home, "");

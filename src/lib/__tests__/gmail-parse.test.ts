@@ -121,3 +121,33 @@ describe("bank account emails", () => {
     expect(read("Your e-statement is ready", "Rs.80 debited from A/c XX7788.")).toBeNull();
   });
 });
+
+describe("Interac e-Transfers", () => {
+  const accounts: KnownCard[] = [...cards, { id: "bank-2", name: "Cedar Union", last4: null, bank: null, type: "bank" }];
+  const person = "Priya Shah <notify@payments.interac.example>";
+  const read = (subject: string, text: string, from = person) => readMail(mail(subject, text, from), accounts, "CAD");
+
+  it.each([
+    ["Interac e-Transfer: You've received $31.50 from Priya Shah and it has been automatically deposited.", "Hi Sam,\nYour funds have been automatically deposited into your account at Cedar Union.\nReference number: CA1", "bank-2"],
+    ["Interac e-Transfer: Priya Shah sent you money.", "Hi Sam,\nPriya Shah sent you $31.50 (CAD).\nMessage: dinner request\nExpiry Date: January 9, 2027\nDeposit your money", null],
+    ["Interac e-Transfer: You've received $31.50 from Priya Shah.", "Hi Sam,\nDeposit funds\nExpires: January 9, 2027", null],
+    ["INTERAC e-Transfer: A money transfer from Priya Shah has arrived.", "Dear Sam,\nPriya Shah has sent you a money transfer for the amount of $31.50 (CAD) and the money is ready to be deposited into your bank account.", null],
+    ["Virement Interac : Priya Shah vous a envoyé de l'argent", "Bonjour Sam,\nPriya Shah vous a envoyé 31,50 $ (CAD).\nDate d'expiration : 9 janvier 2027", null],
+  ])("reads money received: %s", (subject, text, accountId) => {
+    for (const from of [person, "notify@payments.interac.example"])
+      expect(read(subject, text, from)).toMatchObject({ kind: "refund", amount: 31.5, merchant: "Priya Shah", date: "2026-12-10", accountId });
+  });
+  it.each([
+    ["Interac e-Transfer: Priya Shah accepted your money transfer.", "Hi Sam,\nThe money transfer you sent to Priya Shah for the amount of $31.50 (CAD) was deposited."],
+    ["Interac e-Transfer: Your transfer to Priya Shah was deposited.", "Hi Sam,\nYour $31.50 transfer to Priya Shah was successfully deposited."],
+    ["Interac e-Transfer: You've sent $31.50 to Priya Shah", "Hi Sam,\nWe'll let you know when it is deposited."],
+  ])("reads money sent: %s", (subject, text) => {
+    for (const from of [person, "notify@payments.interac.example"])
+      expect(read(subject, text, from)).toMatchObject({ kind: "purchase", amount: 31.5, merchant: "Priya Shah", date: "2026-12-10" });
+  });
+  it.each(["Priya Shah requests money from you.", "Your transfer to Priya Shah expired", "Reminder: Priya Shah sent you money", "Your transfer to Priya Shah was cancelled", "Priya Shah declined your transfer", "You have registered for Autodeposit"])
+  ("skips: %s", (subject) => expect(read(`Interac e-Transfer: ${subject}`, "Hi Sam,\nPriya Shah sent you $31.50 (CAD).")).toBeNull());
+  it("leaves another currency for the member", () => {
+    expect(readMail(mail("Interac e-Transfer: Priya Shah sent you money.", "Priya Shah sent you $31.50 (CAD).", person), accounts, "INR")).toMatchObject({ amount: null, foreign: "$31.50" });
+  });
+});

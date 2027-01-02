@@ -26,7 +26,7 @@ export type Entry = {
 };
 
 const FIRST_DAYS = 30, OVERLAP_SECONDS = 86_400, PER_SYNC = 60, FRESH_MINUTES = 30;
-const SEARCH = "-category:promotions -category:social {card mastercard visa amex statement payment purchase transaction refund debited credited withdrawn withdrawal deposited \"direct deposit\" \"e-transfer\" upi " +
+const SEARCH = "-category:promotions -category:social {card mastercard visa amex statement payment purchase transaction refund debited credited withdrawn withdrawal deposited \"direct deposit\" \"e-transfer\" interac upi " +
   // The same alerts in French, Spanish, Portuguese, German, Italian and Dutch. Only words an English email would not use, so they don't crowd out others.
   "\"votre carte\" \"carte de crédit\" \"votre relevé\" \"votre paiement\" \"votre compte\" virement \"tu tarjeta\" \"su tarjeta\" \"estado de cuenta\" \"tu cuenta\" \"su cuenta\" " +
   "\"seu cartão\" \"sua fatura\" \"sua conta\" pix kreditkarte kartenzahlung lastschrift kontoauszug \"ihr konto\" \"carta di credito\" \"tua carta\" \"estratto conto\" addebito bonifico " +
