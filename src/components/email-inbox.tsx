@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, type FormEvent } from "react";
+import { useId, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { format, parseISO } from "date-fns";
 import { toast } from "sonner";
@@ -9,12 +9,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DateField } from "@/components/date-field";
 import { FormError } from "./form-error";
+import { TagInput } from "./tag-input";
 import { useFormat } from "./settings-provider";
 import { addEmailEntries, addEmailEntry, checkGmail, disconnectGmail, ignoreEmailEntry } from "@/lib/gmail/actions";
 import type { Connection, Entry } from "@/lib/gmail/inbox";
+import type { TagRef } from "@/lib/queries";
 
 type Option = { id: string; name: string };
 type Account = Option & { type: string };
+type Category = Option & { kind: "income" | "expense" };
 type Reply = { ok: true; connections: Connection[]; entries: Entry[]; found?: number; added?: number; left?: number } | { ok: false; error: string };
 
 const KIND = {
@@ -26,7 +29,7 @@ const KIND = {
 const field = "h-10 min-w-0 rounded-lg border border-input bg-background px-2.5 text-sm";
 const label = "grid content-start gap-1.5 text-xs font-medium";
 
-export function EmailInbox(props: { configured: boolean; connections: Connection[]; entries: Entry[]; accounts: Account[]; categories: Option[]; notice: string; problem: string }) {
+export function EmailInbox(props: { configured: boolean; connections: Connection[]; entries: Entry[]; accounts: Account[]; categories: Category[]; notice: string; problem: string }) {
   const router = useRouter();
   const [connections, setConnections] = useState(props.connections);
   const [entries, setEntries] = useState(props.entries);
@@ -157,7 +160,7 @@ export function EmailInbox(props: { configured: boolean; connections: Connection
 }
 
 function Row({ entry: e, accounts, categories, showMailbox, open, busy, tick, toggle, apply, ignore }: {
-  entry: Entry; accounts: Account[]; categories: Option[]; showMailbox: boolean; open: boolean; busy: boolean;
+  entry: Entry; accounts: Account[]; categories: Category[]; showMailbox: boolean; open: boolean; busy: boolean;
   tick: { on: boolean; set: (on: boolean) => void } | null; toggle: () => void; apply: (r: Reply, message: string) => boolean; ignore: () => void;
 }) {
   const { money } = useFormat();
@@ -200,7 +203,7 @@ function Doubt({ entry: e }: { entry: Entry }) {
   return null;
 }
 
-function Review({ entry: e, accounts, categories, apply }: { entry: Entry; accounts: Account[]; categories: Option[]; apply: (r: Reply, message: string) => boolean }) {
+function Review({ entry: e, accounts, categories, apply }: { entry: Entry; accounts: Account[]; categories: Category[]; apply: (r: Reply, message: string) => boolean }) {
   const kind = KIND[e.kind];
   const cardOnly = e.kind === "payment" || e.kind === "statement";
   const cards = accounts.filter((a) => a.type === "card");
@@ -209,7 +212,12 @@ function Review({ entry: e, accounts, categories, apply }: { entry: Entry; accou
   const [date, setDate] = useState(e.date);
   // A purchase can come from a card or a bank account, so an unknown one is never guessed.
   const [account, setAccount] = useState(e.accountId ?? (cardOnly && cards.length === 1 ? cards[0].id : ""));
-  const [note, setNote] = useState(e.merchant);
+  const [title, setTitle] = useState(e.merchant);
+  const [tags, setTags] = useState<TagRef[]>([]);
+  const [tagsPending, setTagsPending] = useState(false);
+  const tagsId = useId();
+  /** Only these become an entry of their own, with a title, category and tags. */
+  const entryKind = e.kind === "purchase" ? "expense" : e.kind === "refund" ? "income" : null;
   const [category, setCategory] = useState(categories.some((c) => c.id === e.category) ? e.category! : "");
   const [from, setFrom] = useState(others.length === 1 ? others[0].id : "");
   const [due, setDue] = useState(e.due ?? "");
@@ -220,11 +228,12 @@ function Review({ entry: e, accounts, categories, apply }: { entry: Entry; accou
 
   function submit(ev: FormEvent) {
     ev.preventDefault();
+    if (tagsPending) return;
     setError("");
     start(async () => {
       try {
         const r = await addEmailEntry({
-          id: e.id, account, amount: Number(amount), date, note: note.trim() || (onCard ? "" : e.kind === "refund" ? "Money in" : "Bank payment"), category: category || null, from: from || null,
+          id: e.id, account, amount: Number(amount), date, note: title.trim() || (onCard ? "" : e.kind === "refund" ? "Money in" : "Bank payment"), category: category || null, tags: tags.map((t) => t.id), from: from || null,
           due: due || null, minimum: minimum.trim() ? Number(minimum) : null,
         });
         if (!r.ok) setError(r.error); else apply(r, kind.done);
@@ -236,6 +245,11 @@ function Review({ entry: e, accounts, categories, apply }: { entry: Entry; accou
     <form onSubmit={submit} className="mt-3 grid gap-3 rounded-xl border border-border p-3 sm:grid-cols-3">
       <p className="text-xs text-muted-foreground sm:col-span-3">From “{e.subject}” · {e.sender}. Check each field against the email before saving.</p>
       {e.amount === null && <p className="text-sm font-medium sm:col-span-3">The email didn&apos;t give an amount in your tracker&apos;s currency. Enter the amount from your bank.</p>}
+      {entryKind && (
+        <label className={`${label} sm:col-span-3`}>Title
+          <Input maxLength={200} value={title} onChange={(x) => setTitle(x.target.value)} placeholder="Shop or what it was for, such as January rent" />
+        </label>
+      )}
       <label className={label}>{e.kind === "statement" ? "Bill total" : "Amount"}
         <Input type="number" inputMode="decimal" min="0.01" step="0.01" required value={amount} onChange={(x) => setAmount(x.target.value)} />
       </label>
@@ -246,18 +260,19 @@ function Review({ entry: e, accounts, categories, apply }: { entry: Entry; accou
           {(cardOnly ? cards : accounts).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
         </select>
       </label>
-      {(e.kind === "purchase" || e.kind === "refund") && (
-        <label className={`${label} sm:col-span-2`}>Note
-          <Input maxLength={200} value={note} onChange={(x) => setNote(x.target.value)} placeholder="Shop or what it was for" />
-        </label>
-      )}
-      {e.kind === "purchase" && (
-        <label className={label}>Category
-          <select value={category} onChange={(x) => setCategory(x.target.value)} className={field}>
-            <option value="">No category</option>
-            {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-        </label>
+      {entryKind && (
+        <>
+          <label className={label}>Category
+            <select value={category} onChange={(x) => setCategory(x.target.value)} className={field}>
+              <option value="">No category</option>
+              {categories.filter((c) => c.kind === entryKind).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </label>
+          <div className={`${label} sm:col-span-2`}>
+            <label htmlFor={tagsId}>Tags (optional)</label>
+            <TagInput id={tagsId} value={tags} onChange={setTags} onPendingChange={setTagsPending} />
+          </div>
+        </>
       )}
       {e.kind === "payment" && (
         <label className={`${label} sm:col-span-2`}>Paid from
@@ -281,7 +296,7 @@ function Review({ entry: e, accounts, categories, apply }: { entry: Entry; accou
           : e.kind === "refund" ? "Added as income on this account, or as money back if it is a card." : "Added as an expense, the same as entering it by hand."}
       </p>
       <div className="sm:col-span-3"><FormError>{error}</FormError></div>
-      <Button type="submit" size="sm" className="justify-self-start" disabled={pending || !account || !(Number(amount) > 0)}>{pending ? "Saving…" : kind.add}</Button>
+      <Button type="submit" size="sm" className="justify-self-start" disabled={pending || tagsPending || !account || !(Number(amount) > 0)}>{pending ? "Saving…" : kind.add}</Button>
     </form>
   );
 }

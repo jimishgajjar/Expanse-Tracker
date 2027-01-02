@@ -45,7 +45,7 @@ export default async function EmailInboxPage({ searchParams }: { searchParams: P
         connections={loaded?.[0] ?? []}
         entries={loaded?.[1] ?? []}
         accounts={accounts.filter((a) => !a.archived).map((a) => ({ id: a.id, name: a.name, type: a.type }))}
-        categories={categories.filter((c) => c.kind === "expense").map((c) => ({ id: c.id, name: c.name }))}
+        categories={categories.map((c) => ({ id: c.id, name: c.name, kind: c.kind }))}
         notice={connected ? "Gmail connected. The last 30 days of bank emails were checked." : ""}
         problem={problem ? PROBLEMS[problem] ?? "" : ""}
       />

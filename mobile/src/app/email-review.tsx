@@ -1,13 +1,14 @@
 import { useState } from "react";
+import { View } from "react-native";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { Choice, DateField, Field, FormScreen } from "@/components/form";
 import { Text } from "@/components/text";
-import { Loading } from "@/components/ui";
+import { Chip, ChipRow, Loading } from "@/components/ui";
 import { bindApi } from "@/lib/api";
 import { amountOf, refreshCards } from "@/lib/cards";
 import { doubtAbout, KINDS, showInbox, useEmailInbox, type EmailEntry, type EmailInbox } from "@/lib/email-inbox";
 import { useApp } from "@/lib/store";
-import { colors } from "@/lib/theme";
+import { colors, kit } from "@/lib/theme";
 
 /** Check one bank email against what will be saved, then add it. */
 export default function EmailReview() {
@@ -31,7 +32,10 @@ function Form({ entry: e }: { entry: EmailEntry }) {
   const [date, setDate] = useState(e.date);
   // A purchase can come from a card or a bank account, so an unknown one is never guessed.
   const [account, setAccount] = useState(e.accountId ?? (cardOnly && cards.length === 1 ? cards[0].id : ""));
-  const [note, setNote] = useState(e.merchant);
+  const [title, setTitle] = useState(e.merchant);
+  const [tags, setTags] = useState<string[]>([]);
+  /** Only these become an entry of their own, with a title, category and tags. */
+  const entryKind = e.kind === "purchase" ? "expense" : e.kind === "refund" ? "income" : null;
   const [category, setCategory] = useState((data?.categories ?? []).some((c) => c.id === e.category) ? e.category! : "");
   const [from, setFrom] = useState(others.length === 1 ? others[0].id : "");
   const [due, setDue] = useState(e.due ?? "");
@@ -52,8 +56,8 @@ function Form({ entry: e }: { entry: EmailEntry }) {
     try {
       // The server uses the email's own id, so a second try can never add it twice.
       showInbox(await api<EmailInbox>("/email", { method: "POST", body: { action: "add", entry: {
-        id: e.id, account, amount: amountOf(amount), date, note: note.trim() || (onCard ? "" : e.kind === "refund" ? "Money in" : "Bank payment"),
-        category: category || null, from: from || null, due: due || null, minimum: minimum.trim() ? amountOf(minimum) : null,
+        id: e.id, account, amount: amountOf(amount), date, note: title.trim() || (onCard ? "" : e.kind === "refund" ? "Money in" : "Bank payment"),
+        category: category || null, tags, from: from || null, due: due || null, minimum: minimum.trim() ? amountOf(minimum) : null,
       } } }));
       void Promise.all([reload(), refreshCards()]).catch(() => {});
       back();
@@ -67,14 +71,26 @@ function Form({ entry: e }: { entry: EmailEntry }) {
     <FormScreen title={KINDS[e.kind].label} onCancel={back} onSave={save} saveLabel={KINDS[e.kind].save} busy={busy} error={error}>
       <Text style={{ fontSize: 14, lineHeight: 20, color: colors.inkSoft }}>From “{e.subject}” · {e.sender}. Check each field against the email before saving.</Text>
       {doubtAbout(e) ? <Text style={{ fontSize: 14, lineHeight: 20, color: colors.red }}>{doubtAbout(e)}</Text> : null}
+      {entryKind ? <Field label="Title" value={title} onChangeText={setTitle} maxLength={200} placeholder="Shop or what it was for" /> : null}
       <Field label={e.kind === "statement" ? "Bill total" : "Amount"} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="0.00"
         hint={e.amount === null ? "The email didn't give an amount in your tracker's currency. Enter the amount from your bank." : undefined} />
       <DateField label={e.kind === "statement" ? "Statement date" : "Date"} value={date} onChange={setDate} />
       <Choice label={cardOnly ? "Card" : e.kind === "refund" ? "Paid into" : "Paid with"} value={account} onChange={setAccount} options={pick(cardOnly ? cards : accounts)} />
-      {e.kind === "purchase" || e.kind === "refund" ? <Field label="Note" value={note} onChangeText={setNote} maxLength={200} placeholder="Shop or what it was for" /> : null}
-      {e.kind === "purchase" ? (
+      {entryKind ? (
         <Choice label="Category" value={category} onChange={setCategory}
-          options={[{ value: "", label: "No category" }, ...(data?.categories ?? []).filter((c) => c.kind === "expense").map((c) => ({ value: c.id, label: c.name }))]} />
+          options={[{ value: "", label: "No category" }, ...(data?.categories ?? []).filter((c) => c.kind === entryKind).map((c) => ({ value: c.id, label: c.name }))]} />
+      ) : null}
+      {entryKind && data?.tags.length ? (
+        <View>
+          <Text style={kit.label}>Tags (optional)</Text>
+          <ChipRow>
+            {data.tags.map((t) => {
+              const on = tags.includes(t.id);
+              return <Chip key={t.id} role="checkbox" label={`${on ? "✓ " : ""}${t.name}`} color={t.color} active={on}
+                onPress={() => setTags((now) => (on ? now.filter((id) => id !== t.id) : [...now, t.id]))} />;
+            })}
+          </ChipRow>
+        </View>
       ) : null}
       {e.kind === "payment" ? <Choice label="Paid from" value={from} onChange={setFrom} options={pick(others)} /> : null}
       {e.kind === "statement" ? (

@@ -77,12 +77,12 @@ export async function ignoreEmailEntry(id: string): Promise<Result<View>> {
   } catch (e) { return failure(e); }
 }
 
-type Money = { id: string; kind: "purchase" | "refund"; account: string; amount: number; date: string; note: string; category: string | null };
+type Money = { id: string; kind: "purchase" | "refund"; account: string; amount: number; date: string; note: string; category: string | null; tags?: string[] };
 /** The request id is the email's own id, so a second tap can never add it twice. */
 const addMoney = (db: Awaited<ReturnType<typeof getDb>>, m: Member & { name: string }, d: Money) =>
   createWithHistory(db, m.workspace, { id: m.user, name: m.name }, {
     type: d.kind === "refund" ? "income" : "expense", amount: d.amount, date: d.date, accountId: d.account,
-    note: d.note || (d.kind === "refund" ? "Refund" : "Card purchase"), categoryId: d.kind === "refund" ? null : d.category, requestId: `gmail-${d.id}`,
+    note: d.note || (d.kind === "refund" ? "Refund" : "Card purchase"), categoryId: d.category, tagIds: d.tags ?? [], requestId: `gmail-${d.id}`,
   });
 
 /**
@@ -120,7 +120,7 @@ export async function addEmailEntry(input: unknown): Promise<Result<View>> {
     const db = await getDb();
     const d = z.object({
       id: ref, account: ref, amount, date: day, note: z.string().trim().max(200).default(""),
-      category: ref.nullable().default(null), from: ref.nullable().default(null),
+      category: ref.nullable().default(null), tags: z.array(ref).max(100).default([]), from: ref.nullable().default(null),
       due: day.nullable().default(null), minimum: z.number().min(0, "The minimum payment can't be below zero.").max(99_999_999).nullable().default(null),
     }).parse(input);
     const kind = await pendingKind(db, m, d.id);
