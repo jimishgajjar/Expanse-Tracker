@@ -148,10 +148,10 @@ function readInterac(mail: Mail, accounts: KnownCard[], home?: string | null): R
   const money = found[0];
   if (!money) return null;
   const isForeign = Boolean(home && !money.codes.includes(home));
-  // Interac shows the other person as the sender's name.
+  // The wording names the other person. For money received Interac also shows them as the sender, but for money sent that is your own bank.
   const shown = /^"?([^"<]+?)"?\s*</.exec(mail.from)?.[1] ?? "";
   const named = (sent ? SENT_TO : GOT_FROM).flatMap((r) => marked.split("\n").map((l) => r.exec(l)?.[1])).find(Boolean) ?? "";
-  const merchant = (shown && !/interac|notify|no-?reply|\bbank\b|banque/i.test(shown) ? shown : named).trim().slice(0, 60);
+  const merchant = (named || (!sent && !/interac|notify|no-?reply|\bbank\b|banque/i.test(shown) ? shown : "")).trim().slice(0, 60);
   const text = `${subject}\n${body}`.toLowerCase();
   const banks = accounts.filter((a) => (a.type ?? "card") !== "card" && a.name.length > 2 && !PLAIN_NAME.test(a.name.trim()) && text.includes(a.name.toLowerCase()));
   // The only other date in these emails is when the transfer runs out, so the day it arrived is used.

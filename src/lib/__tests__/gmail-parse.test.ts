@@ -140,9 +140,10 @@ describe("Interac e-Transfers", () => {
   it.each([
     ["Interac e-Transfer: Priya Shah accepted your money transfer.", "Hi Sam,\nThe money transfer you sent to Priya Shah for the amount of $31.50 (CAD) was deposited."],
     ["Interac e-Transfer: Your transfer to Priya Shah was deposited.", "Hi Sam,\nYour $31.50 transfer to Priya Shah was successfully deposited."],
+    ["Interac e-Transfer: Your $31.50 transfer to Priya Shah has been successfully deposited.", "Hi Sam,\nYour transfer has been deposited."],
     ["Interac e-Transfer: You've sent $31.50 to Priya Shah", "Hi Sam,\nWe'll let you know when it is deposited."],
   ])("reads money sent: %s", (subject, text) => {
-    for (const from of [person, "notify@payments.interac.example"])
+    for (const from of [person, "Cedar Union Trust <catch@payments.interac.example>", "notify@payments.interac.example"])
       expect(read(subject, text, from)).toMatchObject({ kind: "purchase", amount: 31.5, merchant: "Priya Shah", date: "2026-12-10" });
   });
   it.each(["Priya Shah requests money from you.", "Your transfer to Priya Shah expired", "Reminder: Priya Shah sent you money", "Your transfer to Priya Shah was cancelled", "Priya Shah declined your transfer", "You have registered for Autodeposit"])
